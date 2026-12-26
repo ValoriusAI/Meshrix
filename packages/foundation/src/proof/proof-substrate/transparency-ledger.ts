@@ -13,15 +13,6 @@ import type { PactiumLedgerHead, PactiumRecord } from "pactium";
 
 export const PLUGIN_TRANSPARENCY_LEDGER_PROVIDER = "pactium.plugin-transparency-ledger";
 
-type PactiumLedger = ReturnType<typeof createLedgerTransparencyLog>;
-
-interface TransparencyLog extends PactiumLedger {
-  createInclusionProof(index?: number, head?: PactiumLedgerHead | null): Promise<PactiumRecord>;
-  createConsistencyProof(oldHead: PactiumRecord, newHead?: PactiumLedgerHead | null): Promise<PactiumRecord>;
-  getHead(id?: string): Promise<PactiumLedgerHead>;
-  getLeaf(index?: number): Promise<PactiumRecord | null>;
-}
-
 interface TransparencyLedgerOptions {
   dataDir?: string;
   pluginId?: string;
@@ -60,19 +51,6 @@ function isLedgerHead(value: unknown): value is PactiumLedgerHead {
     typeof candidate.root === "string";
 }
 
-function requireTransparencyLog(value: PactiumLedger): TransparencyLog {
-  const candidate = value as Partial<TransparencyLog>;
-  if (
-    typeof candidate.createInclusionProof !== "function" ||
-    typeof candidate.createConsistencyProof !== "function" ||
-    typeof candidate.getHead !== "function" ||
-    typeof candidate.getLeaf !== "function"
-  ) {
-    throw new Error("Pactium transparency log does not expose the required proof interface.");
-  }
-  return candidate as TransparencyLog;
-}
-
 export function createPluginTransparencyLedger({
   dataDir = "",
   pluginId = "plugin",
@@ -81,6 +59,8 @@ export function createPluginTransparencyLedger({
   storageBackend = "auto",
   signer = "auto"
 }: TransparencyLedgerOptions = {}) {
+  void storageBackend;
+  void signer;
   const resolvedPluginId = text(pluginId, "plugin");
   const resolvedLedgerId = text(ledgerId, `plugin:${resolvedPluginId}:transparency`);
   const root = inMemory ? "" : path.join(text(dataDir), "transparency-ledger");
@@ -91,7 +71,7 @@ export function createPluginTransparencyLedger({
   const storage = inMemory
     ? createMemoryStoragePort({ dataDir: ":memory:" })
     : createNodeSqliteStoragePort({ dataDir: root });
-  const log = requireTransparencyLog(createLedgerTransparencyLog({ storage, ledgerId: resolvedLedgerId }));
+  const log = createLedgerTransparencyLog({ storage, ledgerId: resolvedLedgerId });
 
   async function appendDigestLeaf(input: AppendDigestLeafInput = {}) {
     const digest = text(input.leafDigest);
@@ -124,7 +104,7 @@ export function createPluginTransparencyLedger({
       accountId: text(input.accountId),
       workspaceId: text(input.workspaceId),
       endpointId: text(input.endpointId),
-      createdAt: text(input.createdAt) || text(entry.timestamp)
+      createdAt: text(input.createdAt) || text(entry.createdAt) || text(entry.timestamp)
     };
   }
 
@@ -136,23 +116,27 @@ export function createPluginTransparencyLedger({
     dataDir: root || "(in-memory)",
     emptyTreeHash,
     appendDigestLeaf,
-    createInclusionProof: (index?: number, head: PactiumLedgerHead | null = null) => log.createInclusionProof(index, head),
+    createInclusionProof: (index = 0, head: PactiumLedgerHead | null = null) =>
+      log.getInclusionProof(index, head ? Number(head.size) : undefined),
     createConsistencyProof: (oldHead: PactiumRecord = {}, newHead: PactiumLedgerHead | null = null) => {
-      const size = Number(oldHead.size || 0);
-      return log.createConsistencyProof({
-        ...oldHead,
-        size,
-        rootHash: text(oldHead.rootHash) || (size === 0 ? emptyTreeHash() : "")
-      }, newHead);
+      const firstSize = Math.max(0, Number(oldHead.size ?? 0));
+      const secondSize = newHead ? Number(newHead.size) : undefined;
+      return log.getConsistencyProof(firstSize, secondSize);
     },
-    getHead: (id = "current") => log.getHead(id),
-    getLeaf: (index?: number) => log.getLeaf(index),
+    getHead: async (id = "current"): Promise<PactiumLedgerHead | null> => {
+      const normalizedId = text(id, "current");
+      if (normalizedId === "current") {
+        return log.head();
+      }
+      return log.readHeadById(normalizedId);
+    },
+    getLeaf: (index = 0) => log.readEntry(index),
     verifyInclusion: (proofInput: Parameters<typeof verifyLedgerInclusionProof>[0]) =>
       verifyLedgerInclusionProof(proofInput),
     verifyConsistency: (proofInput: Parameters<typeof verifyLedgerConsistencyProof>[0]) =>
       verifyLedgerConsistencyProof(proofInput),
     async doctor() {
-      const head = await log.getHead();
+      const head = await log.head();
       return {
         ok: true,
         provider: PLUGIN_TRANSPARENCY_LEDGER_PROVIDER,

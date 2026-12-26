@@ -7,6 +7,7 @@ import {
   createPactiumStateSubstrate,
 } from "#meshrix/foundation/checkpoint/tree/merkle-state-substrate";
 import { createMeshrixPactiumRuntime } from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
+import { createPluginTransparencyLedger } from "../../../packages/foundation/src/proof/proof-substrate/transparency-ledger.ts";
 const canned1 = "docs/a.txt";
 const canned2 = "docs/b.txt";
 const canned3 = "docs/missing.txt";
@@ -538,6 +539,96 @@ describe("merkle state substrate", () : any => {
       await runtime.close();
       await baseStorage.close();
       await fs.rm(userDataPath, { recursive: true, force: true });
+    }
+  });
+
+  it("genuinely deletes keys from the underlying Pactium workspace Prolly index on delete mutations", async () : Promise<any> => {
+    await withTempSubstrate(async ({ substrate }: Record<string, any>) : Promise<any> => {
+      const scope = "workspace/delete-convergence";
+      const putCommit = await substrate.stateCommit.commit({
+        scope,
+        operationId: "state.put",
+        mutations: [
+          { action: "put", key: canned1, valueRef: "ref:a" },
+          { action: "put", key: canned2, valueRef: "ref:b" }
+        ]
+      });
+      await expect(substrate.stateCommit.verifyCommit(putCommit.commitId)).resolves.toMatchObject({ ok: true });
+
+      const wsBefore = await substrate.pactiumRuntime.core.getWorkspaceProjection(scope);
+      const entryBefore = await substrate.pactiumRuntime.indexEngine.get(wsBefore.stateRoot, canned1);
+      expect(entryBefore).toMatchObject({ key: canned1, valueRef: "ref:a" });
+
+      const deleteCommit = await substrate.stateCommit.commit({
+        scope,
+        operationId: "state.delete",
+        mutations: [{ action: "delete", key: canned1 }]
+      });
+      await expect(substrate.stateCommit.verifyCommit(deleteCommit.commitId)).resolves.toMatchObject({ ok: true });
+      await expect(substrate.merkleIndex.get(deleteCommit.afterRoot, canned1)).resolves.toBeNull();
+
+      // Underlying Pactium core workspace stateRoot MUST have deleted canned1 (never inserted empty value)
+      const wsAfter = await substrate.pactiumRuntime.core.getWorkspaceProjection(scope);
+      const entryAfter = await substrate.pactiumRuntime.indexEngine.get(wsAfter.stateRoot, canned1);
+      expect(entryAfter).toBeNull();
+      const nonMemberProof = await substrate.pactiumRuntime.indexEngine.prove(wsAfter.stateRoot, canned1);
+      expect(nonMemberProof.proofType).toBe("index.non-membership.compact-prolly-boundary");
+      expect(substrate.pactiumRuntime.indexEngine.verifyProof(nonMemberProof)).toBe(true);
+
+      // Surviving key remains intact
+      const surviving = await substrate.pactiumRuntime.indexEngine.get(wsAfter.stateRoot, canned2);
+      expect(surviving).toMatchObject({ key: canned2, valueRef: "ref:b" });
+    });
+  });
+
+  it("createPluginTransparencyLedger supports non-throwing append, inclusion, consistency, head, and leaf proofs", async () : Promise<any> => {
+    const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-transparency-ledger-"));
+    const memLedger = createPluginTransparencyLedger({ inMemory: true, pluginId: "test-mem" });
+    const durableLedger = createPluginTransparencyLedger({ dataDir: tempDir, pluginId: "test-durable" });
+    try {
+      for (const ledger of [memLedger, durableLedger]) {
+        const first = await ledger.appendDigestLeaf({
+          leafDigest: protocolHash("block", { seq: 1 }),
+          rosterMetadataHash: protocolHash("block", { roster: 1 }),
+          tenantId: "t1",
+          workspaceId: "w1",
+          endpointId: "ep1"
+        });
+        expect(first.index).toBe(0);
+        expect(first.head.size).toBe(1);
+
+        const second = await ledger.appendDigestLeaf({
+          leafDigest: protocolHash("block", { seq: 2 }),
+          rosterMetadataHash: protocolHash("block", { roster: 2 }),
+          tenantId: "t1",
+          workspaceId: "w1",
+          endpointId: "ep2"
+        });
+        expect(second.index).toBe(1);
+        expect(second.head.size).toBe(2);
+
+        const currentHead = await ledger.getHead();
+        expect(currentHead?.size).toBe(2);
+        const byId = await ledger.getHead(first.head.headId);
+        expect(byId?.size).toBe(1);
+        expect(byId?.rootHash).toBe(first.head.rootHash);
+
+        const leaf0 = await ledger.getLeaf(0);
+        expect(leaf0?.leafHash).toBe(first.leafHash);
+
+        const incProof = await ledger.createInclusionProof(0, currentHead);
+        expect(ledger.verifyInclusion({ head: currentHead!, proof: incProof })).toBe(true);
+
+        const consProof = await ledger.createConsistencyProof(first.head, currentHead);
+        expect(ledger.verifyConsistency({ oldHead: first.head, newHead: currentHead!, proof: consProof })).toBe(true);
+
+        const health = await ledger.doctor();
+        expect(health).toMatchObject({ ok: true, size: 2, rootHash: currentHead!.rootHash });
+      }
+    } finally {
+      await memLedger.close();
+      await durableLedger.close();
+      await fs.rm(tempDir, { recursive: true, force: true });
     }
   });
 });

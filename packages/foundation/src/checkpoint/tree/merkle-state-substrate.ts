@@ -39,6 +39,7 @@ export interface IndexEntry extends PactiumRecord {
 
 interface StateMutation extends PactiumRecord {
   action?: string;
+  op?: string;
   key?: string;
   valueRef?: string;
   cid?: string;
@@ -53,6 +54,10 @@ export interface NormalizedStateMutation extends PactiumRecord {
   valueRef: string;
   valueHash: string;
   metadata: PactiumRecord & PactiumCanonicalValue;
+}
+
+export interface PactiumStateMutation extends NormalizedStateMutation {
+  op: "put" | "delete";
 }
 
 interface ChunkRecord extends PactiumRecord {
@@ -334,7 +339,7 @@ function normalizeStateMutations(value: unknown): NormalizedStateMutation[] {
       );
     }
     const mutation = candidate as StateMutation;
-    const action = text(mutation.action, "put");
+    const action = text(mutation.action ?? mutation.op, "put");
     if (action !== "put" && action !== "delete") {
       throw substrateMutationError(
         "state_mutation_action_invalid",
@@ -377,8 +382,11 @@ function normalizeStateMutations(value: unknown): NormalizedStateMutation[] {
   return sortEntries([...latestByKey.values()]);
 }
 
-function pactiumStateMutations(mutations: readonly NormalizedStateMutation[]): NormalizedStateMutation[] {
-  return mutations.map((mutation) => ({ ...mutation }));
+function pactiumStateMutations(mutations: readonly NormalizedStateMutation[]): PactiumStateMutation[] {
+  return mutations.map((mutation) => ({
+    ...mutation,
+    op: mutation.action
+  }));
 }
 
 function normalizeContentRefs(value: unknown): string[] {
