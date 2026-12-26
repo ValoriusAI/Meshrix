@@ -30,6 +30,9 @@ const GOVERNED_PLANS_SCOPE = "meshrix:governed-plans" as const;
 const PLAN_ACCESS_SCOPE = "meshrix:plan-access" as const;
 const PLAN_INDEX_KEY = "index" as const;
 const PLAN_TOKENS_KEY = "tokens" as const;
+const PLAN_TOKEN_HASH_PREFIX = "token-hash:" as const;
+const PLAN_TOKEN_HASH_INDEX_VERSION_KEY = "token-hash-index-v1" as const;
+const PLAN_SUMMARY_PREFIX = "plan-summary:" as const;
 const PLAN_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/u;
 const SHA256_HASH_PATTERN = /^sha256:([0-9a-f]{64})$/u;
 const PLAN_SIGNER_DOMAIN_SEP = "meshrix.plan.signer.v1\0";
@@ -378,6 +381,22 @@ function parseStoredPlan(raw: unknown): GovernedPlanRecord | null {
   return raw as unknown as GovernedPlanRecord;
 }
 
+function parseStoredPlanSummary(raw: unknown): GovernedPlanSummary | null {
+  if (!isPlainObject(raw)) return null;
+  const planId = typeof raw.planId === "string" ? raw.planId.trim() : "";
+  const title = typeof raw.title === "string" ? raw.title : "";
+  if (
+    !isValidGovernedPlanId(planId) ||
+    !title ||
+    typeof raw.taskCount !== "number" ||
+    !Number.isFinite(raw.taskCount) ||
+    !isPlainObject(raw.pactiumHead)
+  ) {
+    return null;
+  }
+  return raw as unknown as GovernedPlanSummary;
+}
+
 function planToSummary(plan: GovernedPlanRecord): GovernedPlanSummary {
   return Object.freeze({
     planId: plan.planId,
@@ -465,17 +484,22 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
   }
 
   let cachedStaticFileMtimeMs = -1;
-  let cachedStaticTokens: StoredPlanAccessTokenRecord[] = [];
+  let cachedStaticTokensByHash = new Map<string, StoredPlanAccessTokenRecord>();
+  let tokenHashIndexHydrated = false;
 
-  function loadConfiguredStaticTokens(): readonly StoredPlanAccessTokenRecord[] {
-    const out: StoredPlanAccessTokenRecord[] = [];
-    const fromOptions = options.runtimeOptions?.planAccessTokens;
-    if (Array.isArray(fromOptions)) {
-      for (const item of fromOptions) {
-        const parsed = parseTokenRecord(item);
-        if (parsed) out.push(parsed);
-      }
+  const optionStaticTokensByHash = new Map<string, StoredPlanAccessTokenRecord>();
+  const fromOptions = options.runtimeOptions?.planAccessTokens;
+  if (Array.isArray(fromOptions)) {
+    for (const item of fromOptions) {
+      const parsed = parseTokenRecord(item);
+      if (parsed) optionStaticTokensByHash.set(parsed.tokenHash, parsed);
     }
+  }
+
+  function lookupConfiguredStaticTokenByHash(tokenHash: string): StoredPlanAccessTokenRecord | null {
+    const fromOpt = optionStaticTokensByHash.get(tokenHash);
+    if (fromOpt) return fromOpt;
+
     const configuredFile = String(process.env.MESHRIX_PLAN_ACCESS_TOKENS_FILE || "").trim();
     const defaultUserDataFile =
       !configuredFile &&
@@ -495,19 +519,22 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
             : Array.isArray(parsedJson?.tokens)
               ? parsedJson.tokens
               : [];
-          cachedStaticTokens = entries
-            .map(parseTokenRecord)
-            .filter((entry: StoredPlanAccessTokenRecord | null): entry is StoredPlanAccessTokenRecord => entry !== null);
+          const nextMap = new Map<string, StoredPlanAccessTokenRecord>();
+          for (const rawEntry of entries) {
+            const parsed = parseTokenRecord(rawEntry);
+            if (parsed) nextMap.set(parsed.tokenHash, parsed);
+          }
+          cachedStaticTokensByHash = nextMap;
           cachedStaticFileMtimeMs = stat.mtimeMs;
         }
-        out.push(...cachedStaticTokens);
+        return cachedStaticTokensByHash.get(tokenHash) ?? null;
       } catch {
         // Fail closed on missing/removed/corrupt external token file (zero entries granted).
         cachedStaticFileMtimeMs = -1;
-        cachedStaticTokens = [];
+        cachedStaticTokensByHash = new Map();
       }
     }
-    return out;
+    return null;
   }
 
   async function readStoredTokens(): Promise<StoredPlanAccessTokenRecord[]> {
@@ -517,6 +544,34 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
     return raw
       .map(parseTokenRecord)
       .filter((entry: StoredPlanAccessTokenRecord | null): entry is StoredPlanAccessTokenRecord => entry !== null);
+  }
+
+  async function ensureTokenHashIndex(): Promise<void> {
+    if (tokenHashIndexHydrated) return;
+    await sharedStorage.initialize();
+    const marker = await sharedStorage.getProtocolObject(
+      PLAN_ACCESS_SCOPE,
+      PLAN_TOKEN_HASH_INDEX_VERSION_KEY,
+      null
+    );
+    if (marker === true) {
+      tokenHashIndexHydrated = true;
+      return;
+    }
+    const existing = await readStoredTokens();
+    for (const record of existing) {
+      await sharedStorage.putProtocolObject(
+        PLAN_ACCESS_SCOPE,
+        `${PLAN_TOKEN_HASH_PREFIX}${record.tokenHash}`,
+        record
+      );
+    }
+    await sharedStorage.putProtocolObject(
+      PLAN_ACCESS_SCOPE,
+      PLAN_TOKEN_HASH_INDEX_VERSION_KEY,
+      true
+    );
+    tokenHashIndexHydrated = true;
   }
 
   async function readPlanIndex(): Promise<string[]> {
@@ -533,6 +588,28 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
     return parseStoredPlan(raw);
   }
 
+  async function readPlanSummary(planId: string): Promise<GovernedPlanSummary | null> {
+    if (!isValidGovernedPlanId(planId)) return null;
+    await sharedStorage.initialize();
+    const raw = await sharedStorage.getProtocolObject(
+      GOVERNED_PLANS_SCOPE,
+      `${PLAN_SUMMARY_PREFIX}${planId}`,
+      null
+    );
+    const parsed = parseStoredPlanSummary(raw);
+    if (parsed) return parsed;
+    // Lazy one-time backfill for pre-upgrade plan records that lack a summary record.
+    const full = await readPlan(planId);
+    if (!full) return null;
+    const summary = planToSummary(full);
+    await sharedStorage.putProtocolObject(
+      GOVERNED_PLANS_SCOPE,
+      `${PLAN_SUMMARY_PREFIX}${planId}`,
+      summary
+    );
+    return summary;
+  }
+
   return Object.freeze({
     protocol: PACTIUM_PROTOCOL,
     schema: PACTIUM_SCHEMA_VERSION,
@@ -544,31 +621,35 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
       const token = String(rawToken || "").trim();
       if (!token || token.length > 512) return null;
       const digest = createHash("sha256").update(token, "utf8").digest();
-      const stored = await readStoredTokens();
-      const allCandidates = [...stored, ...loadConfiguredStaticTokens()];
-      const nowMs = Date.now();
-      let matched: StoredPlanAccessTokenRecord | null = null;
-      for (const candidate of allCandidates) {
-        if (constantTimeHashMatch(digest, candidate.tokenHash)) {
-          matched = candidate;
-        }
+      const candidateHash = `sha256:${digest.toString("hex")}`;
+      await ensureTokenHashIndex();
+
+      const storedRaw = await sharedStorage.getProtocolObject(
+        PLAN_ACCESS_SCOPE,
+        `${PLAN_TOKEN_HASH_PREFIX}${candidateHash}`,
+        null
+      );
+      const storedMatch = parseTokenRecord(storedRaw);
+      const staticMatch = lookupConfiguredStaticTokenByHash(candidateHash);
+      const candidate = storedMatch ?? staticMatch;
+      if (!candidate || !constantTimeHashMatch(digest, candidate.tokenHash)) {
+        return null;
       }
-      if (!matched) return null;
-      if (matched.revokedAt) return null;
-      if (matched.expiresAt) {
-        const expMs = Date.parse(matched.expiresAt);
-        if (!Number.isFinite(expMs) || expMs <= nowMs) {
+      if (candidate.revokedAt) return null;
+      if (candidate.expiresAt) {
+        const expMs = Date.parse(candidate.expiresAt);
+        if (!Number.isFinite(expMs) || expMs <= Date.now()) {
           return null;
         }
       }
       return Object.freeze({
         kind: "plan-token",
-        tokenId: matched.tokenId,
-        accountId: matched.accountId,
-        accountLabel: matched.accountLabel,
-        allowedPlanIds: Object.freeze([...matched.allowedPlanIds]),
-        canWrite: matched.canWrite,
-        canManageTokens: matched.canManageTokens
+        tokenId: candidate.tokenId,
+        accountId: candidate.accountId,
+        accountLabel: candidate.accountLabel,
+        allowedPlanIds: Object.freeze([...candidate.allowedPlanIds]),
+        canWrite: candidate.canWrite,
+        canManageTokens: candidate.canManageTokens
       });
     },
 
@@ -617,9 +698,15 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
       };
 
       await runSerialized(async () => {
+        await ensureTokenHashIndex();
         const existing = await readStoredTokens();
         existing.push(record);
         await sharedStorage.putProtocolObject(PLAN_ACCESS_SCOPE, PLAN_TOKENS_KEY, existing);
+        await sharedStorage.putProtocolObject(
+          PLAN_ACCESS_SCOPE,
+          `${PLAN_TOKEN_HASH_PREFIX}${record.tokenHash}`,
+          record
+        );
       });
 
       options.runtimeLogger?.info?.("plans.access_token.issued", {
@@ -646,14 +733,21 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
         return { ok: false, status: 404, code: "plan_token_not_found", error: "Plan access token not found." };
       }
       return runSerialized(async () => {
+        await ensureTokenHashIndex();
         const existing = await readStoredTokens();
         const index = existing.findIndex((item) => item.tokenId === normalized);
         if (index < 0) {
           return { ok: false as const, status: 404 as const, code: "plan_token_not_found", error: "Plan access token not found." };
         }
         const revokedAt = existing[index].revokedAt || nowIso();
-        existing[index] = { ...existing[index], revokedAt };
+        const updatedRecord = { ...existing[index], revokedAt };
+        existing[index] = updatedRecord;
         await sharedStorage.putProtocolObject(PLAN_ACCESS_SCOPE, PLAN_TOKENS_KEY, existing);
+        await sharedStorage.putProtocolObject(
+          PLAN_ACCESS_SCOPE,
+          `${PLAN_TOKEN_HASH_PREFIX}${updatedRecord.tokenHash}`,
+          updatedRecord
+        );
         return { ok: true as const, tokenId: normalized, revokedAt };
       });
     },
@@ -771,6 +865,11 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
         });
 
         await sharedStorage.putProtocolObject(GOVERNED_PLANS_SCOPE, `plan:${planId}`, plan);
+        await sharedStorage.putProtocolObject(
+          GOVERNED_PLANS_SCOPE,
+          `${PLAN_SUMMARY_PREFIX}${planId}`,
+          planToSummary(plan)
+        );
         const index = await readPlanIndex();
         if (!index.includes(planId)) {
           index.push(planId);
@@ -795,9 +894,9 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
       const summaries: GovernedPlanSummary[] = [];
       for (const planId of index) {
         if (!principalCanAccessPlan(principal, planId)) continue;
-        const plan = await readPlan(planId);
-        if (!plan) continue;
-        summaries.push(planToSummary(plan));
+        const summary = await readPlanSummary(planId);
+        if (!summary) continue;
+        summaries.push(summary);
       }
       return Object.freeze({
         plans: Object.freeze(summaries),

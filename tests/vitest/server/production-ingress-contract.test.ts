@@ -123,4 +123,48 @@ describe("production ingress contract", () : any => {
       code: "production_ingress_untrusted_peer"
     });
   });
+
+  it("admits direct Cloudflare Tunnel ingress with validated cf-connecting-ip and rejects spoofed or malformed headers", () : any => {
+    const contract: any = createProductionIngressContract({
+      mode: "trusted-proxy",
+      advertisedBaseUrl: "https://console.example.invalid",
+      trustedProxies: "127.0.0.1,::1"
+    });
+    expect(contract.admit(request({
+      remoteAddress: "127.0.0.1",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42",
+        "x-forwarded-for": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: true, source: "trusted-proxy" });
+
+    expect(contract.admit(request({
+      remoteAddress: "198.51.100.99",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: false, status: 403, code: "production_ingress_untrusted_peer" });
+
+    expect(contract.admit(request({
+      remoteAddress: "127.0.0.1",
+      headers: {
+        host: "wrong.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: false, status: 400, code: "production_ingress_forwarding_metadata_invalid" });
+
+    expect(contract.admit(request({
+      remoteAddress: "127.0.0.1",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "not-an-ip"
+      }
+    }))).toMatchObject({ ok: false, status: 400, code: "production_ingress_forwarding_metadata_invalid" });
+  });
 });

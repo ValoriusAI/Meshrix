@@ -1,6 +1,7 @@
 import { isIP } from "node:net";
 
 import {
+  cfConnectingIp,
   forwardedForChain,
   isLoopbackAddress,
   isTrustedProxyAddress,
@@ -155,16 +156,31 @@ export function createProductionIngressContract({
         });
       }
       const protocol = singleHeader(request?.headers?.["x-forwarded-proto"]).toLowerCase();
-      const host = singleHeader(request?.headers?.["x-forwarded-host"]).toLowerCase();
+      const forwardedHost = singleHeader(request?.headers?.["x-forwarded-host"]).toLowerCase();
+      const requestHost = singleHeader(request?.headers?.host).toLowerCase();
       const port = singleHeader(request?.headers?.["x-forwarded-port"]);
       const clientChain = forwardedForChain(request);
+      const cfIp = cfConnectingIp(request);
       const expectedPort = publicUrl.port || "443";
-      if (
-        protocol !== "https" ||
-        host !== publicUrl.host.toLowerCase() ||
-        port !== expectedPort ||
-        clientChain.length !== 1
-      ) {
+      const expectedHost = publicUrl.host.toLowerCase();
+
+      // Direct Cloudflare Tunnel trusted-proxy ingress supplies validated
+      // `cf-connecting-ip`, `x-forwarded-proto: https`, and `Host` matching
+      // `publicUrl.host` without synthesizing `x-forwarded-host`/`x-forwarded-port`.
+      const hasCfTunnelMetadata =
+        Boolean(cfIp) &&
+        protocol === "https" &&
+        (forwardedHost ? forwardedHost === expectedHost : requestHost === expectedHost) &&
+        (port ? port === expectedPort : expectedPort === "443") &&
+        (request?.headers?.["x-forwarded-for"] === undefined || clientChain.length >= 1);
+
+      const hasStandardProxyMetadata =
+        protocol === "https" &&
+        forwardedHost === expectedHost &&
+        port === expectedPort &&
+        clientChain.length === 1;
+
+      if (!hasStandardProxyMetadata && !hasCfTunnelMetadata) {
         return Object.freeze({
           ok: false,
           status: 400,

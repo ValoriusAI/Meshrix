@@ -76,17 +76,49 @@ export function isTrustedProxyAddress(value: unknown = "", {
   return Boolean(remoteAddress) && trustedProxySet(trustedProxies).has(remoteAddress);
 }
 
+export function cfConnectingIp(request?: RequestAddressLike): string {
+  const header = request?.headers?.["cf-connecting-ip"];
+  if (header === undefined || header === null) {
+    return "";
+  }
+  const text = Array.isArray(header) ? header.join(",") : String(header);
+  const entries = text.split(",").map((entry) => entry.trim()).filter(Boolean);
+  if (entries.length !== 1) {
+    return "";
+  }
+  return normalizeNetworkIp(entries[0]);
+}
+
+function isTrustCfConnectingIpEnabled(explicit?: boolean): boolean {
+  if (explicit !== undefined) return explicit;
+  const raw = String(process.env.MESHRIX_TRUST_CF_CONNECTING_IP || "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "yes";
+}
+
 export function clientIpFromRequest(request?: RequestAddressLike, {
   unknown = "",
-  trustedProxies = process.env.MESHRIX_TRUSTED_PROXIES || ""
-}: { unknown?: string; trustedProxies?: TrustedProxyInput } = {}): string {
+  trustedProxies = process.env.MESHRIX_TRUSTED_PROXIES || "",
+  trustCfConnectingIp
+}: { unknown?: string; trustedProxies?: TrustedProxyInput; trustCfConnectingIp?: boolean } = {}): string {
   const remoteAddress = normalizeNetworkIp(
     request?.socket?.remoteAddress ||
       request?.connection?.remoteAddress ||
       ""
   );
   const trusted = trustedProxySet(trustedProxies);
-  if (remoteAddress && trusted.has(remoteAddress)) {
+  const isTrustedPeer = Boolean(remoteAddress) && trusted.has(remoteAddress);
+  const isTrustedCfLoopback =
+    Boolean(remoteAddress) &&
+    isLoopbackAddress(remoteAddress) &&
+    isTrustCfConnectingIpEnabled(trustCfConnectingIp);
+
+  if (isTrustedPeer || isTrustedCfLoopback) {
+    const cfIp = cfConnectingIp(request);
+    if (cfIp) {
+      return cfIp;
+    }
+  }
+  if (isTrustedPeer) {
     const forwarded = forwardedForChain(request);
     if (forwarded.length > 0) {
       let clientAddress = remoteAddress;

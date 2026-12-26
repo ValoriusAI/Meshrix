@@ -388,4 +388,61 @@ describe("governed /api/plans single authoritative Pactium plan-tree projection 
       rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("verifies bearer tokens via O(1) tokenHash lookup and lists plans from lightweight plan-summary records without loading full task arrays", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "meshrix-plans-index-perf-"));
+    const runtime = createMeshrixPactiumRuntime({ dataDir: tmpDir });
+    const readKeys: Array<{ scope: string; key: string }> = [];
+    const baseStorage = runtime.storage;
+    const spiedStorage = {
+      ...baseStorage,
+      async getProtocolObject(scope: string, key: string, fallback?: unknown) {
+        readKeys.push({ scope, key });
+        return baseStorage.getProtocolObject(scope, key, fallback);
+      }
+    };
+    const service = createGovernedPlanService({
+      userDataPath: tmpDir,
+      pactiumRuntime: { storage: spiedStorage },
+      runtimeOptions: { planAuthoritySeed: new Uint8Array(32).fill(0x41) }
+    });
+
+    try {
+      const issued = await service.issueAccessToken({
+        accountId: "acct-perf",
+        allowedPlanIds: ["*"],
+        canWrite: true
+      });
+      for (let i = 0; i < 5; i += 1) {
+        await service.upsertPlan({
+          planId: `plan-perf-${i}`,
+          title: `Perf Plan ${i}`,
+          tasks: Array.from({ length: 20 }, (_, t) => ({
+            id: `t-${i}-${t}`,
+            title: `Task ${t}`,
+            status: "open"
+          }))
+        });
+      }
+
+      // 1. verifyBearerToken must do O(1) token-hash:<sha256> lookup without reading the full `tokens` array.
+      readKeys.length = 0;
+      const principal = await service.verifyBearerToken(issued.bearerToken);
+      expect(principal?.tokenId).toBe(issued.tokenId);
+      expect(readKeys.some((r) => r.scope === "meshrix:plan-access" && r.key === "tokens")).toBe(false);
+      expect(readKeys.some((r) => r.scope === "meshrix:plan-access" && r.key.startsWith("token-hash:sha256:"))).toBe(true);
+
+      // 2. listPlansForPrincipal must read `plan-summary:<id>` and NEVER load full `plan:<id>` payloads.
+      readKeys.length = 0;
+      const listed = await service.listPlansForPrincipal(principal!);
+      expect(listed.count).toBe(5);
+      expect(listed.plans[0]?.taskCount).toBe(20);
+      expect(readKeys.some((r) => r.scope === "meshrix:governed-plans" && r.key.startsWith("plan:"))).toBe(false);
+      expect(readKeys.filter((r) => r.scope === "meshrix:governed-plans" && r.key.startsWith("plan-summary:"))).toHaveLength(5);
+    } finally {
+      await service.close();
+      await runtime.close();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
