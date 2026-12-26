@@ -345,6 +345,11 @@
       "types": "./dist/managed-endpoints/index.d.ts",
       "default": "./dist/managed-endpoints/index.js"
     },
+    "./plans/governed-plan-service": {
+      "source": "./src/plans/governed-plan-service.ts",
+      "types": "./dist/plans/governed-plan-service.d.ts",
+      "default": "./dist/plans/governed-plan-service.js"
+    },
     "./workflow-orchestration": {
       "source": "./src/workflow-orchestration/index.ts",
       "types": "./dist/workflow-orchestration/index.d.ts",

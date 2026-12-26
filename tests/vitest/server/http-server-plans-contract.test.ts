@@ -1,0 +1,391 @@
+import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { Readable } from "node:stream";
+import { describe, expect, it, vi } from "vitest";
+import {
+  ENVELOPE_DOMAINS,
+  PACTIUM_SIGNATURE_ALGORITHM,
+  computeMerkleTreeRoot,
+  ledgerLeafHash,
+  verifyQuorumEnvelope,
+  type EligibleSigner
+} from "pactium";
+
+import { createMeshrixPactiumRuntime } from "@meshrix/foundation/checkpoint/tree/pactium-runtime";
+import {
+  createGovernedPlanService,
+  type GovernedPlanService
+} from "@meshrix/server-runtime/plans/governed-plan-service";
+import { createHttpServerRequestHandler } from "../../../apps/server/runtime/http-server-routes.ts";
+
+class CapturedResponse extends EventEmitter {
+  readonly headers: Record<string, unknown> = {};
+  readonly chunks: Buffer[] = [];
+  statusCode = 200;
+  headersSent = false;
+
+  setHeader(name: string, value: unknown): void {
+    this.headers[name.toLowerCase()] = value;
+  }
+
+  getHeader(name: string): unknown {
+    return this.headers[name.toLowerCase()];
+  }
+
+  writeHead(statusCode: number, headers: Record<string, unknown> = {}): void {
+    this.statusCode = statusCode;
+    this.headersSent = true;
+    for (const [name, value] of Object.entries(headers)) this.setHeader(name, value);
+  }
+
+  write(chunk: unknown): void {
+    if (chunk !== undefined && chunk !== null) {
+      this.chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+    }
+  }
+
+  end(chunk?: unknown): void {
+    if (chunk !== undefined && chunk !== null) this.write(chunk);
+    this.emit("finish");
+  }
+}
+
+function createPlansHandler(
+  governedPlanService: GovernedPlanService,
+  overrides: Record<string, unknown> = {}
+) {
+  return createHttpServerRequestHandler({
+    activeApiOperations: [],
+    consoleAuth: {
+      getSessionFromRequest: () => null
+    },
+    controllers: {},
+    distPath: "",
+    getDiscoveryState: () => ({}),
+    getListenUrl: () => "https://gateway.example.test",
+    getOperationPermissionPlatform: () => null,
+    governedPlanService,
+    lifecycle: {
+      beginRequest: () => new AbortController(),
+      endRequest: vi.fn(),
+      getInFlightCount: () => 1,
+      markSocketActive: vi.fn(),
+      markSocketIdle: vi.fn()
+    },
+    operationAuditStore: null,
+    operationConcurrencyScope: "plans-contract-test",
+    proxyApiRequest: vi.fn(),
+    rateLimits: { windowMs: 60_000 },
+    registeredCoreProvider: {
+      findHttpRouteTemplate: () => "",
+      findProxyRegisteredApiRequest: () => null,
+      dispatchRegisteredHttpOperation: async () => false
+    },
+    runtimeLogger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    securityPermissions: {
+      authorizeOperation: vi.fn(async () => ({ ok: true })),
+      verifyProcessIdentity: vi.fn(async () => ({ ok: true }))
+    },
+    subjectRateLimiter: { shouldAllow: () => ({ allowed: true }) },
+    tenantRateLimiter: { shouldAllow: () => ({ allowed: true }) },
+    toolSkillManagementProvider: {},
+    platformMcpGatewayAdapter: null,
+    upstreamGatewayRegistryForMcp: null,
+    ipRateLimiter: { shouldAllow: () => ({ allowed: true }) },
+    ...overrides
+  });
+}
+
+async function invoke(
+  handler: ReturnType<typeof createPlansHandler>,
+  method: string,
+  urlPath: string,
+  options: {
+    headers?: Record<string, string | string[]>;
+    body?: Record<string, unknown>;
+  } = {}
+) {
+  const encodedBody = options.body !== undefined ? JSON.stringify(options.body) : "";
+  const request: any = Readable.from(encodedBody ? [Buffer.from(encodedBody)] : []);
+  request.method = method;
+  request.url = urlPath;
+  request.headers = {
+    accept: "application/json",
+    ...(encodedBody
+      ? {
+          "content-type": "application/json",
+          "content-length": String(Buffer.byteLength(encodedBody))
+        }
+      : {}),
+    ...(options.headers || {})
+  };
+  request.socket = { remoteAddress: "127.0.0.1", encrypted: false };
+  const response = new CapturedResponse();
+  await handler(request, response);
+  const raw = Buffer.concat(response.chunks).toString("utf8");
+  return {
+    status: response.statusCode,
+    headers: response.headers,
+    body: raw ? (JSON.parse(raw) as Record<string, any>) : undefined
+  };
+}
+
+describe("governed /api/plans single authoritative Pactium plan-tree projection (A4)", () => {
+  it("fails closed on missing/invalid bearer tokens, enforces per-account 1..N plan scoping, and emits verifiable Pactium v1 proofs that survive restart", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "meshrix-plans-contract-"));
+    const deterministicSeed = new Uint8Array(32).fill(0x37);
+
+    let runtime = createMeshrixPactiumRuntime({ dataDir: tmpDir });
+    let service = createGovernedPlanService({
+      userDataPath: tmpDir,
+      pactiumRuntime: runtime,
+      runtimeOptions: { planAuthoritySeed: deterministicSeed }
+    });
+    let handler = createPlansHandler(service);
+
+    try {
+      // 1. Unauthenticated requests must fail closed with 401.
+      const unauthList = await invoke(handler, "GET", "/api/plans");
+      expect(unauthList.status).toBe(401);
+      expect(unauthList.body?.ok).toBe(false);
+      expect(unauthList.headers["cache-control"]).toBe("no-store");
+
+      const unauthGet = await invoke(handler, "GET", "/api/plans/plan-alpha");
+      expect(unauthGet.status).toBe(401);
+
+      const unauthPost = await invoke(handler, "POST", "/api/plans", {
+        body: { planId: "plan-alpha", title: "Should Fail" }
+      });
+      expect(unauthPost.status).toBe(401);
+
+      // Invalid / malformed bearer token must fail closed with 401.
+      const badToken = await invoke(handler, "GET", "/api/plans", {
+        headers: { authorization: "Bearer not-a-valid-token" }
+      });
+      expect(badToken.status).toBe(401);
+
+      const badScheme = await invoke(handler, "GET", "/api/plans", {
+        headers: { authorization: "Basic dXNlcjpwYXNz" }
+      });
+      expect(badScheme.status).toBe(401);
+
+      // 2. Provision operator token + two scoped account tokens.
+      const operatorToken = await service.issueAccessToken({
+        accountId: "ops-admin",
+        accountLabel: "Operator",
+        allowedPlanIds: ["*"],
+        canWrite: true,
+        canManageTokens: true
+      });
+
+      const createPlanA = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` },
+        body: {
+          planId: "plan-alpha",
+          title: "Alpha Roadmap",
+          description: "Primary track",
+          status: "active",
+          tasks: [
+            { id: "t1", title: "Mount /api/plans", status: "done" },
+            { id: "t2", title: "Verify Pactium head", status: "in_progress" }
+          ]
+        }
+      });
+      expect(createPlanA.status).toBe(201);
+      expect(createPlanA.body?.singleAuthoritativeLedger).toBe("meshrix");
+      expect(createPlanA.body?.pactiumHead?.seq).toBe(1);
+
+      const createPlanB = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` },
+        body: {
+          planId: "plan-beta",
+          title: "Beta Delivery",
+          tasks: [{ id: "b1", title: "Ship release", status: "open" }]
+        }
+      });
+      expect(createPlanB.status).toBe(201);
+
+      const createPlanGamma = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` },
+        body: {
+          planId: "plan-gamma",
+          title: "Gamma Private",
+          tasks: [{ id: "g1", title: "Restricted task", status: "open" }]
+        }
+      });
+      expect(createPlanGamma.status).toBe(201);
+
+      // Issue Token A scoped strictly to ["plan-alpha", "plan-beta"] (read-only) via HTTP endpoint.
+      const tokenAResp = await invoke(handler, "POST", "/api/plans/tokens", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` },
+        body: {
+          accountId: "acct-alpha",
+          accountLabel: "Alpha Team",
+          allowedPlanIds: ["plan-alpha", "plan-beta"],
+          canWrite: false
+        }
+      });
+      expect(tokenAResp.status).toBe(201);
+      const tokenA = String(tokenAResp.body?.bearerToken || "");
+      const tokenAId = String(tokenAResp.body?.tokenId || "");
+      expect(tokenA.startsWith("mxpl1.")).toBe(true);
+
+      // Issue Token B scoped strictly to ["plan-gamma"] (read+write).
+      const tokenBResp = await invoke(handler, "POST", "/api/plans/tokens", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` },
+        body: {
+          accountId: "acct-gamma",
+          accountLabel: "Gamma Writer",
+          allowedPlanIds: ["plan-gamma"],
+          canWrite: true
+        }
+      });
+      expect(tokenBResp.status).toBe(201);
+      const tokenB = String(tokenBResp.body?.bearerToken || "");
+
+      // 3. Enforce A4 account scoping on GET /api/plans and GET /api/plans/:planId.
+      const listA = await invoke(handler, "GET", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(listA.status).toBe(200);
+      expect(listA.body?.singleAuthoritativeLedger).toBe("meshrix");
+      expect(listA.body?.count).toBe(2);
+      expect(listA.body?.plans.map((p: any) => p.planId)).toEqual(["plan-alpha", "plan-beta"]);
+
+      // Token A must NOT see plan-gamma or nonexistent plans (403 fail closed).
+      const deniedGamma = await invoke(handler, "GET", "/api/plans/plan-gamma", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(deniedGamma.status).toBe(403);
+      expect(deniedGamma.body?.error?.code).toBe("plan_access_denied");
+
+      const deniedUnknown = await invoke(handler, "GET", "/api/plans/plan-does-not-exist", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(deniedUnknown.status).toBe(403);
+
+      // Token A is read-only: POST /api/plans must fail closed with 403.
+      const deniedWrite = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenA}` },
+        body: { planId: "plan-alpha", title: "Unauthorized Edit" }
+      });
+      expect(deniedWrite.status).toBe(403);
+      expect(deniedWrite.body?.error?.code).toBe("plan_write_denied");
+
+      // Token B can update plan-gamma (seq 1 -> 2), but cannot write plan-alpha (403).
+      const crossPlanWrite = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenB}` },
+        body: { planId: "plan-alpha", title: "Cross-Scope Write" }
+      });
+      expect(crossPlanWrite.status).toBe(403);
+
+      const updateGamma = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenB}` },
+        body: {
+          planId: "plan-gamma",
+          title: "Gamma Private v2",
+          tasks: [
+            { id: "g1", title: "Restricted task", status: "done" },
+            { id: "g2", title: "Second task", status: "open" }
+          ]
+        }
+      });
+      expect(updateGamma.status).toBe(200);
+      expect(updateGamma.body?.pactiumHead?.seq).toBe(2);
+      expect(updateGamma.body?.pactiumHead?.prevStateRoot).toBe(
+        createPlanGamma.body?.pactiumHead?.stateRoot
+      );
+
+      // 4. Verify Pactium v1 RFC 6962 Merkle root + ML-DSA-87 SignedEnvelope on GET /api/plans/plan-alpha.
+      const getAlpha = await invoke(handler, "GET", "/api/plans/plan-alpha", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(getAlpha.status).toBe(200);
+      expect(getAlpha.body?.planId).toBe("plan-alpha");
+      expect(getAlpha.body?.tasks).toHaveLength(2);
+
+      const head = getAlpha.body?.pactiumHead;
+      const computedLeaves = getAlpha.body?.tasks.map((t: unknown) => ledgerLeafHash(t));
+      expect(head.leafHashes).toEqual(computedLeaves);
+      expect(computeMerkleTreeRoot(head.leafHashes)).toBe(head.root);
+      expect(head.stateRoot).toBe(head.root);
+
+      const eligibleSigners: EligibleSigner[] = getAlpha.body?.trustedSigners.map((s: any) => ({
+        keyId: s.keyId,
+        alg: PACTIUM_SIGNATURE_ALGORITHM,
+        pubkey: s.publicKeyB64,
+        roles: s.roles
+      }));
+      const verified = verifyQuorumEnvelope(
+        head.envelope,
+        { mode: "single", minSigners: 1, eligibleSigners },
+        { domain: ENVELOPE_DOMAINS.ledgerHead }
+      );
+      expect(verified.ok).toBe(true);
+
+      // Tampering with root must fail verification.
+      const tamperedEnvelope = {
+        ...head.envelope,
+        root: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      };
+      const tamperedCheck = verifyQuorumEnvelope(
+        tamperedEnvelope,
+        { mode: "single", minSigners: 1, eligibleSigners },
+        { domain: ENVELOPE_DOMAINS.ledgerHead }
+      );
+      expect(tamperedCheck.ok).toBe(false);
+
+      // 5. Token list never exposes secrets; revocation immediately invalidates Token A.
+      const listedTokens = await invoke(handler, "GET", "/api/plans/tokens", {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` }
+      });
+      expect(listedTokens.status).toBe(200);
+      expect(JSON.stringify(listedTokens.body)).not.toContain(tokenA);
+      expect(JSON.stringify(listedTokens.body)).not.toContain(operatorToken.bearerToken);
+
+      const revokeA = await invoke(handler, "DELETE", `/api/plans/tokens/${tokenAId}`, {
+        headers: { authorization: `Bearer ${operatorToken.bearerToken}` }
+      });
+      expect(revokeA.status).toBe(200);
+
+      const afterRevoke = await invoke(handler, "GET", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(afterRevoke.status).toBe(401);
+
+      // 6. Restart durability: reopen runtime + service on same dataDir and verify seq/root/tokens persist.
+      await service.close();
+      await runtime.close();
+
+      runtime = createMeshrixPactiumRuntime({ dataDir: tmpDir });
+      service = createGovernedPlanService({
+        userDataPath: tmpDir,
+        pactiumRuntime: runtime,
+        runtimeOptions: { planAuthoritySeed: deterministicSeed }
+      });
+      handler = createPlansHandler(service);
+
+      const afterRestart = await invoke(handler, "GET", "/api/plans/plan-gamma", {
+        headers: { authorization: `Bearer ${tokenB}` }
+      });
+      expect(afterRestart.status).toBe(200);
+      expect(afterRestart.body?.pactiumHead?.seq).toBe(2);
+      expect(afterRestart.body?.pactiumHead?.stateRoot).toBe(
+        updateGamma.body?.pactiumHead?.stateRoot
+      );
+      expect(afterRestart.body?.title).toBe("Gamma Private v2");
+
+      // Revoked Token A remains revoked after restart.
+      const stillRevoked = await invoke(handler, "GET", "/api/plans", {
+        headers: { authorization: `Bearer ${tokenA}` }
+      });
+      expect(stillRevoked.status).toBe(401);
+    } finally {
+      await service.close();
+      await runtime.close();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});

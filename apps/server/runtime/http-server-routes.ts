@@ -44,6 +44,7 @@ import {
 } from "#meshrix/protocols/http/controllers/upstream-payload-transit-controller";
 import { handleStaticFallback } from "./http-server-static-handlers.ts";
 import { handlePluginConsoleRequest } from "./http-server-plugin-console-sandbox.ts";
+import { handleGovernedPlansRequest } from "./http-server-plans.ts";
 import {
   applySecurityHeaders,
   metricTransportForRoute,
@@ -531,6 +532,7 @@ export function createHttpServerRequestHandler({
   toolSkillManagementProvider,
   platformMcpGatewayAdapter,
   upstreamGatewayRegistryForMcp,
+  governedPlanService = null,
   ipRateLimiter,
   requestBodyAdmissionController = null
 }: Record<string, any>) : any {
@@ -963,6 +965,19 @@ export function createHttpServerRequestHandler({
             concurrencyScope: operationConcurrencyScope,
             signal: requestAbortController.signal,
             logger: runtimeLogger
+          })) {
+            return;
+          }
+
+          if (await handleGovernedPlansRequest({
+            request,
+            response,
+            requestBody,
+            method,
+            url,
+            consoleAuth,
+            operationPermissionPlatform: getOperationPermissionPlatform(),
+            governedPlanService
           })) {
             return;
           }

@@ -327,6 +327,10 @@ const METRIC_ROUTE_LITERALS: any = new Set<any>([
   "/mcp",
   "/api/rpc",
   "/api/healthz",
+  "/api/plans",
+  "/api/v1/plans",
+  "/api/plans/tokens",
+  "/api/v1/plans/tokens",
   "/.well-known/meshrix/mcp.json",
   "/api/mcp/discovery",
   "/api/mcp/handshake"
@@ -344,6 +348,12 @@ export function requestRouteTemplate({ method = "", pathname = "/", registryTemp
   const route: any = String(pathname || "/");
   if (METRIC_ROUTE_LITERALS.has(route)) {
     return route;
+  }
+  if (route.startsWith("/api/plans/tokens/") || route.startsWith("/api/v1/plans/tokens/")) {
+    return "/api/plans/tokens/:tokenId";
+  }
+  if (route.startsWith("/api/plans/") || route.startsWith("/api/v1/plans/")) {
+    return "/api/plans/:planId";
   }
   if (route.startsWith("/api/plugins/v1/console-sandboxes/")) {
     return "/api/plugins/v1/console-sandboxes/:ref";
