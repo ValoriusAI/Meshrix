@@ -18,6 +18,21 @@ interface DurableObjectStorage {
 interface DurableObjectState {
   readonly storage: DurableObjectStorage;
   blockConcurrencyWhile<T>(callback: () => Promise<T>): Promise<T>;
+  acceptWebSocket?(ws: WebSocket, tags?: string[]): void;
+  getWebSockets?(tag?: string): WebSocket[];
+}
+
+interface CloudflareWebSocketPair {
+  readonly 0: WebSocket;
+  readonly 1: WebSocket;
+}
+
+declare var WebSocketPair: {
+  new (): CloudflareWebSocketPair;
+};
+
+interface ResponseInit {
+  webSocket?: WebSocket;
 }
 
 interface DurableObjectId {
@@ -48,5 +63,8 @@ declare module "cloudflare:workers" {
     protected readonly env: Env;
     constructor(ctx: DurableObjectState, env: Env);
     fetch(request: Request): Response | Promise<Response>;
+    webSocketMessage?(ws: WebSocket, message: string | ArrayBuffer): void | Promise<void>;
+    webSocketClose?(ws: WebSocket, code: number, reason: string, wasClean: boolean): void | Promise<void>;
+    webSocketError?(ws: WebSocket, error: unknown): void | Promise<void>;
   }
 }

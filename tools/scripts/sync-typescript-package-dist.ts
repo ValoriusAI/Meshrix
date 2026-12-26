@@ -23,10 +23,6 @@ const assetCopies: any = [
     "packages/capabilities/dist/communication-service/module.json",
   ],
   [
-    "packages/contracts/src/crypto/mldsa87_verifier.wasm",
-    "packages/contracts/dist/crypto/mldsa87_verifier.wasm",
-  ],
-  [
     "packages/contracts/src/fixtures/pq-mldsa87-envelope-vectors.json",
     "packages/contracts/dist/fixtures/pq-mldsa87-envelope-vectors.json",
   ],

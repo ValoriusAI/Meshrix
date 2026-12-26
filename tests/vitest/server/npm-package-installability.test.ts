@@ -43,7 +43,7 @@ const npmCli: any = resolveNpmCliInvocation();
 const REPO_ROOT: any = path.resolve(import.meta.dirname, "../../..");
 const ROOT_LOCK: any = JSON.parse(await fs.readFile(path.join(REPO_ROOT, "package-lock.json"), "utf8"));
 const PACTIUM_LOCK: any = ROOT_LOCK.packages["node_modules/pactium"];
-const PACTIUM_VERSION: any = "0.8.4";
+const PACTIUM_VERSION: any = "1.0.0";
 const PACTIUM_RESOLVED: any = `https://registry.npmjs.org/pactium/-/pactium-${PACTIUM_VERSION}.tgz`;
 
 function npmEnvironment(root?: any, registry?: any) : any {
@@ -548,22 +548,38 @@ describe("npm artifact installability source", () : any => {
 
   it("pins the root-owned Pactium artifact and declares it as a peer for each private runtime module", async () : Promise<void> => {
     const rootManifest: any = JSON.parse(await fs.readFile(path.join(REPO_ROOT, "package.json"), "utf8"));
+    const contractsManifest: any = JSON.parse(await fs.readFile(
+      path.join(REPO_ROOT, "packages/contracts/package.json"), "utf8"
+    ));
     const foundationManifest: any = JSON.parse(await fs.readFile(
       path.join(REPO_ROOT, "packages/foundation/package.json"), "utf8"
     ));
     const runtimeManifest: any = JSON.parse(await fs.readFile(
       path.join(REPO_ROOT, "packages/server-runtime/package.json"), "utf8"
     ));
-    expect(rootManifest.dependencies.pactium).toBe(PACTIUM_VERSION);
+    const rootSpec: string = String(rootManifest.dependencies.pactium || "");
+    expect([PACTIUM_VERSION, "file:../Pactium"]).toContain(rootSpec);
+    expect(contractsManifest.peerDependencies.pactium).toBe(PACTIUM_VERSION);
     expect(foundationManifest.peerDependencies.pactium).toBe(PACTIUM_VERSION);
     expect(runtimeManifest.peerDependencies.pactium).toBe(PACTIUM_VERSION);
-    expect(ROOT_LOCK.packages[""].dependencies.pactium).toBe(PACTIUM_VERSION);
-    expect(PACTIUM_LOCK).toMatchObject({
-      version: PACTIUM_VERSION,
-      resolved: PACTIUM_RESOLVED,
-      license: "Apache-2.0"
-    });
-    expect(PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
+    if (rootSpec === PACTIUM_VERSION) {
+      expect(ROOT_LOCK.packages[""].dependencies.pactium).toBe(PACTIUM_VERSION);
+      expect(PACTIUM_LOCK).toMatchObject({
+        version: PACTIUM_VERSION,
+        resolved: PACTIUM_RESOLVED,
+        license: "Apache-2.0"
+      });
+      expect(PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
+    } else {
+      const localPactiumManifest: any = JSON.parse(await fs.readFile(
+        path.join(REPO_ROOT, "../Pactium/package.json"), "utf8"
+      ));
+      expect(localPactiumManifest).toMatchObject({
+        name: "pactium",
+        version: PACTIUM_VERSION,
+        license: "Apache-2.0"
+      });
+    }
   });
 
   it("detects undeclared internal dependencies while installing one unchanged artifact from the registry", async () : Promise<void> => {

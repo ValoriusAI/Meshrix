@@ -3,14 +3,17 @@ import path from "node:path";
 import {
   PACTIUM_PROTOCOL,
   createLedgerTransparencyLog,
-  createStoragePort,
+  createMemoryStoragePort,
   emptyTreeHash,
   verifyLedgerConsistencyProof,
   verifyLedgerInclusionProof
 } from "pactium";
-import type { PactiumLedger, PactiumLedgerHead, PactiumRecord } from "pactium";
+import { createNodeSqliteStoragePort } from "pactium/storage/node-sqlite";
+import type { PactiumLedgerHead, PactiumRecord } from "pactium";
 
 export const PLUGIN_TRANSPARENCY_LEDGER_PROVIDER = "pactium.plugin-transparency-ledger";
+
+type PactiumLedger = ReturnType<typeof createLedgerTransparencyLog>;
 
 interface TransparencyLog extends PactiumLedger {
   createInclusionProof(index?: number, head?: PactiumLedgerHead | null): Promise<PactiumRecord>;
@@ -85,11 +88,10 @@ export function createPluginTransparencyLedger({
     if (!text(dataDir)) throw new Error("createPluginTransparencyLedger requires dataDir for durable ledgers.");
     fs.mkdirSync(root, { recursive: true });
   }
-  const storage = createStoragePort({
-    ...(inMemory ? { inMemory: true } : { dataDir: root }),
-    storageBackend: inMemory ? "json" : storageBackend
-  });
-  const log = requireTransparencyLog(createLedgerTransparencyLog({ storage, ledgerId: resolvedLedgerId, signer }));
+  const storage = inMemory
+    ? createMemoryStoragePort({ dataDir: ":memory:" })
+    : createNodeSqliteStoragePort({ dataDir: root });
+  const log = requireTransparencyLog(createLedgerTransparencyLog({ storage, ledgerId: resolvedLedgerId }));
 
   async function appendDigestLeaf(input: AppendDigestLeafInput = {}) {
     const digest = text(input.leafDigest);
@@ -145,8 +147,10 @@ export function createPluginTransparencyLedger({
     },
     getHead: (id = "current") => log.getHead(id),
     getLeaf: (index?: number) => log.getLeaf(index),
-    verifyInclusion: (proofInput: PactiumRecord = {}) => verifyLedgerInclusionProof(proofInput),
-    verifyConsistency: (proofInput: PactiumRecord = {}) => verifyLedgerConsistencyProof(proofInput),
+    verifyInclusion: (proofInput: Parameters<typeof verifyLedgerInclusionProof>[0]) =>
+      verifyLedgerInclusionProof(proofInput),
+    verifyConsistency: (proofInput: Parameters<typeof verifyLedgerConsistencyProof>[0]) =>
+      verifyLedgerConsistencyProof(proofInput),
     async doctor() {
       const head = await log.getHead();
       return {

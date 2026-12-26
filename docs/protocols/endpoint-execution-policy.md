@@ -1,9 +1,8 @@
 # Post-Quantum Multi-Signature Envelopes and Endpoint Execution Policy Contracts
 
 > Contract sources:
-> - `packages/contracts/src/crypto/` (`@meshrix/contracts/crypto`)
+> - `packages/contracts/src/crypto/` (`@meshrix/contracts/crypto`, backed by pure-TypeScript `pactium`)
 > - `packages/contracts/src/endpoint-policy.ts` (`@meshrix/contracts/endpoint-policy`)
-> - `tools/crypto/mldsa87-verifier-wasm/` (reproducible `#![forbid(unsafe_code)]` Rust `wasm32-unknown-unknown` verifier crate)
 
 This document specifies the implemented wire contracts for post-quantum `ML-DSA-87` multi-signature envelopes, signed multi-stage endpoint execution policies (`meshrix.policy.v2\0`), signed task dispatch envelopes (`meshrix.dispatch.v2\0`), ordered stage checkpoints and offline reconciliation, and lightweight mailbox step notifications, verdicts, and unified text patches.
 
@@ -17,7 +16,7 @@ This document specifies the implemented wire contracts for post-quantum `ML-DSA-
   - Raw public key: **`2,592` bytes**, encoded as **`3,456` characters** of canonical RFC 4648 §4 standard Base64.
   - Raw signature: **`4,627` bytes**, encoded as **`6,172` characters** of canonical RFC 4648 §4 standard Base64 ending in `==` (non-zero trailing Base64 pad bits are rejected).
   - ASN.1 DER interoperability helpers (`extractRawMlDsa87PublicKeyFromSpki`, `encodeMlDsa87PublicKeyToSpki`, `encodeMlDsa87SeedToPkcs8`) bridge `2,614`-byte SPKI DER public keys and `54`-byte PKCS#8 seed DER private keys to the raw wire format.
-- **Runtime portability:** `@meshrix/contracts/crypto` executes signature verification through a zero-import safe-Rust WebAssembly module (`mldsa87_verifier.wasm`), exposing identical behavior across Node.js (`22`, `24`, `26+`) and WebAssembly edge Worker runtimes (`workerd` conditional export).
+- **Runtime portability:** `@meshrix/contracts/crypto` delegates FIPS 204 `ML-DSA-87` signing/verification, strict RFC 8785 JCS + Unicode NFC canonicalization, and `SignedEnvelope` / `SignedReceipt` / `QuorumPolicyConfig` evaluation directly to pure-TypeScript `pactium`, running identically across Node.js (`22`, `24`, `26+`) and edge Worker runtimes (`workerd`) with zero WebAssembly or native build artifacts.
 
 ### 1.2 Canonical Signing Input
 

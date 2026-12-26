@@ -55,7 +55,10 @@ async function withCheckpointProjectionMutation<Result>(
       };
       await storage.initialize?.();
       const backend = text(storage.selectedStorageBackend || storage.storageBackend || "").toLowerCase();
-      if (!storage.inMemory && backend !== "sqlite") {
+      const transactionalBackend =
+        storage.atomicTransactions === true ||
+        ["sqlite", "node-sqlite", "do-sqlite", "d1"].includes(backend);
+      if (!storage.inMemory && !transactionalBackend) {
         throw checkpointProjectionError(
           "pactium_transactional_storage_required",
           "Durable checkpoint mutations require Pactium SQLite transactional storage."
@@ -226,6 +229,25 @@ function createNode({
   };
 }
 
+function envelopeLedgerEventId(envelope?: PactiumProofEnvelope | null): string {
+  return text(envelope?.factRef?.eventId || envelope?.factRef?.ledgerEventId);
+}
+
+function envelopeLedgerIndex(envelope?: PactiumProofEnvelope | null): number {
+  const direct = envelope?.factRef?.ledgerIndex;
+  if (typeof direct === "number" && Number.isSafeInteger(direct) && direct >= 0) {
+    return direct;
+  }
+  for (const ref of asArray(envelope?.proofRefs)) {
+    if (!isRecord(ref)) continue;
+    if (ref.proofType === "ledger.inclusion.audit-path" && isRecord(ref.proof)) {
+      const index = Number(ref.proof.index);
+      if (Number.isSafeInteger(index) && index >= 0) return index;
+    }
+  }
+  return -1;
+}
+
 function appendEvent(tree: CheckpointTree, {
   type = "checkpoint.event",
   nodeId = "",
@@ -244,8 +266,8 @@ function appendEvent(tree: CheckpointTree, {
     pactium: envelope ? {
       envelopeId: envelope.envelopeId,
       outcomeId: envelope.factId,
-      ledgerEventId: text(envelope.factRef?.ledgerEventId),
-      ledgerIndex: Number(envelope.factRef?.ledgerIndex ?? -1)
+      ledgerEventId: envelopeLedgerEventId(envelope),
+      ledgerIndex: envelopeLedgerIndex(envelope)
     } : null
   });
   tree.updatedAt = at;
@@ -564,6 +586,7 @@ async function recordCheckpointOperation(
   return runtime.core.recordOperation({
     operationId,
     workspaceId: text(tree.ownerId || tree.kind || "checkpoint"),
+    idempotencyKey: serverToken("checkpoint_op", tree.treeId, operationId, randomUUID()),
     input: {
       treeId: tree.treeId,
       kind: tree.kind,
@@ -702,8 +725,8 @@ async function startCheckpointTreeUnlocked(input: CheckpointProjectionInput = {}
   tree.events[tree.events.length - 1].pactium = {
     envelopeId: envelope.envelopeId,
     outcomeId: envelope.factId,
-      ledgerEventId: text(envelope.factRef?.ledgerEventId),
-      ledgerIndex: Number(envelope.factRef?.ledgerIndex ?? -1)
+    ledgerEventId: envelopeLedgerEventId(envelope),
+    ledgerIndex: envelopeLedgerIndex(envelope)
   };
   return saveTree(normalized.pactiumRuntime, tree, { allowTerminalOverwrite });
 }

@@ -8,7 +8,20 @@ export { SubscriptionHub, createSubscriptionHub, type SubscriptionHubOptions } f
 export { compileExternalSchema, createSchemaValidator, GatewaySchemaError, EXTERNAL_SCHEMA_VALIDATOR_VERSION, JSON_SCHEMA_2020_12, type CompiledExternalSchema, type SchemaBudget, type SchemaValidationError } from "./schema/index.ts";
 export { applyPayloadTransform, partitionPayload, preserveApplicationMetadata, preserveBusinessPayload, rewriteKnownResourceSlots, rewriteProtocolSlot, trustedGatewayEvidence, HOP_OWNED_FIELDS, MESHRIX_EVIDENCE_NAMESPACE, type PayloadPartition, type PayloadTransform } from "./payload/index.ts";
 export { complete, decodeUpstreamResult, failure, inputRequired, isGatewayFailure, isUpstreamResult, negotiatedExtension, toProtocolResult } from "./results/index.ts";
-export { collectOpaqueStream, createCountingTransform, createOpaquePassThrough, MemoryArtifactStore, type ArtifactRecord, type StreamObservation } from "./transit/index.ts";
+export {
+  collectOpaqueStream,
+  createBoundedBytePassThrough,
+  createCountingTransform,
+  createOpaquePassThrough,
+  forwardRawPayloadStream,
+  MemoryArtifactStore,
+  type ArtifactRecord,
+  type BoundedBytePassThrough,
+  type BoundedBytePassThroughOptions,
+  type ForwardRawPayloadInput,
+  type ForwardRawPayloadResult,
+  type StreamObservation
+} from "./transit/index.ts";
 export { createCredentialProvider, customFieldsForRequest, normalizeBaseUrl, normalizeMethod, normalizeServiceConfig, projectCustomFields, type CustomFieldProjection, type GatewayServiceConfig, type ServiceCustomFieldDescriptor } from "./config/index.ts";
 export { createResourcePort, type ResourceReader, type ResourceRequest } from "./resources/index.ts";
 export { createPromptPort, type PromptGetter, type PromptCompleter, type PromptRequest } from "./prompts/index.ts";

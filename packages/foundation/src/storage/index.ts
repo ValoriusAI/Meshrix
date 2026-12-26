@@ -1,6 +1,7 @@
 export * from "./backup-catalog.ts";
 export * from "./backup-retention.ts";
 export { BACKUP_RESTORE_PROTOCOL_VERSION } from "./backup-contract.ts";
+export * from "./batched-commit-queue.ts";
 export { rebuildStorageBackupCatalog } from "./backup-manifest.ts";
 export { listStorageBackups } from "./backup-query.ts";
 export { createStorageBackup } from "./backup-snapshot.ts";

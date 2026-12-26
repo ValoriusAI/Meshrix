@@ -356,6 +356,8 @@ function assertOperationProofProfiles() : any {
 
 async function assertPactiumImportBoundary() : Promise<any> {
   const allowed: any = new Set<any>([
+    "packages/contracts/src/crypto/envelope.ts",
+    "packages/contracts/src/crypto/index.ts",
     "packages/foundation/src/checkpoint/tree/checkpoint-tree-projection.ts",
     "packages/foundation/src/checkpoint/tree/data-structure-substrate.ts",
     "packages/foundation/src/checkpoint/tree/export-import.ts",
@@ -363,12 +365,13 @@ async function assertPactiumImportBoundary() : Promise<any> {
     "packages/foundation/src/checkpoint/tree/pactium-runtime.ts",
     "packages/foundation/src/checkpoint/tree/types.ts",
     "packages/foundation/src/checkpoint/tree/weighted-cache-substrate.ts",
+    "packages/foundation/src/proof/proof-substrate/collaboration-proof-profiles.ts",
     "packages/foundation/src/proof/proof-substrate/index.ts",
     "packages/foundation/src/proof/proof-substrate/register.ts",
     "packages/foundation/src/proof/proof-substrate/transparency-ledger.ts"
   ]);
   const offenders: any[] = [];
-  const importPattern: any = /from\s+["']pactium["']|import\(\s*["']pactium["']\s*\)|require\(\s*["']pactium["']\s*\)/;
+  const importPattern: any = /from\s+["']pactium(?:\/[^"']+)?["']|import\(\s*["']pactium(?:\/[^"']+)?["']\s*\)|require\(\s*["']pactium(?:\/[^"']+)?["']\s*\)/;
   for await (const filePath of walkFiles(path.join(repoRoot, "packages"))) {
     const source: any = await fs.readFile(filePath, "utf8");
     if (!importPattern.test(source)) {

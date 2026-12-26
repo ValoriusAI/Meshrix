@@ -41,19 +41,28 @@ function safeCancelReason(timedOut?: any) : any {
 async function readBoundedText(response?: any) : Promise<any> {
   if (!response.body) return "";
   const reader: any = response.body.getReader();
-  const decoder: any = new TextDecoder();
-  let result: any = "";
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
   try {
     while (true) {
       const { value, done } = await reader.read();
       if (done) break;
-      result += decoder.decode(value, { stream: true });
-      if (result.length > MAX_RESPONSE_CHARS) {
+      const view = value instanceof Uint8Array ? value : new Uint8Array(value);
+      totalBytes += view.byteLength;
+      if (totalBytes > MAX_RESPONSE_CHARS) {
         throw protocolError("Upstream MCP response exceeded the transport limit.");
       }
+      chunks.push(view);
     }
-    result += decoder.decode();
-    return result;
+    if (chunks.length === 0) return "";
+    if (chunks.length === 1) return new TextDecoder().decode(chunks[0]);
+    const combined = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      combined.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new TextDecoder().decode(combined);
   } finally {
     await reader.cancel().catch(() : any => undefined);
     reader.releaseLock();
@@ -109,6 +118,16 @@ async function consumePayload(
   return null;
 }
 
+function nextSseEventBoundary(buffer: string, fromIndex: number): { index: number; delimiterLength: number } | null {
+  const lfIndex = buffer.indexOf("\n\n", fromIndex);
+  const crlfIndex = buffer.indexOf("\r\n\r\n", fromIndex);
+  if (lfIndex < 0 && crlfIndex < 0) return null;
+  if (lfIndex >= 0 && (crlfIndex < 0 || lfIndex < crlfIndex)) {
+    return { index: lfIndex, delimiterLength: 2 };
+  }
+  return { index: crlfIndex, delimiterLength: 4 };
+}
+
 async function readSseResponse(
   response?: any,
   requestId?: any,
@@ -122,20 +141,22 @@ async function readSseResponse(
   const reader: any = response.body.getReader();
   const decoder: any = new TextDecoder();
   let buffer: any = "";
+  let scanFrom = 0;
   let totalCharacters: any = 0;
   try {
     while (true) {
       const { value, done } = await reader.read();
+      const prevLength = buffer.length;
       buffer += decoder.decode(value || new Uint8Array(), { stream: !done });
       totalCharacters += value?.byteLength || 0;
       if (buffer.length > MAX_RESPONSE_CHARS || totalCharacters > MAX_RESPONSE_CHARS) {
         throw protocolError("Upstream MCP event stream exceeded the transport limit.");
       }
-      let match: any;
-      while ((match = buffer.match(/\r?\n\r?\n/))) {
-        const boundary: any = match.index;
-        const eventText: any = buffer.slice(0, boundary);
-        buffer = buffer.slice(boundary + match[0].length);
+      scanFrom = Math.max(0, prevLength - 3);
+      let boundary = nextSseEventBoundary(buffer, scanFrom);
+      while (boundary !== null) {
+        const eventText: any = buffer.slice(0, boundary.index);
+        buffer = buffer.slice(boundary.index + boundary.delimiterLength);
         const payload: any = eventPayload(eventText);
         const responsePayload: any = await consumePayload(
           payload,
@@ -148,6 +169,7 @@ async function readSseResponse(
           await reader.cancel().catch(() : any => undefined);
           return responsePayload;
         }
+        boundary = nextSseEventBoundary(buffer, 0);
       }
       if (done) break;
     }

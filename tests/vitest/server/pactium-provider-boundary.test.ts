@@ -6,12 +6,14 @@ import { promisify } from "node:util";
 import {
   PACTIUM_PROTOCOL,
   PACTIUM_SCHEMA_VERSION,
-  PACTIUM_MANIFEST_FILE,
-  createStoragePort
+  createMemoryStoragePort
 } from "pactium";
 import { describe, expect, it } from "vitest";
 import { createDataStructureSubstrate } from "#meshrix/foundation/checkpoint/tree/data-structure-substrate";
-import { createMeshrixPactiumRuntime } from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
+import {
+  PACTIUM_MANIFEST_FILE,
+  createMeshrixPactiumRuntime
+} from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
 import {
   checkpointTreeId,
   loadCheckpointTree,
@@ -171,30 +173,35 @@ describe("Pactium provider boundary", () : any => {
           dataDir: path.join(userDataPath, "automatic")
         });
         runtimes.push(automaticRuntime);
-        expect(automaticRuntime.storage.storageBackend).toBe("auto");
+        expect(automaticRuntime.storage.storageBackend).toBe("node-sqlite");
 
-        process.env.MESHRIX_PACTIUM_STORAGE_BACKEND = "json";
-        process.env.PACTIUM_STORAGE_BACKEND = "auto";
+        process.env.MESHRIX_PACTIUM_STORAGE_BACKEND = "memory";
+        process.env.PACTIUM_STORAGE_BACKEND = "node-sqlite";
         const meshrixEnvironmentRuntime: any = createMeshrixPactiumRuntime({
           dataDir: path.join(userDataPath, "meshrix-environment")
         });
         runtimes.push(meshrixEnvironmentRuntime);
-        expect(meshrixEnvironmentRuntime.storage.storageBackend).toBe("json");
+        expect(meshrixEnvironmentRuntime.storage.storageBackend).toBe("memory");
 
         const explicitRuntime: any = createMeshrixPactiumRuntime({
           dataDir: path.join(userDataPath, "explicit"),
-          storageBackend: "auto"
+          storageBackend: "node-sqlite"
         });
         runtimes.push(explicitRuntime);
-        expect(explicitRuntime.storage.storageBackend).toBe("auto");
+        expect(explicitRuntime.storage.storageBackend).toBe("node-sqlite");
 
         delete process.env.MESHRIX_PACTIUM_STORAGE_BACKEND;
-        process.env.PACTIUM_STORAGE_BACKEND = "json";
+        process.env.PACTIUM_STORAGE_BACKEND = "memory";
         const pactiumEnvironmentRuntime: any = createMeshrixPactiumRuntime({
           dataDir: path.join(userDataPath, "pactium-environment")
         });
         runtimes.push(pactiumEnvironmentRuntime);
-        expect(pactiumEnvironmentRuntime.storage.storageBackend).toBe("json");
+        expect(pactiumEnvironmentRuntime.storage.storageBackend).toBe("memory");
+
+        expect(() => createMeshrixPactiumRuntime({
+          dataDir: path.join(userDataPath, "legacy-json"),
+          storageBackend: "json"
+        })).toThrow(/Unsupported local Meshrix Pactium storage backend: json/u);
       } finally {
         for (const runtime of runtimes) {
           await runtime.close();
@@ -217,7 +224,7 @@ describe("Pactium provider boundary", () : any => {
         code: "PACTIUM_STORAGE_CLOSED"
       });
 
-      const externalStorage: any = createStoragePort({ inMemory: true });
+      const externalStorage: any = createMemoryStoragePort({ dataDir: ":memory:" });
       let externalCloseCalls: any = 0;
       const observedStorage: Record<string, any> = {
         ...externalStorage,

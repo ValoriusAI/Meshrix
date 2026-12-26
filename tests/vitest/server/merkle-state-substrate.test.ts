@@ -153,7 +153,7 @@ describe("merkle state substrate", () : any => {
         exists: true,
         valueRef: chunkA.cid,
       });
-      await expect(substrate.merkleIndex.get("cid:sha256:missing", "x")).rejects.toThrow("Index node missing");
+      await expect(substrate.merkleIndex.get("cid:sha256:missing", "x")).rejects.toThrow(/index node (?:missing|not found)/iu);
 
       const firstEvent: any = await substrate.eventLog.appendEvent({
         partitionId: "workspace/a",
@@ -516,9 +516,18 @@ describe("merkle state substrate", () : any => {
     }
   });
 
-  it("rejects durable state commits on non-transactional Pactium JSON storage", async () : Promise<any> => {
+  it("rejects durable state commits on non-transactional Pactium storage", async () : Promise<any> => {
     const userDataPath: any = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-merkle-state-json-gate-"));
-    const runtime: any = createMeshrixPactiumRuntime({ userDataPath, storageBackend: "json" });
+    const { createNodeSqliteStoragePort } = await import("pactium/storage/node-sqlite");
+    const baseStorage: any = createNodeSqliteStoragePort({ dataDir: userDataPath });
+    const nonTransactionalStorage: Record<string, any> = {
+      ...baseStorage,
+      inMemory: false,
+      storageBackend: "non-transactional",
+      selectedStorageBackend: "non-transactional",
+      atomicTransactions: false
+    };
+    const runtime: any = createMeshrixPactiumRuntime({ userDataPath, storage: nonTransactionalStorage });
     const substrate: any = createPactiumStateSubstrate({ userDataPath, pactiumRuntime: runtime });
     try {
       await expect(substrate.stateCommit.commit({
@@ -527,6 +536,7 @@ describe("merkle state substrate", () : any => {
       })).rejects.toMatchObject({ code: "pactium_transactional_storage_required" });
     } finally {
       await runtime.close();
+      await baseStorage.close();
       await fs.rm(userDataPath, { recursive: true, force: true });
     }
   });

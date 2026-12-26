@@ -244,7 +244,7 @@ export function createAuditStoreMethods(ctx?: any) : any {
         status: text(entry.status, "recorded")
       }
     });
-    const ledgerEventId: any = text(envelope?.factRef?.ledgerEventId || envelope?.ledgerEventId);
+    const ledgerEventId: any = text(envelope?.factRef?.eventId || envelope?.factRef?.ledgerEventId || envelope?.ledgerEventId);
     if (!ledgerEventId) {
       const error: Error & Record<string, any> = new Error("Operation Permission audit anchoring did not produce a ledger event id.");
       error.code = "operation_permission_audit_anchor_missing";

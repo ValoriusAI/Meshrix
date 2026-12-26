@@ -2,9 +2,8 @@
 /**
  * Generates and cross-verifies deterministic FIPS 204 `ML-DSA-87` + RFC 8785 JCS
  * golden multi-signature envelope test vectors across:
- *   1. Safe-Rust `ml-dsa` (`0.1.1`) deterministic signer (`rnd = 0^32`, `ctx = b""`)
- *   2. Safe-Rust `wasm32-unknown-unknown` verifier (`@meshrix/contracts/crypto`)
- *   3. Node.js `node:crypto` OpenSSL `ml-dsa-87` SPKI/PKCS#8 implementation
+ *   1. Pure-TypeScript `pactium` (`1.0.0`) deterministic ML-DSA-87 signer & verifier (`@meshrix/contracts/crypto`)
+ *   2. Node.js `node:crypto` OpenSSL `ml-dsa-87` SPKI/PKCS#8 implementation
  *
  * Usage:
  *   node --conditions=source tools/generators/generate-pq-mldsa87-vectors.ts
@@ -13,7 +12,6 @@
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -32,12 +30,13 @@ import {
   encodeMlDsa87SeedToPkcs8,
   encodeStandardBase64,
   extractRawMlDsa87PublicKeyFromSpki,
+  generateMlDsa87KeyPair,
+  signMlDsa87,
   verifyEnvelopeSync,
   verifyMlDsa87
 } from "../../packages/contracts/src/crypto/index.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const crateDir = path.join(repoRoot, "tools/crypto/mldsa87-verifier-wasm");
 const fixturePath = path.join(
   repoRoot,
   "packages/contracts/src/fixtures/pq-mldsa87-envelope-vectors.json"
@@ -214,52 +213,27 @@ async function main(): Promise<void> {
     return;
   }
 
-  const stdinLines: string[] = [];
-  const prepared = VECTOR_SPECS.map((spec) => {
-    const seedBytes = crypto.createHash("sha256").update(spec.seedLabel, "utf8").digest();
-    const seedHex = seedBytes.toString("hex");
+  const vectors = VECTOR_SPECS.map((spec) => {
+    const seedBytes = new Uint8Array(crypto.createHash("sha256").update(spec.seedLabel, "utf8").digest());
+    const seedHex = Buffer.from(seedBytes).toString("hex");
     const domain = `${spec.domainPrefix}\0`;
     const { canonicalCoreJson, signingInput } = encodeEnvelopeSigningInput(
       domain,
       spec.envelopeCore,
       { stripSignatures: false }
     );
-    const msgHex = Buffer.from(signingInput).toString("hex");
-    stdinLines.push(`${seedHex}:${msgHex}`);
-    return { spec, seedHex, domain, canonicalCoreJson, signingInput };
-  });
-
-  const targetDir = path.join(repoRoot, "build", "wasm-mldsa87-target", "native-vectors");
-  const stdout = execFileSync(
-    "cargo",
-    ["run", "--offline", "--quiet", "--example", "emit_vectors", "--target-dir", targetDir],
-    {
-      cwd: crateDir,
-      input: `${stdinLines.join("\n")}\n`,
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024
-    }
-  );
-
-  const outputLines = stdout
-    .trim()
-    .split(/\r?\n/u)
-    .filter(Boolean);
-  assert.equal(outputLines.length, prepared.length);
-
-  const vectors = prepared.map((item, idx) => {
-    const [pubHex, sigHex] = outputLines[idx]!.split(":");
-    const pubBytes = new Uint8Array(Buffer.from(pubHex!, "hex"));
-    const sigBytes = new Uint8Array(Buffer.from(sigHex!, "hex"));
+    const keyPair = generateMlDsa87KeyPair(seedBytes);
+    const pubBytes = keyPair.publicKey;
+    const sigBytes = signMlDsa87(signingInput, keyPair.secretKey, { deterministic: true });
     const publicKeyBase64 = encodeStandardBase64(pubBytes);
     const signatureBase64 = encodeStandardBase64(sigBytes);
 
     const envelope = {
-      ...item.spec.envelopeCore,
+      ...spec.envelopeCore,
       signatures: [
         {
           alg: SIGNATURE_ALG_ML_DSA_87,
-          keyId: item.spec.keyId,
+          keyId: spec.keyId,
           pubkey: publicKeyBase64,
           sig: signatureBase64
         }
@@ -267,20 +241,20 @@ async function main(): Promise<void> {
     };
 
     const vector = {
-      id: item.spec.id,
-      description: item.spec.description,
+      id: spec.id,
+      description: spec.description,
       algorithm: SIGNATURE_ALG_ML_DSA_87,
       cryptoSuite: PQ_CRYPTO_SUITE_MLDSA87_V1,
       fips204Mode: "pure",
       fips204ContextHex: "",
-      seedLabel: item.spec.seedLabel,
-      seedHex: item.seedHex,
-      keyId: item.spec.keyId,
-      domainPrefix: item.spec.domainPrefix,
-      domainHex: Buffer.from(item.domain, "utf8").toString("hex"),
-      expectedJcs: item.canonicalCoreJson,
-      expectedJcsSha256: sha256Hex(item.canonicalCoreJson),
-      signingInputSha256: sha256Hex(item.signingInput),
+      seedLabel: spec.seedLabel,
+      seedHex,
+      keyId: spec.keyId,
+      domainPrefix: spec.domainPrefix,
+      domainHex: Buffer.from(domain, "utf8").toString("hex"),
+      expectedJcs: canonicalCoreJson,
+      expectedJcsSha256: sha256Hex(canonicalCoreJson),
+      signingInputSha256: sha256Hex(signingInput),
       publicKeyBytes: ML_DSA_87_PUBLIC_KEY_BYTES,
       publicKeySha256: sha256Hex(pubBytes),
       publicKeyBase64,

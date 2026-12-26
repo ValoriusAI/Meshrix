@@ -18,6 +18,7 @@ import {
   cidForBytes,
   createRepairPlanner,
   createVerificationFailure,
+  normalizeCanonicalValue,
   PACTIUM_PACKAGE_VERSION,
   PACTIUM_PROTOCOL,
   PACTIUM_SCHEMA_VERSION,
@@ -31,7 +32,6 @@ import type {
   PactiumCore,
   PactiumProofBundle,
   PactiumProofEnvelope,
-  PactiumProofVerificationOptions,
   PactiumRecord,
   PactiumStoragePort,
   PactiumVerificationFailure,
@@ -677,8 +677,32 @@ function normalizeIdempotencyKey(input: ProofRecord = {})  {
   );
 }
 
+const OPERATION_PROOF_EVENT_INDEX_SCOPE = "meshrix-operation-proof-event-index";
+
+function envelopeLedgerEventId(envelope?: ProofEnvelopeView | PactiumProofEnvelope | null): string {
+  const factRef = asObject(envelope?.factRef);
+  return text(factRef.eventId || factRef.ledgerEventId);
+}
+
+function envelopeLedgerIndex(envelope?: ProofEnvelopeView | PactiumProofEnvelope | null): number {
+  const factRef = asObject(envelope?.factRef);
+  const direct = factRef.ledgerIndex;
+  if (typeof direct === "number" && Number.isSafeInteger(direct) && direct >= 0) {
+    return direct;
+  }
+  const proofRefs = asArray((envelope as PactiumRecord | undefined)?.proofRefs);
+  for (const ref of proofRefs) {
+    if (!isProofRecord(ref)) continue;
+    if (ref.proofType === "ledger.inclusion.audit-path" && isProofRecord(ref.proof)) {
+      const index = Number(ref.proof.index);
+      if (Number.isSafeInteger(index) && index >= 0) return index;
+    }
+  }
+  return -1;
+}
+
 function entryIdFromEnvelope(input: ProofRecord = {}, envelope?: ProofEnvelopeView): string {
-  return text(envelope?.factRef?.ledgerEventId) || serverToken(
+  return envelopeLedgerEventId(envelope) || serverToken(
     "operation_proof",
     normalizeWorkspaceId(input),
     normalizeOperationId(input),
@@ -734,8 +758,8 @@ function normalizeEntry(input: ProofRecord = {}, envelope?: ProofEnvelopeView): 
     pactium: {
       intentId: text(envelope?.factId),
       intentEnvelopeId: text(envelope?.envelopeId),
-      intentLedgerEventId: text(envelope?.factRef?.ledgerEventId),
-      intentLedgerIndex: Number(envelope?.factRef?.ledgerIndex ?? -1),
+      intentLedgerEventId: envelopeLedgerEventId(envelope),
+      intentLedgerIndex: envelopeLedgerIndex(envelope),
       ledgerHead: cleanValue(envelope?.ledgerHead)
     }
   };
@@ -749,7 +773,7 @@ function normalizeReceiptEntry(input: ProofRecord = {}, envelope?: ProofEnvelope
     protocolVersion: OPERATION_PROOF_SUBSTRATE_PROTOCOL_VERSION,
     pactiumPackageVersion: PACTIUM_PACKAGE_VERSION,
     provider: OPERATION_PROOF_SUBSTRATE_PROVIDER,
-    ledgerEventId: text(envelope?.factRef?.ledgerEventId),
+    ledgerEventId: envelopeLedgerEventId(envelope),
     operationId: normalizeOperationId(input),
     workspaceId: normalizeWorkspaceId(input),
     semantic: text(input.semantic),
@@ -776,8 +800,8 @@ function normalizeReceiptEntry(input: ProofRecord = {}, envelope?: ProofEnvelope
     pactium: {
       receiptId: text(envelope?.factId || envelope?.receiptId),
       receiptEnvelopeId: text(envelope?.envelopeId),
-      receiptLedgerEventId: text(envelope?.factRef?.ledgerEventId),
-      receiptLedgerIndex: Number(envelope?.factRef?.ledgerIndex ?? -1),
+      receiptLedgerEventId: envelopeLedgerEventId(envelope),
+      receiptLedgerIndex: envelopeLedgerIndex(envelope),
       ledgerHead: cleanValue(envelope?.ledgerHead)
     }
   };
@@ -797,7 +821,7 @@ function mergeCompletion(
   return {
     ...entry,
     ledgerEventId: text(
-      envelope?.factRef?.ledgerEventId,
+      envelopeLedgerEventId(envelope),
       entry.ledgerEventId
     ),
     status,
@@ -823,8 +847,8 @@ function mergeCompletion(
       ...asObject(entry.pactium),
       outcomeId: text(envelope?.factId),
       outcomeEnvelopeId: text(envelope?.envelopeId),
-      outcomeLedgerEventId: text(envelope?.factRef?.ledgerEventId),
-      outcomeLedgerIndex: Number(envelope?.factRef?.ledgerIndex ?? -1),
+      outcomeLedgerEventId: envelopeLedgerEventId(envelope),
+      outcomeLedgerIndex: envelopeLedgerIndex(envelope),
       ledgerHead: cleanValue(envelope?.ledgerHead || entry.pactium?.ledgerHead)
     }
   };
@@ -862,12 +886,97 @@ async function readLedgerEntryByEventId(core: PactiumCore, ledgerEventId: unknow
   const eventId = text(ledgerEventId);
   if (!eventId) return null;
   const pointer = asObject(await core.readProtocolObject("ledger-event", eventId, null), null);
-  if (!pointer || !Number.isInteger(Number(pointer.index))) return null;
-  return core.readLedgerLeaf(Number(pointer.index));
+  if (pointer && Number.isInteger(Number(pointer.index))) {
+    return core.readLedgerLeaf(Number(pointer.index));
+  }
+  const indexed = asObject(await core.readProtocolObject(OPERATION_PROOF_EVENT_INDEX_SCOPE, eventId, null), null);
+  if (indexed && Number.isSafeInteger(Number(indexed.ledgerIndex)) && Number(indexed.ledgerIndex) >= 0) {
+    return core.readLedgerLeaf(Number(indexed.ledgerIndex));
+  }
+  const head = await core.readLedgerHead();
+  for (let i = Number(head?.size || 0) - 1; i >= 0; i -= 1) {
+    const entry = await core.readLedgerLeaf(i);
+    if (entry && text(entry.eventId) === eventId) return entry;
+  }
+  return null;
+}
+
+async function resolveLedgerFact(core: PactiumCore, ledgerEntry: PactiumRecord | null): Promise<ProofRecord | null> {
+  if (!ledgerEntry) return null;
+  const directFact = asObject(ledgerEntry.fact, null);
+  if (directFact) return directFact;
+  const leaf = asObject(ledgerEntry.leaf, null);
+  if (!leaf) return null;
+  const factCid = text(leaf.factCid);
+  if (factCid) {
+    const block = await core.resolveBlock(factCid);
+    if (block?.value && isProofRecord(block.value)) {
+      return {
+        ...leaf,
+        ...block.value
+      };
+    }
+  }
+  return leaf;
+}
+
+async function loadProjectedEntry(core: PactiumCore, ledgerEventId: unknown): Promise<OperationProofEntry | null> {
+  const eventId = text(ledgerEventId);
+  if (!eventId) return null;
+  const indexed = asObject(await core.readProtocolObject(OPERATION_PROOF_EVENT_INDEX_SCOPE, eventId, null), null);
+  if (indexed && isOperationProofEntry(indexed.entry)) {
+    const entry = indexed.entry;
+    if (
+      entry.operationId === MCP_DISPATCH_ADMISSION_RECEIPT_OPERATION_ID &&
+      entry.status === "in_doubt"
+    ) {
+      const parentRefs = asArray(entry.hostEvidenceRefs)
+        .map((value) => text(value))
+        .filter((value) => value.startsWith(MCP_DISPATCH_PARENT_INTENT_REF_PREFIX));
+      const parentLedgerEventId = parentRefs.length === 1
+        ? parentRefs[0].slice(MCP_DISPATCH_PARENT_INTENT_REF_PREFIX.length)
+        : "";
+      const parentEntry = parentLedgerEventId ? await loadProjectedEntry(core, parentLedgerEventId) : null;
+      if (
+        !parentEntry ||
+        !text(parentEntry.pactium?.intentId) ||
+        !text(entry.workspaceId) ||
+        text(parentEntry.workspaceId) !== text(entry.workspaceId)
+      ) {
+        return {
+          ...entry,
+          dispatchProjection: {
+            state: "unlinked",
+            status: "in_doubt",
+            parentLedgerEventId
+          }
+        };
+      }
+      const parentOutcome = await core.lookupOutcome(text(parentEntry.pactium?.intentId));
+      const outcomeStatusValue = text(parentOutcome.status, "in_doubt");
+      const outcomeSettled = parentOutcome.found === true &&
+        ["succeeded", "failed", "denied"].includes(outcomeStatusValue);
+      return {
+        ...entry,
+        dispatchProjection: {
+          state: outcomeSettled ? "settled" : "in_doubt",
+          status: outcomeStatusValue,
+          parentIntentId: text(parentEntry.pactium?.intentId),
+          parentLedgerEventId,
+          ...(parentOutcome.found ? {
+            outcomeLedgerEventId: text(parentEntry.pactium?.outcomeLedgerEventId || parentOutcome.ledgerEventId),
+            outcomeId: text(parentOutcome.outcomeId)
+          } : {})
+        }
+      };
+    }
+    return entry;
+  }
+  return projectLedgerEntry(core, await readLedgerEntryByEventId(core, eventId));
 }
 
 async function projectLedgerEntry(core: PactiumCore, ledgerEntry: PactiumRecord | null): Promise<OperationProofEntry | null> {
-  const fact = asObject(ledgerEntry?.fact, null);
+  const fact = await resolveLedgerFact(core, ledgerEntry);
   if (!fact) return null;
   if (fact.factType === "operation.receipt") {
     const locator = await core.lookupReceipt(text(fact.receiptId));
@@ -999,10 +1108,6 @@ async function projectLedgerEntry(core: PactiumCore, ledgerEntry: PactiumRecord 
   return null;
 }
 
-async function loadProjectedEntry(core: PactiumCore, ledgerEventId: unknown): Promise<OperationProofEntry | null> {
-  return projectLedgerEntry(core, await readLedgerEntryByEventId(core, ledgerEventId));
-}
-
 function outcomeStatus({ status = "", failed = false, denied = false }: ProofRecord = {})  {
   if (denied) return "denied";
   if (failed) return "failed";
@@ -1088,9 +1193,41 @@ function createPortableBundleBlockResolver(
   options: MeshrixVerificationOptions = {}
 ): PortableBundleResolver | null {
   if (!bundle?.binaryBase64 || !Array.isArray(bundle?.index)) return null;
+  const bytes = Buffer.from(String(bundle.binaryBase64), "base64");
+  if (bytes.subarray(0, 8).toString("utf8") === "PACTIUM1") {
+    const blocks = new Map<string, PortableBlock>();
+    let cursor = 8;
+    while (cursor + 4 <= bytes.length) {
+      const cidLen = bytes.readUInt32BE(cursor);
+      cursor += 4;
+      if (cursor + cidLen + 4 > bytes.length) break;
+      const cid = bytes.subarray(cursor, cursor + cidLen).toString("utf8");
+      cursor += cidLen;
+      const dataLen = bytes.readUInt32BE(cursor);
+      cursor += 4;
+      if (cursor + dataLen > bytes.length) break;
+      const payloadBytes = bytes.subarray(cursor, cursor + dataLen);
+      cursor += dataLen;
+      if (cidForBytes(payloadBytes) !== cid) continue;
+      const payloadHash = `sha256:${createHash("sha256").update(payloadBytes).digest("hex")}`;
+      blocks.set(cid, {
+        protocol: PACTIUM_PROTOCOL,
+        cid,
+        byteLength: dataLen,
+        payloadHash,
+        refs: [],
+        payloadBase64: payloadBytes.toString("base64"),
+        bytes: payloadBytes
+      });
+    }
+    return Object.freeze({
+      get(cid = "") {
+        return blocks.get(text(cid)) ?? null;
+      }
+    });
+  }
   const maxHeaderSize = Number(options.maxHeaderSize || 16 * 1024);
   const maxBlockSize = Number(options.maxBlockSize || 64 * 1024 * 1024);
-  const bytes = Buffer.from(String(bundle.binaryBase64), "base64");
   const index = new Map<string, ProofRecord>();
   const cache = new Map<string, PortableBlock | null>();
   for (const item of bundle.index) {
@@ -1367,7 +1504,18 @@ function createMeshrixAspect({
       finalizeEnvelopeExtensions: finalizeMeshrixEnvelopeExtensions(resolvedSigner),
       stateMutations: input.stateMutations || input.state?.mutations || []
     }]);
-    return batch.envelopes[0];
+    const envelope = batch.envelopes[0];
+    const ledgerEventId = envelopeLedgerEventId(envelope);
+    if (envelope && ledgerEventId && !text(envelope.factRef?.ledgerEventId)) {
+      return {
+        ...envelope,
+        factRef: {
+          ...asObject(envelope.factRef),
+          ledgerEventId
+        }
+      };
+    }
+    return envelope;
   }
 
   async function verifyMeshrixEnvelope(
@@ -1399,7 +1547,12 @@ function createMeshrixAspect({
 
     const effectiveTrustPolicy = evidencePolicy === "production"
       ? PACTIUM_TRUST_POLICIES.trustedManifestRequired
-      : options.trustPolicy || PACTIUM_TRUST_POLICIES.selfCarriedManifest;
+      : options.trustPolicy ||
+        (options.trustedManifest
+          ? PACTIUM_TRUST_POLICIES.trustedManifestRequired
+          : options.verifierManifest || asObject(asObject(envelope.ledgerHead).verifierManifest, null)
+            ? PACTIUM_TRUST_POLICIES.selfCarriedManifest
+            : PACTIUM_TRUST_POLICIES.structural);
     const coreResult: PactiumVerificationResult = options.coreEnvelopeResult || await verifyProofEnvelope(envelope, ({
       storage: { getBlock: (cid: string) => core.resolveBlock(cid) },
       bundle: options.bundle || null,
@@ -1414,15 +1567,16 @@ function createMeshrixAspect({
       maxProofLeafEntries: Number(options.maxProofLeafEntries || 0),
       maxProofBytes: Number(options.maxProofBytes || 0),
       failOnProofSizeWarning: options.failOnProofSizeWarning === true
-    } as PactiumProofVerificationOptions));
+    } as PactiumRecord));
     const failures: PactiumVerificationFailure[] = [...coreResult.failures];
     const extensions = asProofExtensions(envelope.extensions);
     const extensionIndex = indexExtensionsByName(extensions);
     const criticalNames = new Set(envelope.criticalExtensions);
 
-    const requiredCriticalExtensions = envelope?.envelopeKind === "operation-intent"
-      ? [MESHRIX_POLICY_EXTENSION]
-      : MESHRIX_CRITICAL_EXTENSIONS;
+    const requiredCriticalExtensions =
+      envelope?.envelopeKind === "operation-intent" || envelope?.envelopeKind === "operation.intent"
+        ? [MESHRIX_POLICY_EXTENSION]
+        : MESHRIX_CRITICAL_EXTENSIONS;
     for (const required of requiredCriticalExtensions) {
       const extension = extensionIndex.get(required)?.[0] || null;
       if (!extension) {
@@ -1444,9 +1598,24 @@ function createMeshrixAspect({
       }
     }
 
+    async function resolveExtensionValue(extension: ProofExtension): Promise<ProofRecord | null> {
+      const refCid = text(extension.valueRef || extension.cid);
+      if (refCid) {
+        const { value: decoded } = await resolveDecodedMaterial(refCid);
+        if (decoded) {
+          if (isProofRecord(decoded.value) && text(decoded.name) === text(extension.name)) {
+            return decoded.value;
+          }
+          return decoded;
+        }
+      }
+      return isProofRecord(extension.value) ? extension.value : null;
+    }
+
     for (const name of [MESHRIX_POLICY_EXTENSION, MESHRIX_WORKSPACE_EFFECT_EXTENSION]) {
       for (const extension of extensionIndex.get(name) ?? []) {
-        const { value } = await resolveDecodedMaterial(extension.valueRef);
+        const refCid = text(extension.valueRef || extension.cid);
+        const value = await resolveExtensionValue(extension);
         const evidence = asObject(value?.evidence, null);
         const evidenceHash = text(value?.evidenceHash || extension.metadata?.evidenceHash);
         const expectedEvidenceHash = evidence
@@ -1457,14 +1626,14 @@ function createMeshrixAspect({
           failures.push(createVerificationFailure({
             layer: "meshrix.evidence",
             code: "malformed_evidence",
-            evidenceRef: extension.valueRef,
+            evidenceRef: refCid,
             repairable: true
           }));
         } else if (evidenceHash !== expectedEvidenceHash) {
           failures.push(createVerificationFailure({
             layer: "meshrix.evidence",
             code: "bad_evidence_hash",
-            evidenceRef: extension.valueRef
+            evidenceRef: refCid
           }));
         }
       }
@@ -1489,19 +1658,20 @@ function createMeshrixAspect({
         repairable: evidencePolicy !== "production"
       }));
     } else {
-      const { value } = await resolveDecodedMaterial(signatureExtension.valueRef);
+      const sigRefCid = text(signatureExtension.valueRef || signatureExtension.cid);
+      const value = await resolveExtensionValue(signatureExtension);
       if (!value) {
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "missing_signature_material",
-          evidenceRef: signatureExtension.valueRef,
+          evidenceRef: sigRefCid,
           repairable: true
         }));
       } else if (value.signedEnvelopeHash !== meshrixMeshEnvelopeSigningHash(envelope)) {
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "bad_signed_envelope_hash",
-          evidenceRef: signatureExtension.valueRef
+          evidenceRef: sigRefCid
         }));
       } else if (
         resolvedSigner &&
@@ -1511,7 +1681,7 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "bad_signature_signer",
-          evidenceRef: signatureExtension.valueRef
+          evidenceRef: sigRefCid
         }));
       } else if (
         resolvedSigner &&
@@ -1521,14 +1691,14 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "bad_signature_algorithm",
-          evidenceRef: signatureExtension.valueRef
+          evidenceRef: sigRefCid
         }));
       } else if (!resolvedSigner) {
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "signature_verifier_unconfigured",
           message: "Meshrix.js signature material cannot be verified without an explicit signer or signerSecret.",
-          evidenceRef: signatureExtension.valueRef,
+          evidenceRef: sigRefCid,
           repairable: true
         }));
       } else if (!(await (
@@ -1544,7 +1714,7 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "bad_signature",
-          evidenceRef: signatureExtension.valueRef
+          evidenceRef: sigRefCid
         }));
       }
     }
@@ -1594,7 +1764,12 @@ function createMeshrixAspect({
     ];
     const trustPolicy = evidencePolicy === "production"
       ? PACTIUM_TRUST_POLICIES.trustedManifestRequired
-      : options.trustPolicy || PACTIUM_TRUST_POLICIES.selfCarriedManifest;
+      : options.trustPolicy ||
+        (options.trustedManifest
+          ? PACTIUM_TRUST_POLICIES.trustedManifestRequired
+          : options.verifierManifest || asObject(asObject(bundle?.envelope?.ledgerHead).verifierManifest, null)
+            ? PACTIUM_TRUST_POLICIES.selfCarriedManifest
+            : PACTIUM_TRUST_POLICIES.structural);
     const bundleResult = await verifyProofBundle(bundle, {
       ...options,
       trustPolicy,
@@ -1740,13 +1915,46 @@ export function createOperationProofSubstrate({
   }));
   const defaultVerificationTrustPolicy = resolvedEvidencePolicy === "production"
     ? PACTIUM_TRUST_POLICIES.trustedManifestRequired
-    : PACTIUM_TRUST_POLICIES.selfCarriedManifest;
+    : PACTIUM_TRUST_POLICIES.structural;
+
+  async function ensureSignedEnvelope(envelope: PactiumProofEnvelope): Promise<PactiumProofEnvelope> {
+    const finalizer = finalizeMeshrixEnvelopeExtensions(aspect.signer);
+    if (!finalizer) return envelope;
+    const existingExts = asProofExtensions(envelope.extensions);
+    if (existingExts.some((ext) => ext.name === MESHRIX_SIGNATURE_EXTENSION)) {
+      return envelope;
+    }
+    const extra = await finalizer(envelope);
+    if (!Array.isArray(extra) || extra.length === 0) return envelope;
+    const materialized: PactiumRecord[] = [];
+    for (const ext of extra) {
+      materialized.push(await core.createExtension(ext));
+    }
+    const signed: PactiumProofEnvelope = {
+      ...envelope,
+      extensions: [...envelope.extensions, ...materialized]
+    };
+    await core.storeEnvelope(signed);
+    return signed;
+  }
+
+  async function persistEntryIndex(entry: OperationProofEntry, ledgerIndex: number, extraEventIds: string[] = []): Promise<void> {
+    const record = cleanValue({
+      ledgerIndex,
+      entry
+    });
+    const keys = new Set<string>([entry.ledgerEventId, ...extraEventIds].map((id) => text(id)).filter(Boolean));
+    for (const key of keys) {
+      await storage.putProtocolObject(OPERATION_PROOF_EVENT_INDEX_SCOPE, key, record);
+    }
+  }
 
   async function beginLifecycle(input: ProofRecord = {})  {
     aspect.assertProductionReady();
     const operationId = normalizeOperationId(input);
     const workspaceId = normalizeWorkspaceId(input);
     const idempotencyKey = normalizeIdempotencyKey(input);
+    const intentId = text(input.intentId) || serverToken("operation_intent", workspaceId, operationId, idempotencyKey);
     const evidenceExtensions = meshrixMeshEvidenceExtensions({
       input: {
         ...input,
@@ -1756,9 +1964,10 @@ export function createOperationProofSubstrate({
       },
       phase: "intent"
     });
-    const envelope = await core.beginOperationIntent({
+    const rawEnvelope = await core.beginOperationIntent({
       operationId,
       workspaceId,
+      intentId,
       idempotencyKey,
       input: {
         inputDigest: protocolHash("meshrix.operation-input", cleanValue(input.input ?? input.payload ?? {}))
@@ -1775,8 +1984,9 @@ export function createOperationProofSubstrate({
       ],
       finalizeEnvelopeExtensions: finalizeMeshrixEnvelopeExtensions(aspect.signer)
     });
+    const envelope = rawEnvelope.replayed ? rawEnvelope : await ensureSignedEnvelope(rawEnvelope);
     if (envelope.replayed) {
-      const existing = await loadProjectedEntry(core, envelope.factRef?.ledgerEventId);
+      const existing = await loadProjectedEntry(core, envelopeLedgerEventId(envelope));
       if (existing) {
         existing.proof = {
           ...asObject(existing.proof),
@@ -1799,6 +2009,7 @@ export function createOperationProofSubstrate({
       evidencePolicy: resolvedEvidencePolicy,
       productionVerifiable
     };
+    await persistEntryIndex(entry, envelopeLedgerIndex(envelope));
     return entry;
   }
 
@@ -1823,18 +2034,83 @@ export function createOperationProofSubstrate({
       entry,
       phase: "outcome"
     });
-    const envelope = await core.appendOperationOutcome({
+    const outcomeIdempotencyKey = text(
+      input.outcomeIdempotencyKey || input.idempotencyKey || `${entry.idempotencyKey}:outcome`
+    );
+    const outcomeId = text(input.outcomeId) || serverToken(
+      "operation_outcome",
+      entry.workspaceId,
+      entry.operationId,
+      outcomeIdempotencyKey
+    );
+    const outcomeResult = cleanValue({
+      resultDigest: protocolHash("meshrix.operation-result", cleanValue(input.result ?? input.output ?? {})),
+      assetRefDigest: protocolHash("meshrix.asset-ref", text(input.assetRef, entry.assetRef || "")),
+      receiptSetDigest: protocolHash("meshrix.receipt-set", asArray(input.receiptRefs).map(String)),
+      auditDigest: protocolHash("meshrix.audit-ref", text(input.auditId)),
+      errorDigest: input.error ? protocolHash("meshrix.operation-error", text(input.error)) : "",
+      outcomeKind: text(input.outcomeKind, status)
+    });
+    const intentIdText = text(entry.pactium.intentId);
+    const existingOutcome = await core.lookupOutcome(intentIdText);
+    if (existingOutcome?.found === true) {
+      const expectedResultDigest = protocolHash("operation.outcome", normalizeCanonicalValue(outcomeResult));
+      if (
+        outcomeIdempotencyKey &&
+        text(existingOutcome.resultDigest) === expectedResultDigest &&
+        text(existingOutcome.status) === status
+      ) {
+        const storedEnv = await core.readProtocolObject("envelope", text(existingOutcome.envelopeId), null);
+        const replayedEnvelope = storedEnv && isProofRecord(storedEnv)
+          ? ({ ...(storedEnv as unknown as PactiumProofEnvelope), replayed: true, disposition: "replayed" as const })
+          : ({
+              envelopeId: text(existingOutcome.envelopeId),
+              factId: text(existingOutcome.outcomeId),
+              factRef: { cid: text(existingOutcome.factCid), intentId: intentIdText },
+              replayed: true,
+              disposition: "replayed" as const
+            } as unknown as PactiumProofEnvelope);
+        const existing = await loadProjectedEntry(
+          core,
+          entry.pactium?.intentLedgerEventId || entry.ledgerEventId
+        );
+        const durableEntry = existing || entry;
+        const canonicalEntry: OperationProofEntry = {
+          ...durableEntry,
+          proof: {
+            ...asObject(durableEntry.proof),
+            ...asObject(entry.proof),
+            mode: resolvedMode,
+            evidencePolicy: resolvedEvidencePolicy,
+            productionVerifiable
+          }
+        };
+        return {
+          ...mergeCompletion(
+            canonicalEntry,
+            {
+              ...input,
+              status,
+              completedAt: canonicalEntry.completedAt || entry.completedAt
+            },
+            replayedEnvelope,
+            input.failed === true || status === "failed"
+          ),
+          replayed: true
+        };
+      }
+      throw Object.assign(
+        new Error(`Terminal outcome already exists for intent ${entry.pactium.intentId}.`),
+        { code: "terminal_outcome_exists" }
+      );
+    }
+    const rawEnvelope = await core.appendOperationOutcome({
       intentId: entry.pactium.intentId,
+      outcomeId,
       status,
-      outcomeIdempotencyKey: input.outcomeIdempotencyKey || input.idempotencyKey || `${entry.idempotencyKey}:outcome`,
-      result: cleanValue({
-        resultDigest: protocolHash("meshrix.operation-result", cleanValue(input.result ?? input.output ?? {})),
-        assetRefDigest: protocolHash("meshrix.asset-ref", text(input.assetRef, entry.assetRef || "")),
-        receiptSetDigest: protocolHash("meshrix.receipt-set", asArray(input.receiptRefs).map(String)),
-        auditDigest: protocolHash("meshrix.audit-ref", text(input.auditId)),
-        errorDigest: input.error ? protocolHash("meshrix.operation-error", text(input.error)) : "",
-        outcomeKind: text(input.outcomeKind, status)
-      }),
+      idempotencyKey: outcomeIdempotencyKey,
+      outcomeIdempotencyKey,
+      result: outcomeResult,
       hostEvidenceRefs: [
         ...asArray(input.receiptRefs),
         ...(text(input.auditId)
@@ -1851,6 +2127,7 @@ export function createOperationProofSubstrate({
       ],
       finalizeEnvelopeExtensions: finalizeMeshrixEnvelopeExtensions(aspect.signer)
     });
+    const envelope = rawEnvelope.replayed ? rawEnvelope : await ensureSignedEnvelope(rawEnvelope);
     if (envelope.replayed === true) {
       const existing = await loadProjectedEntry(
         core,
@@ -1884,7 +2161,12 @@ export function createOperationProofSubstrate({
         replayed: true
       };
     }
-    return mergeCompletion(entry, { ...input, status }, envelope, input.failed === true || status === "failed");
+    const completed = mergeCompletion(entry, { ...input, status }, envelope, input.failed === true || status === "failed");
+    await persistEntryIndex(completed, envelopeLedgerIndex(envelope), [
+      text(entry.pactium?.intentLedgerEventId),
+      text(entry.ledgerEventId)
+    ]);
+    return completed;
   }
 
   async function recordReceipt(input: ProofRecord = {}): Promise<OperationProofEntry> {
@@ -1954,6 +2236,7 @@ export function createOperationProofSubstrate({
       evidencePolicy: resolvedEvidencePolicy,
       productionVerifiable
     };
+    await persistEntryIndex(entry, envelopeLedgerIndex(envelope));
     return entry;
   }
 
@@ -2178,9 +2461,9 @@ export function createOperationProofSubstrate({
       const entries = [];
       for (let index = Number(head?.size || 0) - 1; index >= 0 && entries.length < normalizedLimit; index -= 1) {
         const ledgerEntry = await core.readLedgerLeaf(index);
-        const ledgerFact = asObject(ledgerEntry?.fact, null);
+        const ledgerFact = await resolveLedgerFact(core, ledgerEntry);
         if (!ledgerFact || !["operation.outcome", "operation.receipt"].includes(text(ledgerFact.factType))) continue;
-        const projected = await projectLedgerEntry(core, ledgerEntry);
+        const projected = await loadProjectedEntry(core, ledgerEntry?.eventId) || await projectLedgerEntry(core, ledgerEntry);
         if (projected) entries.push(projected);
       }
       return entries;

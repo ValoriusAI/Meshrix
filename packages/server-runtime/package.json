@@ -305,6 +305,11 @@
       "types": "./dist/routing/radix-path-trie.d.ts",
       "default": "./dist/routing/radix-path-trie.js"
     },
+    "./state/event-wakeup-hub": {
+      "source": "./src/state/event-wakeup-hub.ts",
+      "types": "./dist/state/event-wakeup-hub.d.ts",
+      "default": "./dist/state/event-wakeup-hub.js"
+    },
     "./state/interface/index": {
       "source": "./src/state/interface/index.ts",
       "types": "./dist/state/interface/index.d.ts",
@@ -370,6 +375,6 @@
     "@meshrix/kernel": "0.5.0",
     "@meshrix/protocols": "0.5.0",
     "better-sqlite3": "^12.9.0",
-    "pactium": "0.8.4"
+    "pactium": "1.0.0"
   }
 }

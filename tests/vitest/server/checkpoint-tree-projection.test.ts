@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { createStoragePort } from "pactium";
+import { createNodeSqliteStoragePort } from "pactium/storage/node-sqlite";
 
 import {
   checkpointTreeId,
@@ -32,7 +32,7 @@ async function withTempUserData(testCase?: any) : Promise<any> {
 describe("checkpoint-tree store behavior", () : any => {
   it("rolls back Pactium evidence when checkpoint projection persistence fails", async () : Promise<any> => {
     await withTempUserData(async (userDataPath?: any) : Promise<any> => {
-      const baseStorage: any = createStoragePort({ dataDir: userDataPath, storageBackend: "sqlite" });
+      const baseStorage: any = createNodeSqliteStoragePort({ dataDir: userDataPath });
       const failingStorage: Record<string, any> = {
         ...baseStorage,
         async putProtocolObject(scope?: any, key?: any, value?: any) : Promise<any> {
@@ -62,9 +62,17 @@ describe("checkpoint-tree store behavior", () : any => {
     });
   });
 
-  it("rejects durable checkpoint mutations on Pactium JSON storage", async () : Promise<any> => {
+  it("rejects durable checkpoint mutations on non-transactional storage", async () : Promise<any> => {
     await withTempUserData(async (userDataPath?: any) : Promise<any> => {
-      const runtime: any = createMeshrixPactiumRuntime({ userDataPath, storageBackend: "json" });
+      const baseStorage: any = createNodeSqliteStoragePort({ dataDir: userDataPath });
+      const nonTransactionalStorage: Record<string, any> = {
+        ...baseStorage,
+        inMemory: false,
+        storageBackend: "non-transactional",
+        selectedStorageBackend: "non-transactional",
+        atomicTransactions: false
+      };
+      const runtime: any = createMeshrixPactiumRuntime({ userDataPath, storage: nonTransactionalStorage });
       try {
         await expect(startCheckpointTree({
           userDataPath,
@@ -75,6 +83,7 @@ describe("checkpoint-tree store behavior", () : any => {
         })).rejects.toMatchObject({ code: "pactium_transactional_storage_required" });
       } finally {
         await runtime.close();
+        await baseStorage.close();
       }
     });
   });

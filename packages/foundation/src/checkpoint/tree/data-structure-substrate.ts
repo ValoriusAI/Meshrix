@@ -20,10 +20,7 @@ import {
 import {
   PACTIUM_PACKAGE_VERSION,
   PACTIUM_PROTOCOL,
-  PACTIUM_SCHEMA_VERSION,
-  PROTOCOL_STORAGE_CATEGORY,
-  assertCurrentDataDir,
-  classifyProtocolStorageArtifact
+  PACTIUM_SCHEMA_VERSION
 } from "pactium";
 import {
   clamp,
@@ -33,7 +30,13 @@ import {
   truncateText,
   uniqueNormalizedStrings
 } from "./text-normalization-substrate.ts";
-import { createMeshrixPactiumRuntime, resolveMeshrixPactiumDataDir } from "./pactium-runtime.ts";
+import {
+  PROTOCOL_STORAGE_CATEGORY,
+  assertCurrentDataDir,
+  classifyProtocolStorageArtifact,
+  createMeshrixPactiumRuntime,
+  resolveMeshrixPactiumDataDir
+} from "./pactium-runtime.ts";
 import type { CheckpointProjectionInput } from "./types.ts";
 
 export const DATA_STRUCTURE_SUBSTRATE_PROTOCOL_VERSION = "v0.0.1:storage:data-structure-substrate-1";

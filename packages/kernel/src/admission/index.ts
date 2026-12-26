@@ -5,6 +5,8 @@ const MAX_TIMER_DELAY_MS = 2_147_483_647;
 export interface AdmissionOptions {
   readonly maxInFlight?: number;
   readonly queueSize?: number;
+  readonly maxTotalInFlight?: number;
+  readonly maxTotalQueued?: number;
   readonly defaultQueueDeadlineMs?: number;
   readonly maxBuckets?: number;
 }
@@ -25,7 +27,7 @@ interface Bucket {
   active: number;
   completed: number;
   rejected: number;
-  readonly queue: Waiting<unknown>[];
+  readonly queue: Set<Waiting<unknown>>;
 }
 
 function admissionError(code: string, message: string, status = 429): Error & { code: string; status: number } {
@@ -35,14 +37,25 @@ function admissionError(code: string, message: string, status = 429): Error & { 
 export class UpstreamAdmissionController {
   readonly #maxInFlight: number;
   readonly #queueSize: number;
+  readonly #maxTotalInFlight?: number;
+  readonly #maxTotalQueued?: number;
   readonly #defaultQueueDeadlineMs?: number;
   readonly #maxBuckets: number;
   readonly #buckets = new Map<string, Bucket>();
+  readonly #waitingBuckets = new Set<Bucket>();
+  #totalActive = 0;
+  #totalQueued = 0;
   #closed = false;
 
   constructor(options: AdmissionOptions = {}) {
     this.#maxInFlight = boundedInteger(options.maxInFlight, 32, 1, 65_536);
     this.#queueSize = boundedInteger(options.queueSize, 128, 0, 1_000_000);
+    if (options.maxTotalInFlight !== undefined) {
+      this.#maxTotalInFlight = boundedInteger(options.maxTotalInFlight, this.#maxInFlight, 1, 1_000_000);
+    }
+    if (options.maxTotalQueued !== undefined) {
+      this.#maxTotalQueued = boundedInteger(options.maxTotalQueued, this.#queueSize, 0, 1_000_000);
+    }
     if (options.defaultQueueDeadlineMs !== undefined && (!Number.isSafeInteger(options.defaultQueueDeadlineMs) || options.defaultQueueDeadlineMs < 1)) {
       throw new RangeError("The upstream queue deadline must be a positive safe integer.");
     }
@@ -50,12 +63,22 @@ export class UpstreamAdmissionController {
     this.#maxBuckets = boundedInteger(options.maxBuckets, 2048, 1, 65_536);
   }
 
+  #hasGlobalInFlightSlot(): boolean {
+    return this.#maxTotalInFlight === undefined || this.#totalActive < this.#maxTotalInFlight;
+  }
+
+  #hasGlobalQueueSlot(): boolean {
+    return this.#maxTotalQueued === undefined || this.#totalQueued < this.#maxTotalQueued;
+  }
+
   async run<T>(key: string, task: () => Promise<T>, options: { readonly signal?: AbortSignal; readonly deadline?: number } = {}): Promise<T> {
     if (this.#closed) throw admissionError("gateway_closing", "Gateway admission is closed.", 503);
     if (options.signal?.aborted) throw abortError();
     const bucket = this.#bucket(key);
-    if (bucket.active < this.#maxInFlight && bucket.queue.length === 0) return this.#execute(bucket, task);
-    if (bucket.queue.length >= this.#queueSize) {
+    if (bucket.active < this.#maxInFlight && bucket.queue.size === 0 && this.#hasGlobalInFlightSlot()) {
+      return this.#execute(bucket, task);
+    }
+    if (bucket.queue.size >= this.#queueSize || !this.#hasGlobalQueueSlot()) {
       bucket.rejected += 1;
       throw admissionError("admission_queue_full", "The upstream admission queue is full.");
     }
@@ -75,15 +98,19 @@ export class UpstreamAdmissionController {
         waiter.settled = true;
         if (waiter.timer !== undefined) clearTimeout(waiter.timer);
         if (waiter.abortListener) waiter.signal?.removeEventListener("abort", waiter.abortListener);
-        const index = bucket.queue.indexOf(waiter as Waiting<unknown>);
-        if (index >= 0) bucket.queue.splice(index, 1);
+        if (bucket.queue.delete(waiter as Waiting<unknown>)) {
+          this.#totalQueued = Math.max(0, this.#totalQueued - 1);
+          if (bucket.queue.size === 0) this.#waitingBuckets.delete(bucket);
+        }
         bucket.rejected += 1;
         reject(reason);
       };
       const onAbort = (): void => rejectWaiter(abortError());
       waiter.abortListener = onAbort;
       options.signal?.addEventListener("abort", onAbort, { once: true });
-      bucket.queue.push(waiter as Waiting<unknown>);
+      bucket.queue.add(waiter as Waiting<unknown>);
+      this.#totalQueued += 1;
+      this.#waitingBuckets.add(bucket);
       if (deadline !== undefined) {
         const armDeadlineTimer = (): void => {
           if (waiter.settled) return;
@@ -101,13 +128,16 @@ export class UpstreamAdmissionController {
 
   close(): void {
     this.#closed = true;
+    this.#waitingBuckets.clear();
     for (const bucket of this.#buckets.values()) {
-      for (const waiter of bucket.queue.splice(0)) {
+      for (const waiter of bucket.queue) {
         waiter.settled = true;
         if (waiter.timer !== undefined) clearTimeout(waiter.timer);
         if (waiter.abortListener) waiter.signal?.removeEventListener("abort", waiter.abortListener);
         waiter.reject(admissionError("gateway_closing", "Gateway admission closed before execution.", 503));
       }
+      this.#totalQueued = Math.max(0, this.#totalQueued - bucket.queue.size);
+      bucket.queue.clear();
       if (bucket.active === 0) this.#buckets.delete(bucket.key);
     }
   }
@@ -116,31 +146,58 @@ export class UpstreamAdmissionController {
     const upstreams: Record<string, unknown> = {};
     let active = 0;
     let queued = 0;
+    let timers = 0;
     for (const [key, bucket] of this.#buckets) {
       active += bucket.active;
-      queued += bucket.queue.length;
-      upstreams[key] = { active: bucket.active, queued: bucket.queue.length, completed: bucket.completed, rejected: bucket.rejected };
+      queued += bucket.queue.size;
+      for (const entry of bucket.queue) {
+        if (entry.timer !== undefined) timers += 1;
+      }
+      upstreams[key] = { active: bucket.active, queued: bucket.queue.size, completed: bucket.completed, rejected: bucket.rejected };
     }
-    const timers = [...this.#buckets.values()].reduce((count, bucket) => count + bucket.queue.filter((entry) => entry.timer !== undefined).length, 0);
-    return Object.freeze({ maxInFlight: this.#maxInFlight, queueSize: this.#queueSize, active, queued, timers, buckets: this.#buckets.size, upstreams });
+    return Object.freeze({
+      maxInFlight: this.#maxInFlight,
+      queueSize: this.#queueSize,
+      ...(this.#maxTotalInFlight !== undefined ? { maxTotalInFlight: this.#maxTotalInFlight } : {}),
+      ...(this.#maxTotalQueued !== undefined ? { maxTotalQueued: this.#maxTotalQueued } : {}),
+      active,
+      queued,
+      totalActive: this.#totalActive,
+      totalQueued: this.#totalQueued,
+      timers,
+      buckets: this.#buckets.size,
+      upstreams
+    });
   }
 
   async #execute<T>(bucket: Bucket, task: () => Promise<T>): Promise<T> {
     bucket.active += 1;
+    this.#totalActive += 1;
     try {
       const value = await task();
       bucket.completed += 1;
       return value;
     } finally {
       bucket.active -= 1;
+      this.#totalActive = Math.max(0, this.#totalActive - 1);
       this.#pump(bucket);
+      this.#pumpGlobal();
       if (this.#closed && bucket.active === 0) this.#buckets.delete(bucket.key);
     }
   }
 
+  #dequeueNext(bucket: Bucket): Waiting<unknown> | undefined {
+    const first = bucket.queue.values().next();
+    if (first.done) return undefined;
+    bucket.queue.delete(first.value);
+    this.#totalQueued = Math.max(0, this.#totalQueued - 1);
+    if (bucket.queue.size === 0) this.#waitingBuckets.delete(bucket);
+    return first.value;
+  }
+
   #pump(bucket: Bucket): void {
-    while (!this.#closed && bucket.active < this.#maxInFlight && bucket.queue.length > 0) {
-      const waiter = bucket.queue.shift();
+    while (!this.#closed && bucket.active < this.#maxInFlight && bucket.queue.size > 0 && this.#hasGlobalInFlightSlot()) {
+      const waiter = this.#dequeueNext(bucket);
       if (!waiter || waiter.settled) continue;
       waiter.settled = true;
       if (waiter.timer !== undefined) clearTimeout(waiter.timer);
@@ -159,16 +216,55 @@ export class UpstreamAdmissionController {
     }
   }
 
+  /**
+   * Fair round-robin global pump across waiting buckets so that freeing a global slot
+   * can never be monopolized or head-of-line blocked by a single slow upstream bucket.
+   */
+  #pumpGlobal(): void {
+    while (!this.#closed && this.#hasGlobalInFlightSlot() && this.#waitingBuckets.size > 0) {
+      let dispatchedAny = false;
+      for (const bucket of [...this.#waitingBuckets]) {
+        if (!this.#hasGlobalInFlightSlot()) return;
+        if (bucket.queue.size === 0) {
+          this.#waitingBuckets.delete(bucket);
+          continue;
+        }
+        if (bucket.active >= this.#maxInFlight) continue;
+        // Rotate bucket to the tail of waitingBuckets for round-robin fairness.
+        this.#waitingBuckets.delete(bucket);
+        const waiter = this.#dequeueNext(bucket);
+        if (bucket.queue.size > 0) this.#waitingBuckets.add(bucket);
+        if (!waiter || waiter.settled) continue;
+        waiter.settled = true;
+        if (waiter.timer !== undefined) clearTimeout(waiter.timer);
+        if (waiter.abortListener) waiter.signal?.removeEventListener("abort", waiter.abortListener);
+        if (waiter.signal?.aborted) {
+          bucket.rejected += 1;
+          waiter.reject(abortError());
+          continue;
+        }
+        if (waiter.deadline !== undefined && waiter.deadline <= Date.now()) {
+          bucket.rejected += 1;
+          waiter.reject(admissionError("admission_queue_deadline", "The request expired while waiting for upstream capacity."));
+          continue;
+        }
+        dispatchedAny = true;
+        void this.#execute(bucket, waiter.task).then(waiter.resolve, waiter.reject);
+      }
+      if (!dispatchedAny) break;
+    }
+  }
+
   #bucket(key: string): Bucket {
     const normalized = key.trim() || "default";
     let bucket = this.#buckets.get(normalized);
     if (!bucket) {
       if (this.#buckets.size >= this.#maxBuckets) {
-        const idle = [...this.#buckets].find(([, candidate]) => candidate.active === 0 && candidate.queue.length === 0)?.[0];
+        const idle = [...this.#buckets].find(([, candidate]) => candidate.active === 0 && candidate.queue.size === 0)?.[0];
         if (!idle) throw admissionError("admission_upstream_capacity", "Upstream admission capacity is exhausted.");
         this.#buckets.delete(idle);
       }
-      bucket = { key: normalized, active: 0, completed: 0, rejected: 0, queue: [] };
+      bucket = { key: normalized, active: 0, completed: 0, rejected: 0, queue: new Set<Waiting<unknown>>() };
       this.#buckets.set(normalized, bucket);
     }
     return bucket;

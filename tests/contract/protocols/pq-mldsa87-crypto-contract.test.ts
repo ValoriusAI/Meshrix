@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync, copyFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -36,7 +36,7 @@ import {
 } from "@meshrix/contracts/crypto";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const wasmPath = path.join(repoRoot, "packages/contracts/src/crypto/mldsa87_verifier.wasm");
+const retiredWasmPath = path.join(repoRoot, "packages/contracts/src/crypto/mldsa87_verifier.wasm");
 const goldenVectorsPath = path.join(
   repoRoot,
   "packages/contracts/src/fixtures/pq-mldsa87-envelope-vectors.json"
@@ -114,33 +114,9 @@ async function allocateEphemeralPort(): Promise<number> {
   });
 }
 
-describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope contract", () => {
-  it("ships a compact, zero-import, host-sanitized safe-Rust WebAssembly verifier artifact", () => {
-    const wasmBytes = new Uint8Array(readFileSync(wasmPath));
-    expect(wasmBytes.byteLength).toBeGreaterThan(8_192);
-    expect(wasmBytes.byteLength).toBeLessThan(131_072);
-
-    const mod = new WebAssembly.Module(wasmBytes);
-    expect(WebAssembly.Module.imports(mod)).toEqual([]);
-    expect(
-      WebAssembly.Module.exports(mod)
-        .map((entry) => entry.name)
-        .sort()
-    ).toEqual([
-      "memory",
-      "mldsa87_prepare_message",
-      "mldsa87_pubkey_ptr",
-      "mldsa87_signature_ptr",
-      "mldsa87_verify"
-    ]);
-
-    const latin1 = Buffer.from(wasmBytes).toString("latin1");
-    expect(latin1.includes(os.homedir())).toBe(false);
-    const homeParent = path.dirname(os.homedir());
-    if (homeParent.length >= 4) {
-      expect(latin1.includes(`${homeParent}/`)).toBe(false);
-    }
-
+describe("post-quantum ML-DSA-87 pure-TS Pactium verifier and multi-signature envelope contract", () => {
+  it("retires the standalone Wasm verifier in favor of pure-TypeScript Pactium crypto", () => {
+    expect(existsSync(retiredWasmPath)).toBe(false);
     expect(ACTIVE_CRYPTO_SUITES).toEqual(["pq-mldsa87-v1"]);
     expect(RESERVED_CRYPTO_SUITES).toEqual([
       HYBRID_CRYPTO_SUITE_MLDSA87_ED25519_V1,
@@ -284,7 +260,7 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
     }
   });
 
-  it("executes @meshrix/contracts/crypto (workerd condition) and @meshrix/contracts/endpoint-policy inside real workerd V8 Wasm", async () => {
+  it("executes pure-TS @meshrix/contracts/crypto and @meshrix/contracts/endpoint-policy inside real workerd V8 with zero Wasm", async () => {
     const workerdBinary = path.join(
       repoRoot,
       "node_modules/workerd/bin",
@@ -330,22 +306,21 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
         },
         bundle: true,
         format: "esm",
-        conditions: ["workerd", "worker"],
+        conditions: ["workerd", "worker", "source"],
         alias: {
           "@meshrix/contracts/crypto": path.join(
             repoRoot,
-            "packages/contracts/src/crypto/index.workerd.ts"
+            "packages/contracts/src/crypto/index.ts"
           ),
           "@meshrix/contracts/endpoint-policy": path.join(
             repoRoot,
             "packages/contracts/src/endpoint-policy.ts"
           )
         },
-        external: ["./mldsa87_verifier.wasm", "node:zlib"],
+        external: ["node:zlib"],
         outfile: path.join(tmpDir, "worker.mjs")
       });
 
-      copyFileSync(wasmPath, path.join(tmpDir, "mldsa87_verifier.wasm"));
       const port = await allocateEphemeralPort();
       const capnpPath = path.join(tmpDir, "workerd.capnp");
       writeFileSync(
@@ -358,8 +333,7 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
           ");",
           "const mainWorker :Workerd.Worker = (",
           "  modules = [",
-          '    (name = "worker.mjs", esModule = embed "worker.mjs"),',
-          '    (name = "mldsa87_verifier.wasm", wasm = embed "mldsa87_verifier.wasm")',
+          '    (name = "worker.mjs", esModule = embed "worker.mjs")',
           "  ],",
           '  compatibilityDate = "2026-07-30",',
           '  compatibilityFlags = ["nodejs_compat"]',
@@ -477,11 +451,11 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
     expect(jcsCanonicalize({ b: 1, a: -0, c: [true, null, "ok"] })).toBe(
       '{"a":0,"b":1,"c":[true,null,"ok"]}'
     );
-    expect(() => jcsCanonicalize({ bad: 1.25 })).toThrow(/safe integers only/u);
-    expect(() => jcsCanonicalize({ bad: Number.NaN })).toThrow(/safe integers only/u);
-    expect(() => jcsCanonicalize({ bad: Number.POSITIVE_INFINITY })).toThrow(/safe integers only/u);
+    expect(() => jcsCanonicalize({ bad: 1.25 })).toThrow(/safe integers/u);
+    expect(() => jcsCanonicalize({ bad: Number.NaN })).toThrow(/safe integers/u);
+    expect(() => jcsCanonicalize({ bad: Number.POSITIVE_INFINITY })).toThrow(/safe integers/u);
     expect(() => jcsCanonicalize({ bad: Number.MAX_SAFE_INTEGER + 1 })).toThrow(
-      /safe integers only/u
+      /safe integers/u
     );
     expect(() => jcsCanonicalize({ bad: "\ud800" })).toThrow(/well-formed UTF-16/u);
     expect(() => jcsCanonicalize([undefined])).toThrow(/undefined/u);
@@ -489,7 +463,7 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
 
     const cyclic: Record<string, unknown> = { a: 1 };
     cyclic.self = cyclic;
-    expect(() => jcsCanonicalize(cyclic)).toThrow(/Cyclic/u);
+    expect(() => jcsCanonicalize(cyclic)).toThrow(/cyclic|Circular/iu);
 
     expect(parseStrictEnvelopeJson('{"z":10,"a":-0}')).toEqual({ z: 10, a: 0 });
     expect(() => parseStrictEnvelopeJson('{"a":1,"a":2}')).toThrow(/Duplicate JSON key/u);
@@ -519,7 +493,7 @@ describe("post-quantum ML-DSA-87 Wasm verifier and multi-signature envelope cont
     expect(() => extractRawMlDsa87PublicKeyFromSpki(new Uint8Array(100))).toThrow(
       /SubjectPublicKeyInfo/u
     );
-    expect(() => encodeMlDsa87PublicKeyToSpki(new Uint8Array(65))).toThrow(/2,592-byte/u);
+    expect(() => encodeMlDsa87PublicKeyToSpki(new Uint8Array(65))).toThrow(/2,?592-byte/u);
     expect(() => encodeMlDsa87SeedToPkcs8(new Uint8Array(16))).toThrow(/32-byte/u);
   });
 

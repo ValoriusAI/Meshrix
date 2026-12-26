@@ -12,14 +12,6 @@
   "type": "module",
   "exports": {
     "./crypto": {
-      "workerd": {
-        "types": "./dist/crypto/index.workerd.d.ts",
-        "default": "./dist/crypto/index.workerd.js"
-      },
-      "worker": {
-        "types": "./dist/crypto/index.workerd.d.ts",
-        "default": "./dist/crypto/index.workerd.js"
-      },
       "source": "./src/crypto/index.ts",
       "types": "./dist/crypto/index.d.ts",
       "default": "./dist/crypto/index.js"
@@ -229,6 +221,9 @@
   "homepage": "https://github.com/Meshrix-Platform/Meshrix.js#readme",
   "bugs": {
     "url": "https://github.com/Meshrix-Platform/Meshrix.js/issues"
+  },
+  "peerDependencies": {
+    "pactium": "1.0.0"
   },
   "private": true
 }

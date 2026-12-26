@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStoragePort } from "pactium";
+import { createMemoryStoragePort } from "pactium/storage/memory";
 import {
   checkpointTreeId,
   queryCheckpointScope,
@@ -10,7 +10,7 @@ import { createMeshrixPactiumRuntime } from "../../../packages/foundation/src/ch
 
 describe("normalized checkpoint projection", () : any => {
   it("stores no aggregate tree and reads only reached subtree vertices", async () : Promise<any> => {
-    const base: any = createStoragePort({ inMemory: true });
+    const base: any = createMemoryStoragePort({ dataDir: ":memory:" });
     const reads: any[] = [];
     const writes: any[] = [];
     const storage: any = {

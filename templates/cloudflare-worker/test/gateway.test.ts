@@ -47,9 +47,30 @@ class InMemorySqlStorage {
 
 function createHarness(envOverrides: Partial<GatewayEnv> = {}) {
   const sql = new InMemorySqlStorage();
+  const acceptedSockets = new Map<string, Set<{ send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }>>();
   const state = {
     storage: { sql },
     blockConcurrencyWhile: async <T>(cb: () => Promise<T>) => cb(),
+    acceptWebSocket(ws: { send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }, tags: string[] = []) {
+      for (const tag of tags) {
+        let set = acceptedSockets.get(tag);
+        if (!set) {
+          set = new Set();
+          acceptedSockets.set(tag, set);
+        }
+        set.add(ws);
+      }
+    },
+    getWebSockets(tag?: string) {
+      if (!tag) {
+        const all = new Set<{ send: ReturnType<typeof vi.fn>; close: ReturnType<typeof vi.fn> }>();
+        for (const set of acceptedSockets.values()) {
+          for (const ws of set) all.add(ws);
+        }
+        return [...all];
+      }
+      return [...(acceptedSockets.get(tag) ?? [])];
+    },
   } as unknown as DurableObjectState;
 
   let gatewayDo: MeshrixGatewayDO | null = null;
@@ -95,6 +116,8 @@ function createHarness(envOverrides: Partial<GatewayEnv> = {}) {
   return {
     env,
     sql,
+    state,
+    acceptedSockets,
     request,
     mcp,
     getDoCallCount: () => doGetCalls,
@@ -1273,5 +1296,47 @@ describe("Meshrix Cloudflare Worker Gateway", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("pushes zero-polling approval wakeups to hibernatable WebSockets", async () => {
+    const h = createHarness({ DEMO_MODE: "true" });
+    const receivedFrames: string[] = [];
+    const mockServerWs = {
+      send: vi.fn((data: string) => {
+        receivedFrames.push(data);
+      }),
+      close: vi.fn(),
+    };
+    h.state.acceptWebSocket?.(mockServerWs as unknown as WebSocket, ["approvals"]);
+
+    const keyRes = await h.request("/admin/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "ws-agent", allowedTools: ["demo.sensitive_deploy"] }),
+    });
+    const { token } = (await keyRes.json()) as { token: string };
+
+    const callRes = await h.mcp(token, {
+      jsonrpc: "2.0",
+      id: 71,
+      method: "tools/call",
+      params: {
+        name: "demo.sensitive_deploy",
+        arguments: { service: "payments", environment: "production", version: "1.2.3" },
+      },
+    });
+    const callBody = (await callRes.json()) as { error?: { data?: { approvalId?: string } } };
+    const approvalId = callBody.error?.data?.approvalId;
+    expect(approvalId).toBeTruthy();
+
+    await h.request(`/admin/approvals/${encodeURIComponent(approvalId!)}/decide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision: "approve", reason: "verified" }),
+    });
+
+    const parsed = receivedFrames.map((frame) => JSON.parse(frame) as { type: string; topic: string; payload?: { id?: string } });
+    expect(parsed.map((f) => f.type)).toEqual(["approval.requested", "approval.approved"]);
+    expect(parsed.every((f) => f.topic === "approvals" && f.payload?.id === approvalId)).toBe(true);
   });
 });

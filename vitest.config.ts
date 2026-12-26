@@ -48,6 +48,7 @@ const scopedExcludedTestPatterns = [
 
 const WORKSPACE_PACKAGE_DIRS: [string, string][] = [
   ["contracts", "packages/contracts"],
+  ["kernel", "packages/kernel"],
   ["gateway", "packages/kernel"],
   ["foundation", "packages/foundation"],
   ["agents", "packages/agents"],

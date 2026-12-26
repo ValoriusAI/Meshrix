@@ -213,19 +213,6 @@ export function createUpstreamMcpSessionManager(options: Record<string, any> = {
     return candidate ? retireEntry(candidate) : null;
   }
 
-  async function waitForClosing(kind?: any) : Promise<any> {
-    const closing: any = [...allEntries]
-      .filter((entry?: any) : any => {
-        if (!entry.closePromise) return false;
-        if (!kind) return true;
-        return kind === STATEFUL_SESSION_KIND ? isStatefulEntry(entry) : !isStatefulEntry(entry);
-      })
-      .map((entry?: any) : any => entry.closePromise);
-    if (closing.length === 0) return false;
-    await Promise.race(closing);
-    return true;
-  }
-
   function emptyGeneration() : any {
     return {
       present: false,
@@ -412,46 +399,53 @@ export function createUpstreamMcpSessionManager(options: Record<string, any> = {
     currentScopeKeys.delete(scope);
   }
 
-  async function ensureCapacity(kind?: any) : Promise<any> {
+  function firstClosingPromise(kind?: any) : Promise<any> | null {
+    const closing: any = [...allEntries]
+      .filter((entry?: any) : any => {
+        if (!entry.closePromise) return false;
+        if (!kind) return true;
+        return kind === STATEFUL_SESSION_KIND ? isStatefulEntry(entry) : !isStatefulEntry(entry);
+      })
+      .map((entry?: any) : any => entry.closePromise);
+    if (closing.length === 0) return null;
+    return Promise.race(closing);
+  }
+
+  function tryEnsureCapacity(kind?: any) : { ok: true } | { ok: false; waitFor: Promise<any> } {
     sweepExpired();
     const wantStateful: any = kind === STATEFUL_SESSION_KIND;
-    while (true) {
-      const total: any = allEntries.size + creating.size;
-      const statefulOccupancy: any = occupancy(STATEFUL_SESSION_KIND);
-      const ephemeralOccupancy: any = occupancy("ephemeral");
-      if (wantStateful) {
-        if (statefulOccupancy >= maxSessions) {
-          if (await waitForClosing(STATEFUL_SESSION_KIND)) continue;
-          throw capacityError(
-            "Upstream MCP session capacity is currently exhausted.",
-            "UPSTREAM_MCP_SESSION_CAPACITY"
-          );
-        }
-        if (total < maxSessions) return;
-        const evicted: any = evictIdleEphemeral();
-        if (evicted) {
-          await evicted;
-          continue;
-        }
-        if (await waitForClosing()) continue;
+    const total: any = allEntries.size + creating.size;
+    const statefulOccupancy: any = occupancy(STATEFUL_SESSION_KIND);
+    const ephemeralOccupancy: any = occupancy("ephemeral");
+    if (wantStateful) {
+      if (statefulOccupancy >= maxSessions) {
+        const closing = firstClosingPromise(STATEFUL_SESSION_KIND);
+        if (closing) return { ok: false, waitFor: closing };
         throw capacityError(
           "Upstream MCP session capacity is currently exhausted.",
           "UPSTREAM_MCP_SESSION_CAPACITY"
         );
       }
-      if (total < maxSessions) return;
+      if (total < maxSessions) return { ok: true };
       const evicted: any = evictIdleEphemeral();
-      if (evicted) {
-        await evicted;
-        continue;
-      }
-      if (ephemeralOccupancy < reservedEphemeralSessions) return;
-      if (await waitForClosing("ephemeral")) continue;
+      if (evicted) return { ok: false, waitFor: evicted };
+      const closing = firstClosingPromise();
+      if (closing) return { ok: false, waitFor: closing };
       throw capacityError(
         "Upstream MCP session capacity is currently exhausted.",
         "UPSTREAM_MCP_SESSION_CAPACITY"
       );
     }
+    if (total < maxSessions) return { ok: true };
+    const evicted: any = evictIdleEphemeral();
+    if (evicted) return { ok: false, waitFor: evicted };
+    if (ephemeralOccupancy < reservedEphemeralSessions) return { ok: true };
+    const closing = firstClosingPromise("ephemeral");
+    if (closing) return { ok: false, waitFor: closing };
+    throw capacityError(
+      "Upstream MCP session capacity is currently exhausted.",
+      "UPSTREAM_MCP_SESSION_CAPACITY"
+    );
   }
 
   function beginCreation(config?: any, key?: any, scope?: any, kind?: any) : any {
@@ -607,7 +601,10 @@ export function createUpstreamMcpSessionManager(options: Record<string, any> = {
         if (replacing) {
           adoptScope(identity.scope, identity.key, identity.generation);
         }
-        await ensureCapacity(identity.kind);
+        const capacity: any = tryEnsureCapacity(identity.kind);
+        if (!capacity.ok) {
+          return { waitCapacity: capacity.waitFor };
+        }
         if (!replacing) {
           adoptScope(identity.scope, identity.key, identity.generation);
         }
@@ -616,6 +613,10 @@ export function createUpstreamMcpSessionManager(options: Record<string, any> = {
         return { creation: creation.promise, pendingCreation: creation };
       });
       if (decision.entry) return decision.entry;
+      if (decision.waitCapacity) {
+        await waitForPromise(decision.waitCapacity, signal);
+        continue;
+      }
       if (decision.abandonedCreation) {
         try {
           await waitForPromise(decision.abandonedCreation.promise, signal);

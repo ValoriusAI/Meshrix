@@ -103,3 +103,162 @@ export class MemoryArtifactStore {
 export function createOpaquePassThrough(): PassThrough {
   return new PassThrough({ objectMode: false });
 }
+
+export interface BoundedBytePassThroughOptions {
+  readonly maxBytes: number;
+  readonly highWaterMarkBytes?: number;
+  readonly signal?: AbortSignal;
+  readonly computeDigest?: boolean;
+}
+
+export interface BoundedBytePassThrough {
+  readonly readable: ReadableStream<Uint8Array>;
+  readonly writable: WritableStream<Uint8Array>;
+  observation(): StreamObservation;
+}
+
+/**
+ * Web-standard zero-parse streaming pass-through with pull-driven byte backpressure.
+ * Forwards raw `Uint8Array` chunks without buffering the whole payload or parsing JSON,
+ * enforcing `maxBytes` and `AbortSignal` incrementally on every chunk.
+ */
+export function createBoundedBytePassThrough(
+  options: BoundedBytePassThroughOptions
+): BoundedBytePassThrough {
+  if (!Number.isSafeInteger(options.maxBytes) || options.maxBytes < 1) {
+    throw new TypeError("maxBytes must be a positive integer.");
+  }
+  const highWaterMark =
+    options.highWaterMarkBytes === undefined
+      ? Math.min(64 * 1024, options.maxBytes)
+      : options.highWaterMarkBytes;
+  if (!Number.isSafeInteger(highWaterMark) || highWaterMark < 1) {
+    throw new TypeError("highWaterMarkBytes must be a positive integer.");
+  }
+  const computeDigest = options.computeDigest !== false;
+  let bytes = 0;
+  const hash = computeDigest ? createHash("sha256") : null;
+
+  const transform = new TransformStream<Uint8Array, Uint8Array>(
+    {
+      transform(chunk, controller) {
+        if (options.signal?.aborted) {
+          controller.error(
+            options.signal.reason instanceof Error
+              ? options.signal.reason
+              : Object.assign(new Error("Stream pass-through was aborted."), {
+                  name: "AbortError",
+                  code: "operation_cancelled"
+                })
+          );
+          return;
+        }
+        const view =
+          chunk instanceof Uint8Array
+            ? chunk
+            : new Uint8Array(chunk as ArrayBufferLike);
+        bytes += view.byteLength;
+        if (bytes > options.maxBytes) {
+          controller.error(
+            Object.assign(new Error("Stream exceeds the configured byte budget."), {
+              code: "transit_budget_exceeded",
+              status: 413
+            })
+          );
+          return;
+        }
+        if (hash) hash.update(view);
+        controller.enqueue(view);
+      }
+    },
+    new ByteLengthQueuingStrategy({ highWaterMark }),
+    new ByteLengthQueuingStrategy({ highWaterMark })
+  );
+
+  return Object.freeze({
+    readable: transform.readable,
+    writable: transform.writable,
+    observation(): StreamObservation {
+      return Object.freeze({
+        bytes,
+        digest: hash ? hash.copy().digest("hex") : ""
+      });
+    }
+  });
+}
+
+export interface ForwardRawPayloadInput {
+  readonly payload: Uint8Array | ReadableStream<Uint8Array>;
+  readonly maxBytes: number;
+  readonly highWaterMarkBytes?: number;
+  readonly signal?: AbortSignal;
+  readonly computeDigest?: boolean;
+}
+
+export interface ForwardRawPayloadResult {
+  readonly stream: ReadableStream<Uint8Array>;
+  readonly completion: Promise<StreamObservation>;
+  readonly observation: () => StreamObservation;
+}
+
+/**
+ * Wraps a raw `Uint8Array` buffer or `ReadableStream<Uint8Array>` in a bounded,
+ * backpressure-aware pass-through stream without JSON parsing or re-serialization.
+ */
+export function forwardRawPayloadStream(
+  input: ForwardRawPayloadInput
+): ForwardRawPayloadResult {
+  const passThrough = createBoundedBytePassThrough({
+    maxBytes: input.maxBytes,
+    highWaterMarkBytes: input.highWaterMarkBytes,
+    signal: input.signal,
+    computeDigest: input.computeDigest
+  });
+
+  if (input.payload instanceof Uint8Array) {
+    const buffer = input.payload;
+    if (buffer.byteLength > input.maxBytes) {
+      const error = Object.assign(new Error("Stream exceeds the configured byte budget."), {
+        code: "transit_budget_exceeded",
+        status: 413
+      });
+      void passThrough.writable.abort(error).catch(() => undefined);
+      return Object.freeze({
+        stream: passThrough.readable,
+        completion: Promise.reject(error),
+        observation: passThrough.observation
+      });
+    }
+    const writer = passThrough.writable.getWriter();
+    const completion = (async (): Promise<StreamObservation> => {
+      try {
+        throwIfAborted(input.signal);
+        if (buffer.byteLength > 0) {
+          await writer.write(buffer);
+        }
+        await writer.close();
+        return passThrough.observation();
+      } catch (error) {
+        await writer.abort(error).catch(() => undefined);
+        throw error;
+      } finally {
+        writer.releaseLock();
+      }
+    })();
+    return Object.freeze({
+      stream: passThrough.readable,
+      completion,
+      observation: passThrough.observation
+    });
+  }
+
+  const completion = input.payload
+    .pipeTo(passThrough.writable, input.signal ? { signal: input.signal } : undefined)
+    .then(() => passThrough.observation());
+
+  return Object.freeze({
+    stream: passThrough.readable,
+    completion,
+    observation: passThrough.observation
+  });
+}

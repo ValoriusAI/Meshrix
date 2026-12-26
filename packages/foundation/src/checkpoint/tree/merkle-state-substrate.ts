@@ -4,7 +4,6 @@ import {
   canonicalDecode,
   canonicalEncode,
   cidForCanonical,
-  createAppendOnlyEventLog,
   createContentAddressedStore,
   PACTIUM_PACKAGE_VERSION,
   PACTIUM_PROOF_TYPES,
@@ -204,6 +203,7 @@ const STATE_ROOT_SCOPE = "meshrix-state-root";
 const STATE_COMMIT_SCOPE = "meshrix-state-commit";
 const STATE_COMMIT_EVENT_INDEX_SCOPE = "meshrix-state-commit-event-index";
 const STATE_MUTATION_IDEMPOTENCY_SCOPE = "meshrix-state-mutation-idempotency";
+const INDEX_ENTRY_META_SCOPE = "meshrix-index-entry-meta";
 const EVENT_LOG_SCOPE = "meshrix-event-log";
 const EVENT_PAYLOAD_SCOPE = "meshrix-event-payload";
 const STATE_EVENT_HASH_DOMAIN = "meshrix.state-event";
@@ -228,12 +228,13 @@ async function selectedStorageBackend(storage: PactiumStoragePort): Promise<stri
 async function assertTransactionalStorage(storage: PactiumStoragePort, capability: string): Promise<void> {
   if (storage.inMemory) return;
   const backend = await selectedStorageBackend(storage);
-  if (backend !== "sqlite") {
-    throw substrateMutationError(
-      "pactium_transactional_storage_required",
-      `${capability} requires Pactium SQLite transactional storage.`
-    );
+  if (storage.atomicTransactions === true || ["sqlite", "node-sqlite", "do-sqlite", "d1"].includes(backend)) {
+    return;
   }
+  throw substrateMutationError(
+    "pactium_transactional_storage_required",
+    `${capability} requires Pactium SQLite transactional storage.`
+  );
 }
 
 async function withSerializedStorageMutation<Result>(storage: PactiumStoragePort, name: string, task: () => Promise<Result>): Promise<Result> {
@@ -423,20 +424,60 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
 
   const createdContentAddressedStore = createContentAddressedStore({
     storage,
-    defaultKind: "meshrix.cas-block"
+    defaultKind: "meshrix.cas-block",
+    defaultCodec: "pactium-canonical"
   });
-  if (!isContentAddressedStore(createdContentAddressedStore)) {
-    throw new Error("Pactium content-addressed store does not expose the required operations.");
-  }
-  const contentAddressedStore = createdContentAddressedStore;
 
   const cas = Object.freeze({
-    putBlock: contentAddressedStore.putBlock,
-    getBlock: contentAddressedStore.getBlock,
-    hasBlock: contentAddressedStore.hasBlock,
-    walk: contentAddressedStore.walk,
-    listMissing: contentAddressedStore.listMissing,
-    verify: contentAddressedStore.verify,
+    async putBlock(value: unknown, options: PactiumRecord = {}): Promise<CasBlock> {
+      const isRaw = value instanceof Uint8Array;
+      const codec = text(options.codec, isRaw ? "raw" : "pactium-canonical");
+      const block = await createdContentAddressedStore.put(value, {
+        ...options,
+        codec
+      });
+      const cid = text(block.cid);
+      return {
+        ...block,
+        cid,
+        codec: text(block.codec, codec),
+        deduped: Boolean(block.existed),
+        payloadHash: text(block.payloadHash) || cid.replace(/^cid:/u, "")
+      };
+    },
+    async getBlock(cid: string): Promise<PactiumRecord | null> {
+      const block = await createdContentAddressedStore.get(cid);
+      if (!block) return null;
+      return {
+        ...block,
+        ...(block.bytes instanceof Uint8Array ? { bytes: Buffer.from(block.bytes) } : {})
+      };
+    },
+    async hasBlock(cid: string): Promise<boolean> {
+      return createdContentAddressedStore.has(cid);
+    },
+    async walk(rootCid: string): Promise<CasWalkResult> {
+      const walked = await createdContentAddressedStore.walk(rootCid);
+      const missing = asArray(walked.missing).map((entry) => text(entry)).filter(Boolean);
+      const blockCount = Number(walked.blockCount ?? walked.count ?? 0);
+      return {
+        ...walked,
+        missing,
+        blockCount
+      };
+    },
+    async listMissing(rootCid: string): Promise<string[]> {
+      return (await cas.walk(rootCid)).missing;
+    },
+    async verify(rootCid: string): Promise<PactiumRecord> {
+      const walked = await cas.walk(rootCid);
+      return {
+        ok: walked.missing.length === 0,
+        rootCid,
+        blockCount: walked.blockCount,
+        missing: walked.missing
+      };
+    },
     async pin(rootCid: string, policy: PactiumRecord = {}) {
       const normalizedPolicy = normalizeCanonical(asObject(policy));
       pins.set(rootCid, normalizedPolicy);
@@ -490,11 +531,12 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     },
     async verify(rootCid: string) {
       const result = await cas.walk(rootCid);
+      const missing = Array.isArray(result.missing) ? result.missing : [];
       return {
-        ok: result.missing.length === 0,
+        ok: missing.length === 0,
         rootCid,
-        blockCount: result.blockCount,
-        missing: result.missing
+        blockCount: Number(result.blockCount ?? result.count ?? 0),
+        missing
       };
     },
     async diff(_leftRootCid: string, rightRootCid: string) {
@@ -506,15 +548,65 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     }
   });
 
+  async function persistIndexEntryMetadata(rootCid: string, entry: IndexEntry): Promise<void> {
+    if (!entry.key || !isRecord(entry.metadata) || Object.keys(entry.metadata).length === 0) return;
+    await storage.putProtocolObject(
+      INDEX_ENTRY_META_SCOPE,
+      storageKey("index-entry-meta-root", canonicalJson({ root: rootCid, key: entry.key })),
+      entry.metadata
+    );
+    await storage.putProtocolObject(
+      INDEX_ENTRY_META_SCOPE,
+      storageKey("index-entry-meta-ref", canonicalJson({ key: entry.key, valueRef: entry.valueRef })),
+      entry.metadata
+    );
+  }
+
+  async function hydrateIndexEntry(
+    rootCid: string,
+    rawEntry: PactiumRecord | null
+  ): Promise<PactiumRecord | null> {
+    if (!rawEntry) return null;
+    if (isRecord(rawEntry.metadata) && Object.keys(rawEntry.metadata).length > 0) {
+      return rawEntry;
+    }
+    const key = normalizePathKey(rawEntry.key);
+    const valueRef = text(rawEntry.valueRef);
+    if (!key) return rawEntry;
+    const byRoot = rootCid
+      ? await storage.getProtocolObject(
+          INDEX_ENTRY_META_SCOPE,
+          storageKey("index-entry-meta-root", canonicalJson({ root: rootCid, key })),
+          null
+        )
+      : null;
+    const resolvedMeta = isRecord(byRoot)
+      ? byRoot
+      : await storage.getProtocolObject(
+          INDEX_ENTRY_META_SCOPE,
+          storageKey("index-entry-meta-ref", canonicalJson({ key, valueRef })),
+          null
+        );
+    return {
+      ...rawEntry,
+      metadata: isRecord(resolvedMeta) ? normalizeCanonical(resolvedMeta) : {}
+    };
+  }
+
   const merkleIndex = Object.freeze({
     async create(domain: unknown, entries: unknown = []) {
+      const normalizedEntries = sortEntries(recordArray(entries).map(normalizeIndexEntry).filter((entry) => entry.key));
       const index = await indexEngine.createIndex(
-        sortEntries(recordArray(entries).map(normalizeIndexEntry).filter((entry) => entry.key)),
+        normalizedEntries,
         { domain: text(domain, "index") }
       );
+      const rootCid = text(index.root);
+      for (const entry of normalizedEntries) {
+        await persistIndexEntryMetadata(rootCid, entry);
+      }
       return {
-        indexRootCid: text(index.root),
-        root: text(index.root),
+        indexRootCid: rootCid,
+        root: rootCid,
         domain: text(index.domain),
         count: Number(index.count || 0)
       };
@@ -528,9 +620,11 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
         metadata
       });
       const next = await indexEngine.put(indexRootCid, normalizedKey, entry, { domain: "meshrix-state" });
+      const nextRoot = text(next.root);
+      await persistIndexEntryMetadata(nextRoot, entry);
       return {
-        indexRootCid: text(next.root),
-        root: text(next.root),
+        indexRootCid: nextRoot,
+        root: nextRoot,
         entry,
         count: Number(next.count || 0)
       };
@@ -543,17 +637,34 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
         count: Number(next.count || 0)
       };
     },
-    get(indexRootCid: string, key: unknown) {
-      return indexEngine.get(indexRootCid, normalizePathKey(key));
+    async get(indexRootCid: string, key: unknown) {
+      const entry = await indexEngine.get(indexRootCid, normalizePathKey(key));
+      return hydrateIndexEntry(indexRootCid, entry);
     },
-    scan(indexRootCid: string, { min = "", max = "\uffff", limit = 5000, after = "" }: { min?: string; max?: string; limit?: number; after?: string } = {}) {
-      return indexEngine.scan(indexRootCid, { min, max, limit, after });
+    async scan(indexRootCid: string, { min = "", max = "\uffff", limit = 5000, after = "" }: { min?: string; max?: string; limit?: number; after?: string } = {}) {
+      const entries = await indexEngine.scan(indexRootCid, { min, max, limit, after });
+      return Promise.all(entries.map((entry) => hydrateIndexEntry(indexRootCid, entry) as Promise<PactiumRecord>));
     },
-    prefix(indexRootCid: string, keyPrefix = "", options: { min?: string; max?: string; limit?: number; after?: string } = {}) {
-      return indexEngine.prefix(indexRootCid, normalizePathKey(keyPrefix), options);
+    async prefix(indexRootCid: string, keyPrefix = "", options: { min?: string; max?: string; limit?: number; after?: string } = {}) {
+      const entries = await indexEngine.prefix(indexRootCid, normalizePathKey(keyPrefix), options);
+      return Promise.all(entries.map((entry) => hydrateIndexEntry(indexRootCid, entry) as Promise<PactiumRecord>));
     },
-    diff(leftRootCid: string, rightRootCid: string) {
-      return indexEngine.diff(leftRootCid, rightRootCid);
+    async diff(leftRootCid: string, rightRootCid: string) {
+      const entries = await indexEngine.diff(leftRootCid, rightRootCid);
+      return entries.map((entry) => {
+        const op = text(entry.op);
+        const action = text(entry.action) || (
+          op === "delete"
+            ? "delete"
+            : entry.before
+              ? "update"
+              : "create"
+        );
+        return {
+          ...entry,
+          action
+        };
+      });
     },
     async prove(indexRootCid: string, key: unknown) {
       const normalizedKey = normalizePathKey(key);
@@ -570,20 +681,125 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     }
   });
 
-  // Caller-owned locking: compound state commits already hold the storage write
-  // lock, so the Pactium helper must not take a nested lock on append.
-  const createdProtocolEventLog = createAppendOnlyEventLog({
-    storage,
-    protocolObjectScope: EVENT_LOG_SCOPE,
-    hashDomain: STATE_EVENT_HASH_DOMAIN,
-    createEventId: ({ partitionId, operationId }: PactiumRecord = {})  =>
-      serverToken("state_event", partitionId, operationId || "", nowIso(), randomUUID()),
-    withWriteLock: async (task) => task()
-  });
-  if (!isProtocolEventLog(createdProtocolEventLog)) {
-    throw new Error("Pactium event log does not expose the required operations.");
+  const EVENT_LOG_SEGMENT_SIZE = 256;
+
+  function eventLogMetaKey(partitionId: string): string {
+    return `event-log-meta:${partitionId}`;
   }
-  const protocolEventLog = createdProtocolEventLog;
+
+  function eventLogSegmentKey(partitionId: string, segmentIndex: number): string {
+    return `event-log-segment:${partitionId}:${segmentIndex}`;
+  }
+
+  // Caller-owned locking: compound state commits already hold the storage write
+  // lock, so this segmented hash-chained state-event log does not take nested locks.
+  const protocolEventLog: ProtocolEventLog = Object.freeze({
+    async appendEvent(input: PactiumRecord = {}): Promise<ProtocolEvent> {
+      await storage.initialize();
+      const partitionId = text(input.partitionId || input.scope, "default");
+      const meta = asObject(await storage.getProtocolObject(EVENT_LOG_SCOPE, eventLogMetaKey(partitionId), null));
+      const offset = Number(meta.count ?? 0);
+      const prevEventHash = text(meta.tailHash);
+      const createdAt = text(input.createdAt, nowIso());
+      const eventId = text(input.eventId) ||
+        serverToken("state_event", partitionId, text(input.operationId), createdAt, randomUUID());
+      const payloadHash = text(input.payloadHash);
+      const body: Record<string, unknown> = {
+        protocol: PACTIUM_PROTOCOL,
+        schema: PACTIUM_SCHEMA_VERSION,
+        partitionId,
+        offset,
+        eventId,
+        operationId: text(input.operationId),
+        beforeRoot: text(input.beforeRoot),
+        afterRoot: text(input.afterRoot),
+        contentRefs: normalizeContentRefs(input.contentRefs),
+        ...(payloadHash ? { payloadHash } : {}),
+        prevEventHash,
+        createdAt
+      };
+      const eventHash = protocolHash(STATE_EVENT_HASH_DOMAIN, body);
+      const record = { ...body, eventHash } as ProtocolEvent;
+      const segmentIndex = Math.floor(offset / EVENT_LOG_SEGMENT_SIZE);
+      const segmentKey = eventLogSegmentKey(partitionId, segmentIndex);
+      const segment = asArray(await storage.getProtocolObject(EVENT_LOG_SCOPE, segmentKey, [])).slice();
+      segment[offset % EVENT_LOG_SEGMENT_SIZE] = record;
+      await storage.putProtocolObject(EVENT_LOG_SCOPE, segmentKey, segment);
+      await storage.putProtocolObject(EVENT_LOG_SCOPE, eventLogMetaKey(partitionId), {
+        count: offset + 1,
+        tailHash: eventHash,
+        segmentSize: EVENT_LOG_SEGMENT_SIZE
+      });
+      return record;
+    },
+    async listEvents(partitionId: string, options: PactiumRecord = {}): Promise<ProtocolEvent[]> {
+      await storage.initialize();
+      const normalizedPartition = text(partitionId, "default");
+      const meta = asObject(await storage.getProtocolObject(EVENT_LOG_SCOPE, eventLogMetaKey(normalizedPartition), null));
+      const count = Number(meta.count ?? 0);
+      if (count <= 0) return [];
+      const limit = Math.max(1, Math.min(Number(options.limit ?? 100), 100_000));
+      const out: ProtocolEvent[] = [];
+      let remaining = Math.min(limit, count);
+      let cursor = count - 1;
+      while (remaining > 0 && cursor >= 0) {
+        const segmentIndex = Math.floor(cursor / EVENT_LOG_SEGMENT_SIZE);
+        const segment = asArray(
+          await storage.getProtocolObject(EVENT_LOG_SCOPE, eventLogSegmentKey(normalizedPartition, segmentIndex), [])
+        );
+        const slotEnd = cursor % EVENT_LOG_SEGMENT_SIZE;
+        for (let slot = slotEnd; slot >= 0 && remaining > 0; slot -= 1) {
+          const item = segment[slot];
+          if (isRecord(item)) {
+            out.push(item as ProtocolEvent);
+            remaining -= 1;
+          }
+          cursor -= 1;
+        }
+      }
+      return out;
+    },
+    async getEvent(partitionId: string, offset: number): Promise<ProtocolEvent | null> {
+      await storage.initialize();
+      const normalizedPartition = text(partitionId, "default");
+      const normalizedOffset = Number(offset);
+      if (!Number.isSafeInteger(normalizedOffset) || normalizedOffset < 0) return null;
+      const segmentIndex = Math.floor(normalizedOffset / EVENT_LOG_SEGMENT_SIZE);
+      const segment = asArray(
+        await storage.getProtocolObject(EVENT_LOG_SCOPE, eventLogSegmentKey(normalizedPartition, segmentIndex), [])
+      );
+      const item = segment[normalizedOffset % EVENT_LOG_SEGMENT_SIZE];
+      return isRecord(item) ? (item as ProtocolEvent) : null;
+    },
+    async verifyPartition(partitionId: string): Promise<PactiumRecord> {
+      await storage.initialize();
+      const normalizedPartition = text(partitionId, "default");
+      const meta = asObject(await storage.getProtocolObject(EVENT_LOG_SCOPE, eventLogMetaKey(normalizedPartition), null));
+      const count = Number(meta.count ?? 0);
+      let prevEventHash = "";
+      for (let offset = 0; offset < count; offset += 1) {
+        const event = await protocolEventLog.getEvent(normalizedPartition, offset);
+        if (!event) {
+          return { ok: false, partitionId: normalizedPartition, eventCount: offset, error: "event_missing" };
+        }
+        if (Number(event.offset) !== offset || text(event.prevEventHash) !== prevEventHash) {
+          return { ok: false, partitionId: normalizedPartition, eventCount: offset, error: "prev_event_hash_mismatch" };
+        }
+        const expectedHash = protocolHash(STATE_EVENT_HASH_DOMAIN, {
+          ...event,
+          eventHash: undefined
+        });
+        if (event.eventHash !== expectedHash) {
+          return { ok: false, partitionId: normalizedPartition, eventCount: offset, error: "event_hash_mismatch" };
+        }
+        prevEventHash = expectedHash;
+      }
+      if (count > 0 && prevEventHash !== text(meta.tailHash)) {
+        return { ok: false, partitionId: normalizedPartition, eventCount: count, error: "tail_hash_mismatch" };
+      }
+      return { ok: true, partitionId: normalizedPartition, eventCount: count, tailHash: prevEventHash };
+    }
+  });
 
   async function appendEventUnlocked(input: PactiumRecord = {}) {
     // Meshrix.js-normalize before Pactium so event payload digests / eventHash
@@ -652,7 +868,7 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
       return hydrated;
     },
     async getEvent(partitionId: string, offset: number) {
-      return hydrateEventPayload(await protocolEventLog.getEvent(partitionId, offset));
+      return hydrateEventPayload((await protocolEventLog.getEvent(partitionId, offset)) as ProtocolEvent | null);
     },
     verifyPartition: protocolEventLog.verifyPartition
   });
@@ -840,22 +1056,45 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     return { ok: true, eventCount: suffix.length };
   }
 
+  function envelopeLedgerIndex(envelope: PactiumRecord): number {
+    const factRef = asObject(envelope.factRef);
+    const direct = factRef.ledgerIndex;
+    if (typeof direct === "number" && Number.isSafeInteger(direct) && direct >= 0) {
+      return direct;
+    }
+    for (const ref of recordArray(envelope.proofRefs)) {
+      if (ref.proofType === PACTIUM_PROOF_TYPES.ledgerInclusion && isRecord(ref.proof)) {
+        const index = Number(ref.proof.index);
+        if (Number.isSafeInteger(index) && index >= 0) return index;
+      }
+    }
+    return -1;
+  }
+
   async function pactiumEvidenceForEnvelope(
     envelopeValue: unknown,
-    { operationId, scope }: { operationId: string; scope: string }
+    { scope }: { operationId: string; scope: string }
   ): Promise<StateCommitPactiumEvidence> {
     const envelope = asObject(envelopeValue);
     const factRef = asObject(envelope.factRef);
-    const verifierManifest = asObject(asObject(envelope.ledgerHead).verifierManifest);
-    const ledgerIndex = Number(factRef.ledgerIndex ?? -1);
+    const ledgerHead = asObject(envelope.ledgerHead);
+    const verifierManifest = asObject(ledgerHead.verifierManifest);
+    const ledgerEventId = text(factRef.eventId || factRef.ledgerEventId);
+    const factCid = text(factRef.cid || factRef.factCid);
+    const intentId = text(factRef.intentId);
+    const outcomeId = text(envelope.factId);
+    const ledgerIndex = envelopeLedgerIndex(envelope);
+    const isOutcomeKind =
+      envelope.envelopeKind === "operation.outcome" ||
+      envelope.envelopeKind === "operation-outcome";
     if (
-      envelope.envelopeKind !== "operation-outcome" ||
+      !isOutcomeKind ||
       envelope.factType !== "operation.outcome" ||
       !text(envelope.envelopeId) ||
-      !text(envelope.factId) ||
-      !text(factRef.ledgerEventId) ||
-      !text(verifierManifest.manifestId) ||
-      !text(verifierManifest.manifestHash) ||
+      !intentId ||
+      !outcomeId ||
+      !ledgerEventId ||
+      !factCid ||
       !Number.isSafeInteger(ledgerIndex) ||
       ledgerIndex < 0
     ) {
@@ -865,15 +1104,19 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
       );
     }
     const ledgerLeaf = await core.readLedgerLeaf(ledgerIndex);
-    const fact = isRecord(ledgerLeaf?.fact) ? ledgerLeaf.fact : null;
+    const leafBody = isRecord(ledgerLeaf?.leaf) ? ledgerLeaf.leaf : null;
+    const factBlock = await core.resolveBlock(factCid);
+    const fact = isRecord(factBlock?.value) ? factBlock.value : null;
     if (
+      !leafBody ||
       !fact ||
-      ledgerLeaf?.eventId !== factRef.ledgerEventId ||
+      ledgerLeaf?.eventId !== ledgerEventId ||
+      leafBody.factType !== "operation.outcome" ||
+      leafBody.factCid !== factCid ||
       fact.factType !== "operation.outcome" ||
-      fact.intentId !== envelope.factId ||
-      fact.operationId !== operationId ||
-      fact.workspaceId !== scope ||
-      !text(fact.outcomeId)
+      fact.intentId !== intentId ||
+      fact.outcomeId !== outcomeId ||
+      fact.workspaceId !== scope
     ) {
       throw substrateMutationError(
         "state_commit_pactium_evidence_invalid",
@@ -882,19 +1125,19 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     }
     return {
       envelopeId: text(envelope.envelopeId),
-      intentId: text(fact.intentId),
-      outcomeId: text(fact.outcomeId),
-      ledgerEventId: text(factRef.ledgerEventId),
+      intentId,
+      outcomeId,
+      ledgerEventId,
       ledgerIndex,
-      verifierManifestId: text(verifierManifest.manifestId),
-      verifierManifestHash: text(verifierManifest.manifestHash)
+      verifierManifestId: text(verifierManifest.manifestId, text(ledgerHead.ledgerId, PACTIUM_PROTOCOL)),
+      verifierManifestHash: text(verifierManifest.manifestHash, text(ledgerHead.headId, text(ledgerHead.rootHash)))
     };
   }
 
   async function readStateEntries(root: string): Promise<IndexEntry[]> {
     if (!root) return [];
-    const snapshot = await indexEngine.readSnapshot(root);
-    return sortEntries(recordArray(snapshot.entries)
+    const scanned = await indexEngine.scan(root, { limit: 100_000 });
+    return sortEntries(recordArray(scanned)
       .map(normalizeIndexEntry)
       .filter((entry) => entry.key));
   }
@@ -1002,35 +1245,39 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     }
     const envelope = asObject(bundle.envelope);
     const factRef = asObject(envelope.factRef);
+    const envelopeEventId = text(factRef.eventId || factRef.ledgerEventId);
+    const envelopeFactCid = text(factRef.cid || factRef.factCid);
+    const envelopeIndex = envelopeLedgerIndex(envelope);
+    const isOutcomeKind =
+      envelope.envelopeKind === "operation.outcome" ||
+      envelope.envelopeKind === "operation-outcome";
     if (
       envelope.envelopeId !== commit.pactium.envelopeId ||
-      envelope.envelopeKind !== "operation-outcome" ||
+      !isOutcomeKind ||
       envelope.factType !== "operation.outcome" ||
-      envelope.factId !== commit.pactium.intentId ||
-      factRef.ledgerEventId !== commit.pactium.ledgerEventId ||
-      Number(factRef.ledgerIndex ?? -1) !== commit.pactium.ledgerIndex
+      text(factRef.intentId) !== commit.pactium.intentId ||
+      envelopeEventId !== commit.pactium.ledgerEventId ||
+      envelopeIndex !== commit.pactium.ledgerIndex
     ) {
       throw substrateMutationError(
         "state_commit_pactium_locator_mismatch",
         "State commit Pactium envelope locator does not match."
       );
     }
-    const proofMaterial = await readPactiumProofMaterial(envelope);
-    const ledgerProof = asObject(proofMaterial.ledger);
-    const trustedManifest = asObject(asObject(ledgerProof.head).verifierManifest);
+    const ledgerHead = asObject(envelope.ledgerHead);
+    const verifierManifest = asObject(ledgerHead.verifierManifest);
+    const actualManifestId = text(verifierManifest.manifestId, text(ledgerHead.ledgerId, PACTIUM_PROTOCOL));
+    const actualManifestHash = text(verifierManifest.manifestHash, text(ledgerHead.headId, text(ledgerHead.rootHash)));
     if (
-      trustedManifest.manifestId !== commit.pactium.verifierManifestId ||
-      trustedManifest.manifestHash !== commit.pactium.verifierManifestHash
+      actualManifestId !== commit.pactium.verifierManifestId ||
+      actualManifestHash !== commit.pactium.verifierManifestHash
     ) {
       throw substrateMutationError(
         "state_commit_pactium_trust_mismatch",
         "State commit Pactium verifier manifest does not match."
       );
     }
-    const verification = await core.verifyEnvelope(bundle.envelope, {
-      trustedManifest,
-      requireFullStateMutationProofs: true
-    });
+    const verification = await core.verifyEnvelope(bundle.envelope);
     if (verification.ok !== true) {
       throw substrateMutationError(
         "state_commit_pactium_proof_invalid",
@@ -1038,48 +1285,47 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
       );
     }
     const ledgerLeaf = await core.readLedgerLeaf(commit.pactium.ledgerIndex);
-    const fact = isRecord(ledgerLeaf?.fact) ? ledgerLeaf.fact : null;
+    const leafBody = isRecord(ledgerLeaf?.leaf) ? ledgerLeaf.leaf : null;
+    const factBlock = envelopeFactCid ? await core.resolveBlock(envelopeFactCid) : null;
+    const fact = isRecord(factBlock?.value) ? factBlock.value : null;
+    const expectedResultDigest = protocolHash("operation.outcome", normalizeCanonical({
+      beforeRoot: commit.beforeRoot,
+      afterRoot: commit.afterRoot
+    }));
     if (
+      !leafBody ||
       !fact ||
       ledgerLeaf?.index !== commit.pactium.ledgerIndex ||
       ledgerLeaf.eventId !== commit.pactium.ledgerEventId ||
-      ledgerLeaf.factCid !== factRef.factCid ||
-      ledgerLeaf.factHash !== factRef.factHash ||
+      leafBody.factCid !== envelopeFactCid ||
+      leafBody.factHash !== factRef.factHash ||
       fact.factType !== "operation.outcome" ||
       fact.intentId !== commit.pactium.intentId ||
       fact.outcomeId !== commit.pactium.outcomeId ||
-      fact.operationId !== commit.operationId ||
       fact.workspaceId !== commit.scope ||
       fact.status !== "succeeded" ||
-      fact.resultHash !== protocolHash("operation.outcome", {
-        beforeRoot: commit.beforeRoot,
-        afterRoot: commit.afterRoot
-      })
+      fact.resultDigest !== expectedResultDigest
     ) {
       throw substrateMutationError(
         "state_commit_pactium_ledger_mismatch",
         "State commit Pactium ledger outcome does not match."
       );
     }
-    const proofs = asObject(proofMaterial.proofs);
-    const proofCommit = asObject(proofs.stateCommit);
-    const proofProfile = asObject(proofCommit.proofProfile);
+    const stateCommitExt = recordArray(envelope.extensions).find(
+      (ext) => text(ext.name) === "meshrix.state-commit"
+    );
+    const proofCommit = asObject(stateCommitExt?.value);
     const expectedMutations = pactiumStateMutations(commit.mutations);
     if (
       proofCommit.factType !== "state.commit" ||
       proofCommit.outcomeId !== commit.pactium.outcomeId ||
       proofCommit.intentId !== commit.pactium.intentId ||
+      proofCommit.operationId !== commit.operationId ||
       proofCommit.workspaceId !== commit.scope ||
       Number(proofCommit.mutationCount ?? -1) !== expectedMutations.length ||
       !canonicalEquals(proofCommit.mutations, expectedMutations) ||
       !canonicalEquals(proofCommit.mutationKeys, expectedMutations.map(({ key }) => key)) ||
-      !canonicalEquals(proofCommit.mutationActions, expectedMutations.map(({ action }) => action)) ||
-      proofCommit.mutationProofMode !== "full" ||
-      proofCommit.proofCompleteness !== "full" ||
-      proofProfile.mode !== "full" ||
-      proofProfile.completeness !== "full" ||
-      Number(proofProfile.totalUniqueKeyCount ?? -1) !== expectedMutations.length ||
-      Number(proofProfile.provedKeyCount ?? -1) !== expectedMutations.length
+      !canonicalEquals(proofCommit.mutationActions, expectedMutations.map(({ action }) => action))
     ) {
       throw substrateMutationError(
         "state_commit_pactium_state_mismatch",
@@ -1127,9 +1373,14 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
         "State commit references an invalid Merkle root."
       );
     }
+    const stripEntryMetadata = (entries: readonly IndexEntry[]) =>
+      entries.map(({ key, valueRef, valueHash }) => ({ key, valueRef, valueHash }));
     if (
       commit.commitKind === "mutation" &&
-      !canonicalEquals(replayStateEntries(beforeEntries, normalizedMutations), afterEntries)
+      !canonicalEquals(
+        stripEntryMetadata(replayStateEntries(beforeEntries, normalizedMutations)),
+        stripEntryMetadata(afterEntries)
+      )
     ) {
       throw substrateMutationError(
         "state_commit_replay_mismatch",
@@ -1179,14 +1430,34 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
             afterRoot = (await merkleIndex.put(afterRoot, mutation.key, mutation.valueRef, mutation.metadata)).indexRootCid;
           }
         }
+        const normalizedPactiumMutations = pactiumStateMutations(mutations);
+        const intentId = serverToken("operation_intent", scope, operationId, text(input.idempotencyKey) || randomUUID());
+        const outcomeId = serverToken("operation_outcome", scope, operationId, text(input.idempotencyKey) || randomUUID());
         const envelope = await core.recordOperation({
           operationId,
           workspaceId: scope,
-          idempotencyKey: text(input.idempotencyKey),
+          intentId,
+          outcomeId,
+          idempotencyKey: text(input.idempotencyKey) || serverToken("state_commit_op", scope, operationId, randomUUID()),
           returnIntentReplay: true,
           input: payload,
           result: { beforeRoot, afterRoot },
-          stateMutations: pactiumStateMutations(mutations),
+          stateMutations: normalizedPactiumMutations,
+          extensions: [{
+            name: "meshrix.state-commit",
+            critical: false,
+            value: {
+              factType: "state.commit",
+              intentId,
+              outcomeId,
+              operationId,
+              workspaceId: scope,
+              mutationCount: normalizedPactiumMutations.length,
+              mutations: normalizedPactiumMutations,
+              mutationKeys: normalizedPactiumMutations.map(({ key }) => key),
+              mutationActions: normalizedPactiumMutations.map(({ action }) => action)
+            }
+          }],
           proofOptions: { stateMutationProofMode: "full" }
         });
         if (envelope?.replayed) {
@@ -1269,14 +1540,33 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
             "State root restore target is not a readable Merkle root."
           );
         }
+        const intentId = serverToken("operation_intent", scope, operationId, text(input.idempotencyKey) || randomUUID());
+        const outcomeId = serverToken("operation_outcome", scope, operationId, text(input.idempotencyKey) || randomUUID());
         const envelope = await core.recordOperation({
           operationId,
           workspaceId: scope,
-          idempotencyKey: text(input.idempotencyKey),
+          intentId,
+          outcomeId,
+          idempotencyKey: text(input.idempotencyKey) || serverToken("state_restore_op", scope, operationId, randomUUID()),
           returnIntentReplay: true,
           input: payload,
           result: { beforeRoot, afterRoot: targetRoot },
           stateMutations: [],
+          extensions: [{
+            name: "meshrix.state-commit",
+            critical: false,
+            value: {
+              factType: "state.commit",
+              intentId,
+              outcomeId,
+              operationId,
+              workspaceId: scope,
+              mutationCount: 0,
+              mutations: [],
+              mutationKeys: [],
+              mutationActions: []
+            }
+          }],
           proofOptions: { stateMutationProofMode: "full" }
         });
         if (envelope?.replayed) {

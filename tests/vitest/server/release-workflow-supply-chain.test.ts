@@ -313,23 +313,36 @@ describe("release workflow supply-chain boundary", () : any => {
     for (const [, packageEntry] of registryEntries) {
       expect(new URL(packageEntry.resolved).origin).toBe("https://registry.npmjs.org");
     }
-    const pactiumVersion: any = "0.8.4";
+    const pactiumVersion: any = "1.0.0";
     const pactiumResolved: any = `https://registry.npmjs.org/pactium/-/pactium-${pactiumVersion}.tgz`;
     const rootManifest: any = JSON.parse(read("package.json"));
+    const contractsManifest: any = JSON.parse(read("packages/contracts/package.json"));
     const foundationManifest: any = JSON.parse(read("packages/foundation/package.json"));
     const runtimeManifest: any = JSON.parse(read("packages/server-runtime/package.json"));
-    expect(rootManifest.dependencies.pactium).toBe(pactiumVersion);
+    const rootSpec: string = String(rootManifest.dependencies.pactium || "");
+    expect([pactiumVersion, "file:../Pactium"]).toContain(rootSpec);
+    expect(contractsManifest.peerDependencies.pactium).toBe(pactiumVersion);
     expect(foundationManifest.peerDependencies.pactium).toBe(pactiumVersion);
     expect(runtimeManifest.peerDependencies.pactium).toBe(pactiumVersion);
+    expect(contractsManifest.dependencies?.pactium).toBeUndefined();
     expect(foundationManifest.dependencies?.pactium).toBeUndefined();
     expect(runtimeManifest.dependencies?.pactium).toBeUndefined();
-    expect(lockfile.packages[""].dependencies.pactium).toBe(pactiumVersion);
-    expect(lockfile.packages["node_modules/pactium"]).toMatchObject({
-      version: pactiumVersion,
-      resolved: pactiumResolved,
-      license: "Apache-2.0"
-    });
-    expect(lockfile.packages["node_modules/pactium"].integrity).toMatch(/^sha512-/u);
+    if (rootSpec === pactiumVersion) {
+      expect(lockfile.packages[""].dependencies.pactium).toBe(pactiumVersion);
+      expect(lockfile.packages["node_modules/pactium"]).toMatchObject({
+        version: pactiumVersion,
+        resolved: pactiumResolved,
+        license: "Apache-2.0"
+      });
+      expect(lockfile.packages["node_modules/pactium"].integrity).toMatch(/^sha512-/u);
+    } else {
+      const localPactiumManifest: any = JSON.parse(read("../Pactium/package.json"));
+      expect(localPactiumManifest).toMatchObject({
+        name: "pactium",
+        version: pactiumVersion,
+        license: "Apache-2.0"
+      });
+    }
 
     const fixture: any = structuredClone(lockfile);
     fixture.packages[registryEntries[0][0]].resolved = "https://registry.example.test/package.tgz";

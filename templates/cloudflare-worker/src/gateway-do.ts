@@ -1397,8 +1397,10 @@ export class MeshrixGatewayDO extends DurableObject<GatewayEnv> {
       detailCode: "ok",
       approvalId: row.id,
     });
+    const serializedApproval = this.#serializeApproval(row, now);
+    this.#notifyWakeupSockets("approvals", `approval.${newStatus}`, serializedApproval);
 
-    return jsonResponse(200, { ok: true, approval: this.#serializeApproval(row, now) });
+    return jsonResponse(200, { ok: true, approval: serializedApproval });
   }
 
   // --- Entio signed approvals (docs/entio-approvals.md) ---
@@ -2535,6 +2537,11 @@ export class MeshrixGatewayDO extends DurableObject<GatewayEnv> {
                 approvalId: newApprovalId,
                 latencyMs: Date.now() - startedAt,
               });
+              this.#notifyWakeupSockets(
+                "approvals",
+                "approval.requested",
+                this.#serializeApproval(newApproval, checkNow),
+              );
             }
             return mcpError(
               200,
@@ -2638,6 +2645,81 @@ export class MeshrixGatewayDO extends DurableObject<GatewayEnv> {
     return mcpError(200, id, -32601, `Method not found: ${method}`);
   }
 
+  #notifyWakeupSockets(topic: string, eventType: string, payload: unknown): void {
+    const getWebSockets = (this.ctx as unknown as {
+      getWebSockets?: (tag?: string) => readonly WebSocket[];
+    }).getWebSockets;
+    if (typeof getWebSockets !== "function") return;
+    const sockets = getWebSockets.call(this.ctx, topic);
+    if (!sockets || sockets.length === 0) return;
+    const frame = JSON.stringify({
+      type: eventType,
+      topic,
+      ts: Date.now(),
+      payload,
+    });
+    for (const socket of sockets) {
+      try {
+        socket.send(frame);
+      } catch {
+        try {
+          socket.close(1011, "wakeup_delivery_failed");
+        } catch {
+          // Ignore already-closed hibernatable sockets.
+        }
+      }
+    }
+  }
+
+  #handleEventsWebSocket(request: Request): Response {
+    const upgradeHeader = (request.headers.get("upgrade") ?? "").toLowerCase();
+    if (upgradeHeader !== "websocket") {
+      return jsonError(426, "upgrade_required", "Expected Upgrade: websocket.");
+    }
+    const url = new URL(request.url);
+    const rawTopics = (url.searchParams.get("topics") ?? "approvals")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => /^[a-z0-9._:-]{1,64}$/iu.test(entry));
+    const tags = rawTopics.length > 0 ? [...new Set(rawTopics)].slice(0, 8) : ["approvals"];
+
+    if (typeof WebSocketPair !== "function" || typeof this.ctx.acceptWebSocket !== "function") {
+      return jsonError(501, "websocket_hibernation_unavailable", "Hibernatable WebSocket API is unavailable in this runtime.");
+    }
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    this.ctx.acceptWebSocket(server, tags);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+    if (typeof message !== "string") return;
+    if (message === "ping") {
+      try {
+        ws.send(JSON.stringify({ type: "pong", ts: Date.now() }));
+      } catch {
+        // Ignore closed socket.
+      }
+    }
+  }
+
+  webSocketClose(ws: WebSocket, code: number, reason: string): void {
+    try {
+      ws.close(code, reason);
+    } catch {
+      // Already closed.
+    }
+  }
+
+  webSocketError(ws: WebSocket): void {
+    try {
+      ws.close(1011, "websocket_error");
+    } catch {
+      // Already closed.
+    }
+  }
+
   async fetch(request: Request): Promise<Response> {
     this.#ensureInitialized();
     const url = new URL(request.url);
@@ -2651,6 +2733,9 @@ export class MeshrixGatewayDO extends DurableObject<GatewayEnv> {
       const adminDenied = await this.#authorizeAdmin(request);
       if (adminDenied) return adminDenied;
 
+      if (request.method === "GET" && path === "/admin/events/ws") {
+        return this.#handleEventsWebSocket(request);
+      }
       if (request.method === "GET" && path === "/admin/state") {
         return this.#handleAdminState(request);
       }

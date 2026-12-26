@@ -1,8 +1,15 @@
 import type { RouteSnapshot, UpstreamPort, UpstreamRequest, UpstreamResponse } from "@meshrix/contracts/gateway";
 import { MCP_NAME_BEARING_METHODS, encodeMcpHeaderValue } from "../adapter/http-mcp-adapter-client-wire.ts";
 
+export interface UpstreamRawResponse {
+  readonly status: number;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: Uint8Array | ReadableStream<Uint8Array> | null;
+}
+
 export interface ModernUpstreamTransport {
   send(input: { readonly request: Readonly<Record<string, unknown>>; readonly headers: Readonly<Record<string, string>>; readonly signal?: AbortSignal }): Promise<UpstreamResponse>;
+  sendRaw?(input: { readonly body: Uint8Array | ReadableStream<Uint8Array>; readonly headers: Readonly<Record<string, string>>; readonly signal?: AbortSignal }): Promise<UpstreamRawResponse>;
   close?(): Promise<void> | void;
 }
 
@@ -60,6 +67,53 @@ export class ModernUpstreamAdapter implements UpstreamPort {
       ...(input.credential && typeof input.credential === "object" && !Array.isArray(input.credential) ? Object.fromEntries(Object.entries(input.credential as Record<string, unknown>).filter(([key, value]) => typeof value === "string" && /^(authorization|x-[a-z0-9-]+)$/iu.test(key)).map(([key, value]) => [key, String(value)])) : {})
     });
     return this.#transport.send({ request: { ...wire, params: { ...params, _meta: { ...(params._meta as Record<string, unknown>), "io.modelcontextprotocol/clientInfo": this.#clientInfo } } }, headers, signal: input.signal });
+  }
+
+  /**
+   * Zero-redundant-parse pass-through for proxied MCP/HTTP payloads when body
+   * rewriting is not required. Forwards the raw `Uint8Array` or `ReadableStream`
+   * directly to the upstream transport without JSON.parse/JSON.stringify.
+   */
+  async forwardRawPassThrough(input: {
+    readonly body: Uint8Array | ReadableStream<Uint8Array>;
+    readonly method?: string;
+    readonly protocolVersion?: string;
+    readonly name?: string;
+    readonly contentType?: string;
+    readonly credential?: unknown;
+    readonly signal?: AbortSignal;
+  }): Promise<UpstreamRawResponse> {
+    if (this.#closed) {
+      throw Object.assign(new Error("Modern upstream transport is closed."), {
+        code: "modern_transport_closed",
+        status: 503
+      });
+    }
+    if (typeof this.#transport.sendRaw !== "function") {
+      throw Object.assign(
+        new Error("Upstream transport does not support zero-parse raw pass-through."),
+        { code: "modern_raw_passthrough_unsupported", status: 501 }
+      );
+    }
+    const headers = Object.freeze({
+      "Content-Type": input.contentType || "application/json",
+      Accept: "application/json, text/event-stream",
+      ...(input.method ? { "Mcp-Method": input.method } : {}),
+      ...(input.protocolVersion ? { "Mcp-Protocol-Version": input.protocolVersion } : {}),
+      ...(input.name !== undefined && input.name !== "" ? { "Mcp-Name": encodeMcpHeaderValue(input.name) } : {}),
+      ...(input.credential && typeof input.credential === "object" && !Array.isArray(input.credential)
+        ? Object.fromEntries(
+            Object.entries(input.credential as Record<string, unknown>)
+              .filter(([key, value]) => typeof value === "string" && /^(authorization|x-[a-z0-9-]+)$/iu.test(key))
+              .map(([key, value]) => [key, String(value)])
+          )
+        : {})
+    });
+    return this.#transport.sendRaw({
+      body: input.body,
+      headers,
+      signal: input.signal
+    });
   }
 
   async close(): Promise<void> {
