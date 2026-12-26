@@ -582,4 +582,179 @@ describe("parameterized Pactium 1.0.0 collaboration proof profiles for Meshrix.j
       d1Mock.close();
     }
   });
+
+  it("hydrates durable plan head across restarts and enforces fork-free atomic CAS under concurrent updates", async () => {
+    const tempDir = mkdtempSync(path.join(os.tmpdir(), "meshrix-plan-head-cas-"));
+    const owner = makeTestSigner("plan-cas-owner", "owner-cas-1", ["owner"]);
+    const policy = createGovernedPlanProofProfile({
+      policyId: "meshrix.policy.plan-cas.v1",
+      quorumPolicy: {
+        mode: "single",
+        minSigners: 1,
+        eligibleSigners: [owner.eligible]
+      }
+    });
+
+    const planId = "plan-authoritative-cas-01";
+    const root0 = protocolHash("state.commit", { planId, step: 0 });
+    const root1 = protocolHash("state.commit", { planId, step: 1 });
+    const root2A = protocolHash("state.commit", { planId, step: 2, branch: "A" });
+    const root2B = protocolHash("state.commit", { planId, step: 2, branch: "B" });
+    const root3 = protocolHash("state.commit", { planId, step: 3 });
+
+    try {
+      // 1. Initial server process commits seq 1 and closes.
+      const engine1 = createGovernedCollaborationProofEngine({
+        policy,
+        storage: { kind: "node-sqlite", dataDir: tempDir }
+      });
+      const tx1 = engine1.signPlanTransition({
+        transition: {
+          kind: "meshrix.plan.transition",
+          planId,
+          epoch: 1,
+          seq: 1,
+          prevStateRoot: root0,
+          nextStateRoot: root1,
+          parentHashes: [],
+          action: "plan.create",
+          summaryDigest: protocolHash("summary", { step: 1 }),
+          issuedAt: "2026-12-26T10:00:00.000Z"
+        },
+        signers: [owner.credential],
+        deterministic: true
+      });
+      const res1 = await engine1.verifyAndCommitPlanTransition({ envelope: tx1 });
+      expect(res1.ok).toBe(true);
+      await engine1.close();
+
+      // 2. Restarted server process opens the same SQLite database with empty in-memory caches.
+      const sharedStorage = createMeshrixPactiumStoragePort({ kind: "node-sqlite", dataDir: tempDir });
+      const engineA = createGovernedCollaborationProofEngine({ policy, storage: sharedStorage });
+      const engineB = createGovernedCollaborationProofEngine({ policy, storage: sharedStorage });
+      try {
+        const hydrated = await engineA.getPlanHead(planId);
+        expect(hydrated?.seq).toBe(1);
+        expect(hydrated?.stateRoot).toBe(root1);
+
+        // Stale prevStateRoot (replaying against root0 after restart) MUST be rejected.
+        const staleAfterRestart = engineA.signPlanTransition({
+          transition: {
+            kind: "meshrix.plan.transition",
+            planId,
+            epoch: 1,
+            seq: 2,
+            prevStateRoot: root0,
+            nextStateRoot: root2A,
+            parentHashes: [],
+            action: "plan.fork",
+            summaryDigest: protocolHash("summary", { step: "stale" }),
+            issuedAt: "2026-12-26T10:01:00.000Z"
+          },
+          signers: [owner.credential],
+          deterministic: true
+        });
+        const staleRes = await engineA.verifyAndCommitPlanTransition({ envelope: staleAfterRestart });
+        expect(staleRes.ok).toBe(false);
+        expect(staleRes.code).toBe("plan_state_root_mismatch");
+
+        // Sequence regression after restart (seq 1 <= durable seq 1) MUST be rejected.
+        const seqRegress = engineA.signPlanTransition({
+          transition: {
+            kind: "meshrix.plan.transition",
+            planId,
+            epoch: 1,
+            seq: 1,
+            prevStateRoot: root1,
+            nextStateRoot: root2A,
+            parentHashes: [],
+            action: "plan.regress",
+            summaryDigest: protocolHash("summary", { step: "regress" }),
+            issuedAt: "2026-12-26T10:01:30.000Z"
+          },
+          signers: [owner.credential],
+          deterministic: true
+        });
+        const regressRes = await engineA.verifyAndCommitPlanTransition({ envelope: seqRegress });
+        expect(regressRes.ok).toBe(false);
+        expect(regressRes.code).toBe("plan_seq_regression");
+
+        // 3. Concurrent conflicting seq-2 transitions across two engines sharing one storage:
+        //    strictly ONE must commit and the other must fail-closed on CAS mismatch.
+        const tx2A = engineA.signPlanTransition({
+          transition: {
+            kind: "meshrix.plan.transition",
+            planId,
+            epoch: 1,
+            seq: 2,
+            prevStateRoot: root1,
+            nextStateRoot: root2A,
+            parentHashes: [root1],
+            action: "plan.branch_a",
+            summaryDigest: protocolHash("summary", { step: "2A" }),
+            issuedAt: "2026-12-26T10:02:00.000Z"
+          },
+          signers: [owner.credential],
+          deterministic: true
+        });
+        const tx2B = engineB.signPlanTransition({
+          transition: {
+            kind: "meshrix.plan.transition",
+            planId,
+            epoch: 1,
+            seq: 2,
+            prevStateRoot: root1,
+            nextStateRoot: root2B,
+            parentHashes: [root1],
+            action: "plan.branch_b",
+            summaryDigest: protocolHash("summary", { step: "2B" }),
+            issuedAt: "2026-12-26T10:02:01.000Z"
+          },
+          signers: [owner.credential],
+          deterministic: true
+        });
+        const [raceA, raceB] = await Promise.all([
+          engineA.verifyAndCommitPlanTransition({ envelope: tx2A }),
+          engineB.verifyAndCommitPlanTransition({ envelope: tx2B })
+        ]);
+        const winners = [raceA, raceB].filter((r) => r.ok);
+        const losers = [raceA, raceB].filter((r) => !r.ok);
+        expect(winners).toHaveLength(1);
+        expect(losers).toHaveLength(1);
+        expect(losers[0]?.code).toBe("plan_state_root_mismatch");
+
+        const winnerRoot = winners[0]!.stateRoot!;
+        expect((await engineB.getPlanHead(planId))?.stateRoot).toBe(winnerRoot);
+        expect((await engineB.getPlanHead(planId))?.seq).toBe(2);
+
+        // 4. Next monotonic transition chaining from the winning root succeeds cleanly.
+        const tx3 = engineB.signPlanTransition({
+          transition: {
+            kind: "meshrix.plan.transition",
+            planId,
+            epoch: 1,
+            seq: 3,
+            prevStateRoot: winnerRoot,
+            nextStateRoot: root3,
+            parentHashes: [winnerRoot],
+            action: "plan.advance",
+            summaryDigest: protocolHash("summary", { step: 3 }),
+            issuedAt: "2026-12-26T10:03:00.000Z"
+          },
+          signers: [owner.credential],
+          deterministic: true
+        });
+        const res3 = await engineB.verifyAndCommitPlanTransition({ envelope: tx3 });
+        expect(res3.ok).toBe(true);
+        expect((await engineA.getPlanHead(planId))?.seq).toBe(3);
+        expect((await engineA.getPlanHead(planId))?.stateRoot).toBe(root3);
+      } finally {
+        await engineA.close();
+        await engineB.close();
+        await sharedStorage.close();
+      }
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
 });

@@ -69,6 +69,29 @@ import {
 export const MESHRIX_PLAN_TRANSITION_DOMAIN = "meshrix.plan.transition.v1" as const;
 export const MESHRIX_WORKFLOW_STEP_DOMAIN = "meshrix.workflow.step.v1" as const;
 export const MESHRIX_COLLABORATION_RECEIPT_DOMAIN = "meshrix.collaboration.receipt.v1" as const;
+const MESHRIX_PLAN_HEAD_SCOPE = "meshrix:plan-head" as const;
+
+interface DurablePlanHeadRecord {
+  readonly planId: string;
+  readonly seq: number;
+  readonly stateRoot: string;
+  readonly transitionHash: string;
+}
+
+function planHeadStorageKey(planId: string): string {
+  return `plans/${planId}/head`;
+}
+
+function parseDurablePlanHead(raw: unknown): DurablePlanHeadRecord | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const rec = raw as Record<string, unknown>;
+  const planId = typeof rec.planId === "string" ? rec.planId.trim() : "";
+  const stateRoot = typeof rec.stateRoot === "string" ? rec.stateRoot : "";
+  const transitionHash = typeof rec.transitionHash === "string" ? rec.transitionHash : "";
+  const seq = Number(rec.seq);
+  if (!planId || !stateRoot || !Number.isSafeInteger(seq) || seq < 1) return null;
+  return { planId, seq, stateRoot, transitionHash };
+}
 
 export type MeshrixPactiumStorageBackendConfig =
   | { readonly kind: "memory"; readonly dataDir?: string }
@@ -268,6 +291,36 @@ export function createGovernedCollaborationProofEngine(
 
   const latestStateRootByPlan = new Map<string, string>();
   const latestSeqByPlan = new Map<string, number>();
+  let planCommitTail: Promise<void> = Promise.resolve();
+
+  async function runSerializedPlanCommit<T>(task: () => Promise<T>): Promise<T> {
+    let release!: () => void;
+    const next = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const prev = planCommitTail;
+    planCommitTail = prev.then(() => next);
+    await prev;
+    try {
+      return await task();
+    } finally {
+      release();
+    }
+  }
+
+  async function readDurablePlanHead(planId: string): Promise<DurablePlanHeadRecord | null> {
+    const raw = await storage.getProtocolObject(
+      MESHRIX_PLAN_HEAD_SCOPE,
+      planHeadStorageKey(planId),
+      null
+    );
+    const parsed = parseDurablePlanHead(raw);
+    if (parsed) {
+      latestStateRootByPlan.set(planId, parsed.stateRoot);
+      latestSeqByPlan.set(planId, parsed.seq);
+    }
+    return parsed;
+  }
 
   return Object.freeze({
     protocol: PACTIUM_PROTOCOL,
@@ -275,6 +328,14 @@ export function createGovernedCollaborationProofEngine(
     policy,
     storage,
     core,
+
+    /** Hydrates the authoritative durable plan head (`plans/${planId}/head`) from storage. */
+    async getPlanHead(planId: string): Promise<DurablePlanHeadRecord | null> {
+      const normalized = typeof planId === "string" ? planId.trim() : "";
+      if (!normalized) return null;
+      await storage.initialize();
+      return readDurablePlanHead(normalized);
+    },
 
     /** Signs a governed plan state transition with 1..4 ML-DSA-87 signers. */
     signPlanTransition(input: {
@@ -293,8 +354,9 @@ export function createGovernedCollaborationProofEngine(
     /**
      * Verifies ML-DSA-87 quorum signatures, sequence monotonicity, and prior
      * state-root linkage before recording a `structured_fact` plan transition.
-     * Rejects tampered payloads, invalid signatures, out-of-quorum transitions,
-     * and stale/forked `prevStateRoot` links fail-closed.
+     * Hydrates and CAS-validates `plans/${planId}/head` atomically inside
+     * `storage.withWriteLock` so restarts and concurrent commits strictly
+     * enforce one monotonic, fork-free authoritative plan ledger.
      */
     async verifyAndCommitPlanTransition(input: {
       readonly envelope: SignedEnvelope<PlanStateTransitionCore>;
@@ -328,64 +390,74 @@ export function createGovernedCollaborationProofEngine(
         };
       }
 
-      const expectedPrevRoot = latestStateRootByPlan.get(planId);
-      const previousSeq = latestSeqByPlan.get(planId) ?? 0;
-      if (expectedPrevRoot !== undefined && prevStateRoot !== expectedPrevRoot) {
-        return {
-          ok: false,
-          code: "plan_state_root_mismatch",
-          reason: `Transition prevStateRoot does not match current authoritative stateRoot for plan ${planId}.`
-        };
-      }
-      if (seq <= previousSeq) {
-        return {
-          ok: false,
-          code: "plan_seq_regression",
-          reason: `Transition seq (${seq}) must strictly advance past previous seq (${previousSeq}).`
-        };
-      }
+      return runSerializedPlanCommit(async () =>
+        core.withMutationTransaction(async () => {
+          const durableHead = await readDurablePlanHead(planId);
+          const expectedPrevRoot = durableHead?.stateRoot;
+          const previousSeq = durableHead?.seq ?? 0;
 
-      const recorded = await core.recordOperation({
-        operationId: `meshrix.plan.${String(quorum.core.action || "transition")}`,
-        workspaceId: input.workspaceId ?? `plan:${planId}`,
-        input: {
-          planId,
-          epoch: Number(quorum.core.epoch ?? 0),
-          seq,
-          prevStateRoot,
-          parentHashes: Array.isArray(quorum.core.parentHashes) ? quorum.core.parentHashes : [],
-          summaryDigest: String(quorum.core.summaryDigest || "")
-        },
-        result: {
-          nextStateRoot,
-          quorumMode: quorum.mode,
-          satisfiedRoles: [...quorum.satisfiedRoles],
-          signerKeyIds: quorum.satisfiedSigners.map((s) => s.keyId)
-        },
-        stateMutations: [
-          {
-            action: "put",
-            key: `plans/${planId}/head`,
-            value: {
-              planId,
-              seq,
-              stateRoot: nextStateRoot,
-              transitionHash: protocolHash("state.commit", quorum.core)
-            }
+          if (expectedPrevRoot !== undefined && prevStateRoot !== expectedPrevRoot) {
+            return {
+              ok: false,
+              code: "plan_state_root_mismatch",
+              reason: `Transition prevStateRoot does not match current authoritative stateRoot for plan ${planId}.`
+            };
           }
-        ]
-      });
+          if (seq <= previousSeq) {
+            return {
+              ok: false,
+              code: "plan_seq_regression",
+              reason: `Transition seq (${seq}) must strictly advance past previous seq (${previousSeq}).`
+            };
+          }
 
-      latestStateRootByPlan.set(planId, nextStateRoot);
-      latestSeqByPlan.set(planId, seq);
+          const headKey = planHeadStorageKey(planId);
+          const nextHead: DurablePlanHeadRecord = {
+            planId,
+            seq,
+            stateRoot: nextStateRoot,
+            transitionHash: protocolHash("state.commit", quorum.core)
+          };
 
-      return Object.freeze({
-        ok: true,
-        quorum,
-        envelopeId: recorded.envelopeId,
-        ledgerEventId: String(recorded.factRef?.ledgerEventId || ""),
-        stateRoot: nextStateRoot
-      });
+          const recorded = await core.recordOperation({
+            operationId: `meshrix.plan.${String(quorum.core.action || "transition")}`,
+            workspaceId: input.workspaceId ?? `plan:${planId}`,
+            input: {
+              planId,
+              epoch: Number(quorum.core.epoch ?? 0),
+              seq,
+              prevStateRoot,
+              parentHashes: Array.isArray(quorum.core.parentHashes) ? quorum.core.parentHashes : [],
+              summaryDigest: String(quorum.core.summaryDigest || "")
+            },
+            result: {
+              nextStateRoot,
+              quorumMode: quorum.mode,
+              satisfiedRoles: [...quorum.satisfiedRoles],
+              signerKeyIds: quorum.satisfiedSigners.map((s) => s.keyId)
+            },
+            stateMutations: [
+              {
+                action: "put",
+                key: headKey,
+                value: nextHead
+              }
+            ]
+          });
+
+          await storage.putProtocolObject(MESHRIX_PLAN_HEAD_SCOPE, headKey, nextHead);
+          latestStateRootByPlan.set(planId, nextStateRoot);
+          latestSeqByPlan.set(planId, seq);
+
+          return Object.freeze({
+            ok: true,
+            quorum,
+            envelopeId: recorded.envelopeId,
+            ledgerEventId: String(recorded.factRef?.ledgerEventId || ""),
+            stateRoot: nextStateRoot
+          });
+        })
+      );
     },
 
     /**
