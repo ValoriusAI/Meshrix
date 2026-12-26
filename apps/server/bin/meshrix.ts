@@ -14,7 +14,11 @@ function parseArgs(argv?: any) : any {
     file: [],
     header: [],
     path: [],
-    input: []
+    input: [],
+    arg: [],
+    toolset: [],
+    scope: [],
+    role: []
   };
 
   for (let index: any = 0; index < argv.length; index += 1) {
@@ -40,7 +44,7 @@ function parseArgs(argv?: any) : any {
       index += 1;
     }
 
-    if (key === "file" || key === "header" || key === "path" || key === "input") {
+    if (key === "file" || key === "header" || key === "path" || key === "input" || key === "arg" || key === "toolset" || key === "scope" || key === "role") {
       args[key].push(String(value));
       continue;
     }
@@ -173,7 +177,7 @@ async function main() : Promise<any> {
     return;
   }
 
-  if (args.file.length > 0 || args.path.length > 0 || args._[0] === "upload") {
+  if (args._[0] === "upload" || (!args._[0] && (args.file.length > 0 || args.path.length > 0))) {
     if (args._[0] === "upload") {
       args.input.push(...args._.slice(1));
     }

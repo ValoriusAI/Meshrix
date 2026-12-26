@@ -319,10 +319,16 @@ export async function handleGovernedPlansRequest({
       const issued = await governedPlanService.issueAccessToken({
         accountId: String(body.value.accountId ?? ""),
         accountLabel: body.value.accountLabel !== undefined ? String(body.value.accountLabel) : undefined,
-        allowedPlanIds: body.value.allowedPlanIds as string[],
-        canWrite: body.value.canWrite === true,
-        canManageTokens: body.value.canManageTokens === true,
-        expiresAt: body.value.expiresAt !== undefined ? String(body.value.expiresAt) : null
+        allowedPlanIds: body.value.allowedPlanIds as string[] | undefined,
+        planId: typeof body.value.planId === "string" ? body.value.planId : undefined,
+        access: body.value.access as "read" | "write" | "admin" | undefined,
+        canWrite: body.value.canWrite !== undefined ? body.value.canWrite === true : undefined,
+        canManageTokens: body.value.canManageTokens !== undefined ? body.value.canManageTokens === true : undefined,
+        expiresAt:
+          body.value.expiresAt === undefined || body.value.expiresAt === null
+            ? null
+            : String(body.value.expiresAt),
+        ttl: typeof body.value.ttl === "string" ? body.value.ttl : undefined
       });
       sendPlanJson(response, 201, {
         ok: true,
@@ -436,15 +442,28 @@ export async function handleGovernedPlansRequest({
         });
         return true;
       }
-      const planId = String(body.value.planId ?? "").trim();
-      if (!isValidGovernedPlanId(planId)) {
+      const rawPlanId = body.value.planId !== undefined && body.value.planId !== null
+        ? String(body.value.planId).trim()
+        : "";
+      const hasWildcardAccess = principal.allowedPlanIds.includes("*");
+      if (rawPlanId && !isValidGovernedPlanId(rawPlanId)) {
         sendPlanJson(response, 400, {
           ok: false,
-          error: { code: "plan_id_invalid", message: "Invalid or missing planId." }
+          error: { code: "plan_id_invalid", message: "Invalid planId." }
         });
         return true;
       }
-      if (!principalCanAccessPlan(principal, planId)) {
+      if (!rawPlanId && !hasWildcardAccess) {
+        sendPlanJson(response, 400, {
+          ok: false,
+          error: {
+            code: "plan_id_required",
+            message: "Scoped tokens must specify an explicit authorized planId."
+          }
+        });
+        return true;
+      }
+      if (rawPlanId && !principalCanAccessPlan(principal, rawPlanId)) {
         sendPlanJson(response, 403, {
           ok: false,
           error: {
@@ -456,11 +475,14 @@ export async function handleGovernedPlansRequest({
       }
       try {
         const upserted = await governedPlanService.upsertPlan({
-          planId,
-          title: String(body.value.title ?? ""),
-          description: body.value.description !== undefined ? String(body.value.description) : "",
-          status: body.value.status !== undefined ? String(body.value.status) : "active",
-          tasks: Array.isArray(body.value.tasks) ? body.value.tasks : [],
+          planId: rawPlanId || undefined,
+          title: Object.hasOwn(body.value, "title") ? String(body.value.title ?? "") : undefined,
+          description: Object.hasOwn(body.value, "description") ? String(body.value.description ?? "") : undefined,
+          status: Object.hasOwn(body.value, "status") ? String(body.value.status ?? "") : undefined,
+          tasks: Object.hasOwn(body.value, "tasks")
+            ? (body.value.tasks as unknown[])
+            : undefined,
+          preserveOmittedFields: true,
           actor: principal.accountId
         });
         sendPlanJson(response, upserted.created ? 201 : 200, {
@@ -499,18 +521,9 @@ export async function handleGovernedPlansRequest({
     return true;
   }
 
-  // 3. Single plan item route: GET /api/plans/:planId
+  // 3. Single plan item route: GET / PATCH /api/plans/:planId
   const planItemMatch = PLAN_ITEM_PATTERN.exec(pathname);
   if (planItemMatch) {
-    if (method !== "GET" && method !== "HEAD") {
-      sendPlanJson(
-        response,
-        405,
-        { ok: false, error: { code: "method_not_allowed", message: "Method not allowed." } },
-        { Allow: "GET, HEAD" }
-      );
-      return true;
-    }
     let planId = "";
     try {
       planId = decodeURIComponent(planItemMatch[1]);
@@ -519,6 +532,99 @@ export async function handleGovernedPlansRequest({
         ok: false,
         error: { code: "plan_id_invalid", message: "Invalid planId." }
       });
+      return true;
+    }
+
+    if (method === "PATCH") {
+      if (!principal.canWrite) {
+        sendPlanJson(response, 403, {
+          ok: false,
+          error: {
+            code: "plan_write_denied",
+            message: "Token does not have write authorization for governed plans."
+          }
+        });
+        return true;
+      }
+      if (!isValidGovernedPlanId(planId)) {
+        sendPlanJson(response, 400, {
+          ok: false,
+          error: { code: "plan_id_invalid", message: "Invalid planId." }
+        });
+        return true;
+      }
+      if (!principalCanAccessPlan(principal, planId)) {
+        sendPlanJson(response, 403, {
+          ok: false,
+          error: {
+            code: "plan_access_denied",
+            message: "Bearer token is not authorized to modify this plan."
+          }
+        });
+        return true;
+      }
+      const body = parseJsonBody(requestBody);
+      if (!body.ok) {
+        sendPlanJson(response, 400, {
+          ok: false,
+          error: { code: "invalid_json", message: body.error }
+        });
+        return true;
+      }
+      try {
+        const patched = await governedPlanService.patchPlan({
+          planId,
+          title: Object.hasOwn(body.value, "title") ? String(body.value.title ?? "") : undefined,
+          description: Object.hasOwn(body.value, "description") ? String(body.value.description ?? "") : undefined,
+          status: Object.hasOwn(body.value, "status") ? String(body.value.status ?? "") : undefined,
+          tasks: Object.hasOwn(body.value, "tasks") ? (body.value.tasks as unknown[]) : undefined,
+          addTasks: Array.isArray(body.value.addTasks) ? body.value.addTasks : undefined,
+          completeTasks: Array.isArray(body.value.completeTasks)
+            ? body.value.completeTasks.map((id) => String(id ?? ""))
+            : undefined,
+          actor: principal.accountId
+        });
+        if (!patched.ok) {
+          sendPlanJson(response, patched.status, {
+            ok: false,
+            error: { code: patched.code, message: patched.error }
+          });
+          return true;
+        }
+        sendPlanJson(response, 200, {
+          ok: true,
+          singleAuthoritativeLedger: governedPlanService.singleAuthoritativeLedger,
+          planId: patched.plan.planId,
+          title: patched.plan.title,
+          description: patched.plan.description,
+          status: patched.plan.status,
+          tasks: patched.plan.tasks,
+          createdAt: patched.plan.createdAt,
+          updatedAt: patched.plan.updatedAt,
+          updatedBy: patched.plan.updatedBy,
+          pactiumHead: patched.plan.pactiumHead,
+          trustedSigners: patched.trustedSigners,
+          plan: patched.plan
+        });
+      } catch (error: any) {
+        sendPlanJson(response, Number(error?.statusCode || 400), {
+          ok: false,
+          error: {
+            code: String(error?.code || "plan_patch_failed"),
+            message: String(error?.message || "Failed to update governed plan.")
+          }
+        });
+      }
+      return true;
+    }
+
+    if (method !== "GET" && method !== "HEAD") {
+      sendPlanJson(
+        response,
+        405,
+        { ok: false, error: { code: "method_not_allowed", message: "Method not allowed." } },
+        { Allow: "GET, HEAD, PATCH" }
+      );
       return true;
     }
     const fetched = await governedPlanService.getPlanForPrincipal(principal, planId);

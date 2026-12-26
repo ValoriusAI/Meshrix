@@ -166,7 +166,7 @@ export const SHARED_SPACE_OPERATION_DEFINITIONS = Object.freeze([
     label: "Run a workload with an immutable Shared Space snapshot",
     scopes: ["workspace:read", "storage:read"],
     risk: "safe_write",
-    required: ["snapshotHandle", "snapshotDigest", "workloadKind", "workloadDigest", "runtimeKind", "entryPoint", "outputs", "capabilities", "resources", "idempotencyKey", "deadlineAt"],
+    required: ["snapshotHandle", "snapshotDigest", "workloadKind", "workloadDigest", "runtimeKind", "entryPoint"],
     properties: {
       snapshotHandle: { type: "string" },
       snapshotDigest: { type: "string" },
@@ -174,6 +174,7 @@ export const SHARED_SPACE_OPERATION_DEFINITIONS = Object.freeze([
       workloadDigest: { type: "string" },
       runtimeKind: { type: "string" },
       entryPoint: { type: "string" },
+      preset: { type: "string", enum: ["isolated", "readonly", "standard"] },
       arguments: { type: "array", maxItems: 64, items: { type: "string" } },
       workingDirectory: { type: "string" },
       capabilities: {

@@ -187,6 +187,25 @@ export const PERMISSION_OBSERVABILITY_OPERATION_DEFINITIONS: readonly any[] = Ob
       rpc: {method:"operation_permission.metrics_prune",syntheticPath:"/api/operation-permission/v1/metrics/prune",body:"params"},
       cli: { command: ["tools", "metrics", "prune"], usage: "tools metrics prune --confirm --body prune.json" },
       requiredScopes: ["runtime:admin"],
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          olderThan: { type: "string" },
+          older_than: { type: "string" },
+          retentionDays: { type: "number" },
+          retention_days: { type: "number" },
+          maxRows: { type: "number" },
+          max_rows: { type: "number" },
+          maxToolMetricRows: { type: "number" },
+          max_tool_metric_rows: { type: "number" },
+          maxHttpRequestMetricRows: { type: "number" },
+          max_http_request_metric_rows: { type: "number" },
+          dryRun: { type: "boolean" },
+          dry_run: { type: "boolean" },
+          confirm: { type: "boolean" }
+        }
+      },
       safety: { risk: "repair_write" }
     },
 {

@@ -445,4 +445,105 @@ describe("governed /api/plans single authoritative Pactium plan-tree projection 
       rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("supports minimal plan creation, non-destructive partial POST and PATCH merges, and token ttl/access/null-expiry shorthands (J02, J03, J12)", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "meshrix-plans-ergonomics-"));
+    const runtime = createMeshrixPactiumRuntime({ dataDir: tmpDir });
+    const service = createGovernedPlanService({
+      userDataPath: tmpDir,
+      pactiumRuntime: runtime,
+      runtimeOptions: { planAuthoritySeed: new Uint8Array(32).fill(0x52) }
+    });
+    const handler = createPlansHandler(service);
+
+    try {
+      const admin = await service.issueAccessToken({
+        accountId: "acct-admin",
+        allowedPlanIds: ["*"],
+        canWrite: true,
+        canManageTokens: true
+      });
+      const adminHeaders = { authorization: `Bearer ${admin.bearerToken}` };
+
+      // J12: planId + access + ttl shorthands and explicit null expiresAt
+      const issuedWithNull = await invoke(handler, "POST", "/api/plans/tokens", {
+        headers: adminHeaders,
+        body: {
+          accountId: "acct-null-exp",
+          planId: "plan-scoped-1",
+          access: "read",
+          expiresAt: null
+        }
+      });
+      expect(issuedWithNull.status).toBe(201);
+      expect(issuedWithNull.body?.expiresAt).toBeNull();
+      expect(issuedWithNull.body?.allowedPlanIds).toEqual(["plan-scoped-1"]);
+      expect(issuedWithNull.body?.canWrite).toBe(false);
+
+      const issuedWithTtl = await invoke(handler, "POST", "/api/plans/tokens", {
+        headers: adminHeaders,
+        body: {
+          accountId: "acct-ttl",
+          planId: "plan-scoped-1",
+          access: "write",
+          ttl: "7d"
+        }
+      });
+      expect(issuedWithTtl.status).toBe(201);
+      expect(typeof issuedWithTtl.body?.expiresAt).toBe("string");
+      expect(Date.parse(issuedWithTtl.body?.expiresAt)).toBeGreaterThan(Date.now());
+      expect(issuedWithTtl.body?.canWrite).toBe(true);
+      expect(issuedWithTtl.body?.canManageTokens).toBe(false);
+
+      // J02: minimal {title, tasks: ["..."]} auto-allocates planId and task IDs for wildcard principal
+      const created = await invoke(handler, "POST", "/api/plans", {
+        headers: adminHeaders,
+        body: {
+          title: "Release",
+          tasks: ["Build", "Verify"]
+        }
+      });
+      expect(created.status).toBe(201);
+      const generatedPlanId = String(created.body?.planId || "");
+      expect(generatedPlanId.length).toBeGreaterThan(0);
+      expect(created.body?.tasks).toHaveLength(2);
+      expect(created.body?.tasks[0]?.title).toBe("Build");
+      expect(created.body?.tasks[1]?.title).toBe("Verify");
+
+      // Scoped token MUST still specify an explicit planId
+      const scopedNoId = await invoke(handler, "POST", "/api/plans", {
+        headers: { authorization: `Bearer ${issuedWithTtl.body?.bearerToken}` },
+        body: { title: "Unauthorized implicit plan", tasks: ["x"] }
+      });
+      expect(scopedNoId.status).toBe(400);
+
+      // J03: partial POST omitting tasks does NOT wipe existing tasks
+      const partialPost = await invoke(handler, "POST", "/api/plans", {
+        headers: adminHeaders,
+        body: { planId: generatedPlanId, title: "Release 1.1" }
+      });
+      expect(partialPost.status).toBe(200);
+      expect(partialPost.body?.title).toBe("Release 1.1");
+      expect(partialPost.body?.tasks).toHaveLength(2);
+
+      // J03: PATCH supports non-destructive addTasks and completeTasks
+      const firstTaskId = created.body?.tasks[0]?.id;
+      const patched = await invoke(handler, "PATCH", `/api/plans/${encodeURIComponent(generatedPlanId)}`, {
+        headers: adminHeaders,
+        body: {
+          addTasks: ["Publish"],
+          completeTasks: [firstTaskId]
+        }
+      });
+      expect(patched.status).toBe(200);
+      expect(patched.body?.title).toBe("Release 1.1");
+      expect(patched.body?.tasks).toHaveLength(3);
+      expect(patched.body?.tasks[0]?.status).toBe("completed");
+      expect(patched.body?.tasks[2]?.title).toBe("Publish");
+    } finally {
+      await service.close();
+      await runtime.close();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

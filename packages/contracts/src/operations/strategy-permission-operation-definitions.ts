@@ -25,8 +25,11 @@ const strategyCommonInput: Readonly<Record<string, any>> = Object.freeze({
 });
 const arbitraryToolInput: Readonly<Record<string, any>> = Object.freeze({ type: "object" });
 const toolExecutionInput: any = closedObject({
+  schemaVersion: stringValue,
   toolId: stringValue,
   input: arbitraryToolInput,
+  context: arbitraryToolInput,
+  dryRun: booleanValue,
   confirm: booleanValue,
   idempotencyKey: stringValue
 }, ["toolId"]);
@@ -115,8 +118,11 @@ const apiKeyCreateInput: any = closedObject({
   workloadDisplayName: stringValue,
   organizationNodeId: stringValue,
   expiresAt: stringValue,
+  ttl: stringValue,
+  preset: Object.freeze({ type: "string", enum: Object.freeze(["workspace-reader", "workspace-writer", "operator-readonly"]) }),
+  workspaceId: stringValue,
   policy: apiKeyPolicyInput
-}, ["workloadDisplayName", "organizationNodeId", "expiresAt", "policy"]);
+}, ["workloadDisplayName", "organizationNodeId"]);
 const apiKeyRevisionInput: any = closedObject({ expectedLifecycleRevision: numberValue }, ["expectedLifecycleRevision"]);
 const apiKeyRevokeInput: any = closedObject({
   expectedLifecycleRevision: numberValue,
@@ -389,6 +395,16 @@ export const STRATEGY_PERMISSION_OPERATION_DEFINITIONS: readonly any[] = Object.
       rpc: {method:"operation_permission.toolsets_resolve",syntheticPath:"/api/operation-permission/v1/toolsets/resolve",body:"params"},
       cli: { command: ["tools", "toolsets", "resolve"], usage: "tools toolsets resolve --body toolsets.json" },
       requiredScopes: ["console:read"],
+      inputSchema: closedObject({
+        toolsets: stringArray,
+        toolsetIds: stringArray,
+        toolset: stringValue,
+        scopes: stringArray,
+        scopeIds: stringArray,
+        scope: stringValue,
+        toolAllow: stringArray,
+        toolDeny: stringArray
+      }),
       safety: { risk: "read_only", requiresConfirmation: false }
     },
 {
@@ -409,6 +425,20 @@ export const STRATEGY_PERMISSION_OPERATION_DEFINITIONS: readonly any[] = Object.
       http: { method: "POST", path: "/api/operation-permission/v1/policy/evaluate", localInForwardMode: true },
       rpc: {method:"operation_permission.policy_evaluate",syntheticPath:"/api/operation-permission/v1/policy/evaluate",body:"params"},
       requiredScopes: ["console:read"],
+      inputSchema: {
+        type: "object",
+        required: ["toolId", "input"],
+        additionalProperties: false,
+        properties: {
+          toolId: { type: "string" },
+          input: { type: "object" },
+          dryRun: { type: "boolean" },
+          grantId: { type: "string" },
+          grant: { type: "object" },
+          profileId: { type: "string" },
+          context: { type: "object" }
+        }
+      },
       safety: { risk: "read_only", requiresConfirmation: false }
     },
 {

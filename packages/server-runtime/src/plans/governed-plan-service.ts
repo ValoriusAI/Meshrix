@@ -212,7 +212,38 @@ function normalizeAllowedPlanIds(raw: unknown): string[] {
   return [...unique].sort();
 }
 
-function normalizeTasks(raw: unknown): Record<string, PactiumCanonicalValue>[] {
+function parseTtlToFutureIso(rawTtl: unknown): string {
+  const text = String(rawTtl ?? "").trim();
+  const match = /^([1-9][0-9]*)\s*([smhd])$/iu.exec(text);
+  if (!match) {
+    throw Object.assign(new Error("ttl must be a positive duration such as '30m', '24h', or '7d'."), {
+      code: "plan_token_expiry_invalid",
+      statusCode: 400
+    });
+  }
+  const amount = Number(match[1]);
+  const unitMs: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+  const ms = amount * unitMs[match[2].toLowerCase()];
+  if (!Number.isFinite(ms) || ms <= 0 || ms > 3650 * 86_400_000) {
+    throw Object.assign(new Error("ttl exceeds maximum allowed duration (3650d)."), {
+      code: "plan_token_expiry_invalid",
+      statusCode: 400
+    });
+  }
+  return new Date(Date.now() + ms).toISOString();
+}
+
+function nextAutoTaskId(usedIds: Set<string>, startIndex: number): string {
+  let candidateIndex = Math.max(1, startIndex);
+  while (usedIds.has(`t${candidateIndex}`)) {
+    candidateIndex += 1;
+  }
+  const id = `t${candidateIndex}`;
+  usedIds.add(id);
+  return id;
+}
+
+function normalizeTasks(raw: unknown, existingIds: Iterable<string> = []): Record<string, PactiumCanonicalValue>[] {
   if (raw === undefined || raw === null) {
     return [];
   }
@@ -228,16 +259,39 @@ function normalizeTasks(raw: unknown): Record<string, PactiumCanonicalValue>[] {
       statusCode: 400
     });
   }
+  const usedIds = new Set<string>(existingIds);
+  for (const item of raw) {
+    if (isPlainObject(item)) {
+      const explicitId = String(item.id ?? item.taskId ?? "").trim();
+      if (explicitId) usedIds.add(explicitId);
+    }
+  }
   const normalized: Record<string, PactiumCanonicalValue>[] = [];
+  let autoSeq = 1;
   for (let i = 0; i < raw.length; i += 1) {
     const item = raw[i];
+    if (typeof item === "string") {
+      const title = item.trim();
+      if (!title || title.length > 512) {
+        throw Object.assign(new Error(`Task at index ${i} requires a non-empty title (1..512 chars).`), {
+          code: "plan_task_invalid",
+          statusCode: 400
+        });
+      }
+      const id = nextAutoTaskId(usedIds, autoSeq);
+      autoSeq += 1;
+      normalized.push({ id, taskId: id, title, status: "open" });
+      continue;
+    }
     if (!isPlainObject(item)) {
-      throw Object.assign(new Error(`Task at index ${i} must be an object.`), {
+      throw Object.assign(new Error(`Task at index ${i} must be a string or object.`), {
         code: "plan_task_invalid",
         statusCode: 400
       });
     }
-    const id = String(item.id ?? item.taskId ?? "").trim();
+    const explicitId = String(item.id ?? item.taskId ?? "").trim();
+    const id = explicitId || nextAutoTaskId(usedIds, autoSeq);
+    if (!explicitId) autoSeq += 1;
     const title = String(item.title ?? "").trim();
     if (!id || id.length > 128) {
       throw Object.assign(new Error(`Task at index ${i} requires a valid id/taskId.`), {
@@ -656,10 +710,13 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
     async issueAccessToken(input: {
       readonly accountId: string;
       readonly accountLabel?: string;
-      readonly allowedPlanIds: readonly string[];
+      readonly allowedPlanIds?: readonly string[];
+      readonly planId?: string;
+      readonly access?: "read" | "write" | "admin";
       readonly canWrite?: boolean;
       readonly canManageTokens?: boolean;
       readonly expiresAt?: string | null;
+      readonly ttl?: string;
     }) {
       const accountId = String(input.accountId || "").trim();
       if (!accountId || accountId.length > 128) {
@@ -669,9 +726,24 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
         });
       }
       const accountLabel = String(input.accountLabel || accountId).trim().slice(0, 128) || accountId;
-      const allowedPlanIds = normalizeAllowedPlanIds(input.allowedPlanIds);
+      const rawAllowedPlanIds = input.allowedPlanIds !== undefined
+        ? input.allowedPlanIds
+        : typeof input.planId === "string" && input.planId.trim()
+          ? [input.planId.trim()]
+          : undefined;
+      const allowedPlanIds = normalizeAllowedPlanIds(rawAllowedPlanIds);
+      const hasExplicitExpiry = input.expiresAt !== undefined && input.expiresAt !== null && String(input.expiresAt).trim() !== "";
+      const hasTtl = input.ttl !== undefined && input.ttl !== null && String(input.ttl).trim() !== "";
+      if (hasExplicitExpiry && hasTtl) {
+        throw Object.assign(new Error("Specify either expiresAt or ttl, not both."), {
+          code: "plan_token_expiry_invalid",
+          statusCode: 400
+        });
+      }
       let expiresAt: string | null = null;
-      if (input.expiresAt !== undefined && input.expiresAt !== null && String(input.expiresAt).trim() !== "") {
+      if (hasTtl) {
+        expiresAt = parseTtlToFutureIso(input.ttl);
+      } else if (hasExplicitExpiry) {
         const rawExp = String(input.expiresAt).trim();
         const parsedMs = Date.parse(rawExp);
         if (!Number.isFinite(parsedMs) || parsedMs <= Date.now()) {
@@ -682,6 +754,33 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
         }
         expiresAt = new Date(parsedMs).toISOString();
       }
+      let canWrite = input.canWrite === true;
+      let canManageTokens = input.canManageTokens === true;
+      if (input.access !== undefined) {
+        const mode = String(input.access).trim().toLowerCase();
+        if (!["read", "write", "admin"].includes(mode)) {
+          throw Object.assign(new Error("access must be 'read', 'write', or 'admin'."), {
+            code: "plan_token_access_invalid",
+            statusCode: 400
+          });
+        }
+        const expectedWrite = mode === "write" || mode === "admin";
+        const expectedAdmin = mode === "admin";
+        if (input.canWrite !== undefined && input.canWrite !== expectedWrite) {
+          throw Object.assign(new Error("access conflicts with explicit canWrite flag."), {
+            code: "plan_token_access_conflict",
+            statusCode: 400
+          });
+        }
+        if (input.canManageTokens !== undefined && input.canManageTokens !== expectedAdmin) {
+          throw Object.assign(new Error("access conflicts with explicit canManageTokens flag."), {
+            code: "plan_token_access_conflict",
+            statusCode: 400
+          });
+        }
+        canWrite = expectedWrite;
+        canManageTokens = expectedAdmin;
+      }
       const tokenId = `plt_${randomUUID()}`;
       const bearerToken = `mxpl1.${randomBytes(16).toString("base64url")}.${randomBytes(24).toString("base64url")}`;
       const record: StoredPlanAccessTokenRecord = {
@@ -690,8 +789,8 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
         accountLabel,
         tokenHash: hashPlanBearerToken(bearerToken),
         allowedPlanIds,
-        canWrite: input.canWrite === true,
-        canManageTokens: input.canManageTokens === true,
+        canWrite,
+        canManageTokens,
         createdAt: nowIso(),
         expiresAt,
         revokedAt: null
@@ -753,39 +852,55 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
     },
 
     async upsertPlan(input: {
-      readonly planId: string;
-      readonly title: string;
+      readonly planId?: string;
+      readonly title?: string;
       readonly description?: string;
       readonly status?: string;
       readonly tasks?: readonly unknown[];
       readonly actor?: string;
+      readonly preserveOmittedFields?: boolean;
     }): Promise<{ readonly created: boolean; readonly plan: GovernedPlanRecord; readonly trustedSigners: readonly GovernedPlanTrustedSigner[] }> {
-      const planId = String(input.planId || "").trim();
+      const requestedPlanId = String(input.planId || "").trim();
+      const planId = requestedPlanId || `plan-${randomUUID().slice(0, 12)}`;
       if (!isValidGovernedPlanId(planId)) {
         throw Object.assign(new Error("Invalid planId."), {
           code: "plan_id_invalid",
           statusCode: 400
         });
       }
-      const title = String(input.title || "").trim();
-      if (!title || title.length > 256) {
-        throw Object.assign(new Error("Plan title is required (1..256 chars)."), {
-          code: "plan_title_invalid",
-          statusCode: 400
-        });
-      }
-      const description = String(input.description || "").trim().slice(0, 4096);
-      const status = String(input.status || "active").trim().slice(0, 64) || "active";
-      const tasks = normalizeTasks(input.tasks);
       const actor = String(input.actor || "operator").trim().slice(0, 128) || "operator";
-
-      const leafHashes = tasks.map((task) => ledgerLeafHash(task));
-      const merkleRoot = computeMerkleTreeRoot(leafHashes);
 
       return runSerialized(async () => {
         await sharedStorage.initialize();
         const currentHead = await proofEngine.getPlanHead(planId);
         const existingPlan = await readPlan(planId);
+        const preserve = input.preserveOmittedFields === true && Boolean(existingPlan);
+        const rawTitle = input.title !== undefined ? String(input.title) : preserve ? existingPlan!.title : "";
+        const title = rawTitle.trim();
+        if (!title || title.length > 256) {
+          throw Object.assign(new Error("Plan title is required (1..256 chars)."), {
+            code: "plan_title_invalid",
+            statusCode: 400
+          });
+        }
+        const description = input.description !== undefined
+          ? String(input.description || "").trim().slice(0, 4096)
+          : preserve
+            ? existingPlan!.description
+            : "";
+        const status = input.status !== undefined
+          ? String(input.status || "active").trim().slice(0, 64) || "active"
+          : preserve
+            ? existingPlan!.status
+            : "active";
+        const tasks = input.tasks !== undefined
+          ? normalizeTasks(input.tasks)
+          : preserve
+            ? [...existingPlan!.tasks]
+            : [];
+
+        const leafHashes = tasks.map((task) => ledgerLeafHash(task));
+        const merkleRoot = computeMerkleTreeRoot(leafHashes);
         const prevStateRoot = currentHead?.stateRoot ?? emptyTreeHash();
         const nextSeq = (currentHead?.seq ?? 0) + 1;
         const issuedAt = nowIso();
@@ -882,6 +997,161 @@ export function createGovernedPlanService(options: CreateGovernedPlanServiceOpti
           plan,
           trustedSigners
         });
+      });
+    },
+
+    async patchPlan(input: {
+      readonly planId: string;
+      readonly title?: string;
+      readonly description?: string;
+      readonly status?: string;
+      readonly tasks?: readonly unknown[];
+      readonly addTasks?: readonly unknown[];
+      readonly completeTasks?: readonly string[];
+      readonly actor?: string;
+    }): Promise<
+      | { readonly ok: true; readonly plan: GovernedPlanRecord; readonly trustedSigners: readonly GovernedPlanTrustedSigner[] }
+      | { readonly ok: false; readonly status: 400 | 404 | 409; readonly code: string; readonly error: string }
+    > {
+      const planId = String(input.planId || "").trim();
+      if (!isValidGovernedPlanId(planId)) {
+        return { ok: false, status: 400, code: "plan_id_invalid", error: "Invalid planId." };
+      }
+      const actor = String(input.actor || "operator").trim().slice(0, 128) || "operator";
+
+      return runSerialized(async () => {
+        await sharedStorage.initialize();
+        const existingPlan = await readPlan(planId);
+        if (!existingPlan) {
+          return { ok: false as const, status: 404 as const, code: "plan_not_found", error: "Plan not found." };
+        }
+        const title = input.title !== undefined
+          ? String(input.title).trim()
+          : existingPlan.title;
+        if (!title || title.length > 256) {
+          return { ok: false as const, status: 400 as const, code: "plan_title_invalid", error: "Plan title is required (1..256 chars)." };
+        }
+        const description = input.description !== undefined
+          ? String(input.description).trim().slice(0, 4096)
+          : existingPlan.description;
+        const status = input.status !== undefined
+          ? String(input.status).trim().slice(0, 64) || "active"
+          : existingPlan.status;
+
+        let mergedTasks: Record<string, PactiumCanonicalValue>[] = input.tasks !== undefined
+          ? normalizeTasks(input.tasks)
+          : existingPlan.tasks.map((task) => ({ ...task }));
+
+        if (Array.isArray(input.addTasks) && input.addTasks.length > 0) {
+          const existingIds = mergedTasks.map((t) => String(t.id ?? t.taskId ?? ""));
+          const appended = normalizeTasks(input.addTasks, existingIds);
+          if (mergedTasks.length + appended.length > MAX_TASKS_PER_PLAN) {
+            return {
+              ok: false as const,
+              status: 400 as const,
+              code: "plan_tasks_too_many",
+              error: `Plan tasks exceed maximum (${MAX_TASKS_PER_PLAN}).`
+            };
+          }
+          mergedTasks = [...mergedTasks, ...appended];
+        }
+
+        if (Array.isArray(input.completeTasks) && input.completeTasks.length > 0) {
+          const completeSet = new Set(input.completeTasks.map((id) => String(id ?? "").trim()).filter(Boolean));
+          mergedTasks = mergedTasks.map((task) => {
+            const taskId = String(task.id ?? task.taskId ?? "");
+            if (completeSet.has(taskId)) {
+              return { ...task, status: "completed" };
+            }
+            return task;
+          });
+        }
+
+        const leafHashes = mergedTasks.map((task) => ledgerLeafHash(task));
+        const merkleRoot = computeMerkleTreeRoot(leafHashes);
+        const currentHead = await proofEngine.getPlanHead(planId);
+        const prevStateRoot = currentHead?.stateRoot ?? emptyTreeHash();
+        const nextSeq = (currentHead?.seq ?? 0) + 1;
+        const issuedAt = nowIso();
+
+        const transition: PlanStateTransitionCore = {
+          kind: "meshrix.plan.transition",
+          planId,
+          epoch: 1,
+          seq: nextSeq,
+          prevStateRoot,
+          nextStateRoot: merkleRoot,
+          parentHashes: currentHead?.transitionHash ? [currentHead.transitionHash] : [],
+          action: "update",
+          summaryDigest: protocolHash("state.commit", {
+            planId,
+            title,
+            status,
+            taskCount: mergedTasks.length,
+            nextStateRoot: merkleRoot
+          }),
+          issuedAt
+        };
+        const transitionEnvelope = proofEngine.signPlanTransition({
+          transition,
+          signers: [authoritySigner]
+        });
+        const commit = await proofEngine.verifyAndCommitPlanTransition({
+          envelope: transitionEnvelope,
+          workspaceId: `plan:${planId}`
+        });
+        if (!commit.ok) {
+          return {
+            ok: false as const,
+            status: 409 as const,
+            code: commit.code || "plan_commit_failed",
+            error: commit.reason || "Plan proof commit failed."
+          };
+        }
+        const committedHead = await proofEngine.getPlanHead(planId);
+        const headEnvelope = signEnvelope({
+          domain: ENVELOPE_DOMAINS.ledgerHead,
+          core: {
+            domain: ENVELOPE_DOMAINS.ledgerHead,
+            planId,
+            seq: nextSeq,
+            root: merkleRoot,
+            stateRoot: merkleRoot,
+            prevStateRoot,
+            taskCount: mergedTasks.length,
+            issuedAt
+          },
+          signers: [authoritySigner]
+        });
+        const pactiumHead: GovernedPlanPactiumHead = Object.freeze({
+          seq: nextSeq,
+          root: merkleRoot,
+          stateRoot: merkleRoot,
+          prevStateRoot,
+          transitionHash: committedHead?.transitionHash || protocolHash("state.commit", transition),
+          envelopeId: commit.envelopeId || "",
+          ledgerEventId: commit.ledgerEventId || "",
+          leafHashes: Object.freeze(leafHashes),
+          envelope: headEnvelope
+        });
+        const plan: GovernedPlanRecord = Object.freeze({
+          planId,
+          title,
+          description,
+          status,
+          tasks: Object.freeze(mergedTasks),
+          createdAt: existingPlan.createdAt,
+          updatedAt: issuedAt,
+          updatedBy: actor,
+          pactiumHead
+        });
+        await sharedStorage.putProtocolObject(GOVERNED_PLANS_SCOPE, `plan:${planId}`, plan);
+        await sharedStorage.putProtocolObject(
+          GOVERNED_PLANS_SCOPE,
+          `${PLAN_SUMMARY_PREFIX}${planId}`,
+          planToSummary(plan)
+        );
+        return { ok: true as const, plan, trustedSigners };
       });
     },
 

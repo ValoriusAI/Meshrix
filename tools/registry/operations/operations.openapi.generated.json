@@ -1088,15 +1088,52 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
+                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "system": {
+                    "type": "boolean"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "resourcePolicies": {
+                    "type": "array"
                   }
-                },
-                "required": []
+                }
               }
             }
           }
@@ -1156,15 +1193,87 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
+                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "departmentId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "parentDepartmentId": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "parentId": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "teamIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "teams": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "memberUserIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "resourcePolicies": {
+                    "type": "array"
                   }
-                },
-                "required": []
+                }
               }
             }
           }
@@ -1224,15 +1333,79 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
+                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "teamId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 256
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "roleIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "roles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "departmentIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "departments": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "memberUserIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "resourcePolicies": {
+                    "type": "array"
                   }
-                },
-                "required": []
+                }
               }
             }
           }
@@ -9799,9 +9972,7 @@
                 "additionalProperties": false,
                 "required": [
                   "workloadDisplayName",
-                  "organizationNodeId",
-                  "expiresAt",
-                  "policy"
+                  "organizationNodeId"
                 ],
                 "properties": {
                   "confirm": {
@@ -9821,6 +9992,24 @@
                     "maxLength": 512
                   },
                   "expiresAt": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "ttl": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "workspace-reader",
+                      "workspace-writer",
+                      "operator-readonly"
+                    ]
+                  },
+                  "workspaceId": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 512
@@ -10347,7 +10536,72 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [],
-                "properties": {}
+                "properties": {
+                  "toolsets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  },
+                  "toolsetIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  },
+                  "toolset": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  },
+                  "scopeIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  },
+                  "scope": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "toolAllow": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  },
+                  "toolDeny": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "maxItems": 256
+                  }
+                }
               }
             }
           }
@@ -10409,8 +10663,33 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [],
-                "properties": {}
+                "required": [
+                  "toolId",
+                  "input"
+                ],
+                "properties": {
+                  "toolId": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "object"
+                  },
+                  "dryRun": {
+                    "type": "boolean"
+                  },
+                  "grantId": {
+                    "type": "string"
+                  },
+                  "grant": {
+                    "type": "object"
+                  },
+                  "profileId": {
+                    "type": "string"
+                  },
+                  "context": {
+                    "type": "object"
+                  }
+                }
               }
             }
           }
@@ -10520,6 +10799,11 @@
                   "safetyConfirm": {
                     "type": "boolean"
                   },
+                  "schemaVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
                   "toolId": {
                     "type": "string",
                     "minLength": 1,
@@ -10527,6 +10811,12 @@
                   },
                   "input": {
                     "type": "object"
+                  },
+                  "context": {
+                    "type": "object"
+                  },
+                  "dryRun": {
+                    "type": "boolean"
                   },
                   "idempotencyKey": {
                     "type": "string",
@@ -10654,6 +10944,11 @@
                   "toolId"
                 ],
                 "properties": {
+                  "schemaVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
                   "toolId": {
                     "type": "string",
                     "minLength": 1,
@@ -10661,6 +10956,12 @@
                   },
                   "input": {
                     "type": "object"
+                  },
+                  "context": {
+                    "type": "object"
+                  },
+                  "dryRun": {
+                    "type": "boolean"
                   },
                   "confirm": {
                     "type": "boolean"
@@ -11358,15 +11659,51 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "olderThan": {
+                    "type": "string"
+                  },
+                  "older_than": {
+                    "type": "string"
+                  },
+                  "retentionDays": {
+                    "type": "number"
+                  },
+                  "retention_days": {
+                    "type": "number"
+                  },
+                  "maxRows": {
+                    "type": "number"
+                  },
+                  "max_rows": {
+                    "type": "number"
+                  },
+                  "maxToolMetricRows": {
+                    "type": "number"
+                  },
+                  "max_tool_metric_rows": {
+                    "type": "number"
+                  },
+                  "maxHttpRequestMetricRows": {
+                    "type": "number"
+                  },
+                  "max_http_request_metric_rows": {
+                    "type": "number"
+                  },
+                  "dryRun": {
+                    "type": "boolean"
+                  },
+                  "dry_run": {
+                    "type": "boolean"
                   }
-                }
+                },
+                "required": []
               }
             }
           }
@@ -12449,6 +12786,33 @@
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "eventType": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "parentEventId": {
+                    "type": "string"
+                  },
+                  "eventId": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object"
+                  },
+                  "createdAt": {
+                    "type": "string"
                   }
                 }
               }
@@ -12543,6 +12907,18 @@
                 "properties": {
                   "sessionId": {
                     "type": "string"
+                  },
+                  "leftSessionId": {
+                    "type": "string"
+                  },
+                  "rightSessionId": {
+                    "type": "string"
+                  },
+                  "targetSessionId": {
+                    "type": "string"
+                  },
+                  "compareWithSessionId": {
+                    "type": "string"
                   }
                 }
               }
@@ -12593,6 +12969,21 @@
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "targetSessionId": {
+                    "type": "string"
+                  },
+                  "sourceSessionId": {
+                    "type": "string"
+                  },
+                  "rightSessionId": {
+                    "type": "string"
+                  },
+                  "mergeFromSessionId": {
+                    "type": "string"
+                  },
+                  "resolutionHints": {
+                    "type": "object"
                   }
                 }
               }
@@ -12697,6 +13088,21 @@
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
                   }
                 }
               }
@@ -12751,6 +13157,18 @@
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
                   }
                 }
               }
@@ -12824,6 +13242,33 @@
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "operation": {
+                    "type": "string"
+                  },
+                  "lockId": {
+                    "type": "string"
+                  },
+                  "targetType": {
+                    "type": "string"
+                  },
+                  "targetId": {
+                    "type": "string"
+                  },
+                  "targetPath": {
+                    "type": "string"
+                  },
+                  "holderId": {
+                    "type": "string"
+                  },
+                  "ttlMs": {
+                    "type": "number"
+                  },
+                  "reason": {
+                    "type": "string"
                   }
                 }
               }
@@ -13633,15 +14078,51 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "contextProfileId": {
+                    "type": "string"
+                  },
+                  "profileId": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "taskBrief": {
+                    "type": "string"
+                  },
+                  "query": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array"
+                  },
+                  "transcript": {
+                    "type": "array"
+                  },
+                  "evidenceSources": {
+                    "type": "array"
+                  },
+                  "requiredEvidenceIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "tokenBudget": {
+                    "type": "number"
                   }
-                }
+                },
+                "required": []
               }
             }
           }
@@ -13930,15 +14411,27 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": [],
                 "properties": {
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "contextProfileId": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "type": "string"
+                  },
+                  "profiles": {
+                    "type": "array"
+                  },
+                  "cases": {
+                    "type": "array"
                   }
-                }
+                },
+                "required": []
               }
             }
           }

@@ -77,6 +77,29 @@ function toolIdArg(args?: any) : any {
   return String(args["tool-id"] || args.toolId || args.id || args._[2] || "").trim();
 }
 
+function parseKeyValueArgs(rawArgs: unknown): Record<string, unknown> {
+  const parsed: Record<string, unknown> = {};
+  const list = Array.isArray(rawArgs) ? rawArgs : [];
+  for (const entry of list) {
+    const raw = String(entry ?? "");
+    const eqIndex = raw.indexOf("=");
+    if (eqIndex <= 0) {
+      throw new Error(`Invalid --arg entry '${raw}': expected key=value.`);
+    }
+    const key = raw.slice(0, eqIndex).trim();
+    const rawVal = raw.slice(eqIndex + 1);
+    if (!key) {
+      throw new Error(`Invalid --arg entry '${raw}': key must be non-empty.`);
+    }
+    try {
+      parsed[key] = JSON.parse(rawVal);
+    } catch {
+      parsed[key] = rawVal;
+    }
+  }
+  return parsed;
+}
+
 export async function runToolsCommand(args?: any) : Promise<any> {
   const command: any = String(args._[1] || "catalog");
   const subcommand: any = String(args._[2] || "");
@@ -94,6 +117,14 @@ export async function runToolsCommand(args?: any) : Promise<any> {
   }
   if (command === "toolsets") {
     if (subcommand === "resolve") {
+      const fileBody: any = args.body !== undefined || args["body-file"] ? await readBody(args) : {};
+      const cliToolsets = Array.isArray(args.toolset) ? args.toolset : [];
+      const cliScopes = Array.isArray(args.scope) ? args.scope : [];
+      const body: Record<string, unknown> = {
+        ...fileBody,
+        ...(cliToolsets.length > 0 ? { toolsets: cliToolsets } : {}),
+        ...(cliScopes.length > 0 ? { scopes: cliScopes } : {})
+      };
       await writeResponse({
         args,
         result: await requestJson({
@@ -101,7 +132,7 @@ export async function runToolsCommand(args?: any) : Promise<any> {
           method: "POST",
           apiPath: "/api/operation-permission/v1/toolsets/resolve",
           headers: applyCommonSafetyHeaders(args, readHeaders(args)),
-          body: await readBody(args)
+          body
         })
       });
       return;
@@ -130,27 +161,51 @@ export async function runToolsCommand(args?: any) : Promise<any> {
     return;
   }
   if (command === "execute" || command === "dry-run") {
-    const body: any = await readBody(args);
+    const body: any = args.body !== undefined || args["body-file"] ? await readBody(args) : {};
     const toolId: any = String(body.toolId || toolIdArg(args));
     if (!toolId) {
-      throw new Error("tools execute requires --tool-id or body.toolId");
+      throw new Error("tools execute requires --tool-id, positional toolId, or body.toolId");
     }
-    const { toolId: _toolId, schemaVersion: _schemaVersion, context = {}, dryRun = false, input: explicitInput, ...inlineInput } = body;
+    const {
+      toolId: _toolId,
+      schemaVersion: _schemaVersion,
+      context: explicitContext,
+      dryRun: explicitDryRun,
+      confirm: explicitConfirm,
+      idempotencyKey: explicitIdempotencyKey,
+      input: explicitInput,
+      ...inlineInput
+    } = body;
+    const argOverrides = parseKeyValueArgs(args.arg);
+    const mergedInput = {
+      ...(explicitInput && typeof explicitInput === "object" && !Array.isArray(explicitInput)
+        ? explicitInput
+        : inlineInput),
+      ...argOverrides
+    };
+    const isDryRun = command === "dry-run" || explicitDryRun === true || args["dry-run"] === true;
+    const confirm = args.confirm === true || explicitConfirm === true;
+    const idempotencyKey = typeof (args["idempotency-key"] ?? explicitIdempotencyKey) === "string"
+      ? String(args["idempotency-key"] ?? explicitIdempotencyKey).trim()
+      : "";
+    const requestPayload: Record<string, unknown> = {
+      toolId,
+      input: mergedInput,
+      ...(explicitContext && typeof explicitContext === "object" && !Array.isArray(explicitContext)
+        ? { context: explicitContext }
+        : {}),
+      ...(isDryRun ? { dryRun: true } : {}),
+      ...(confirm ? { confirm: true } : {}),
+      ...(idempotencyKey ? { idempotencyKey } : {})
+    };
     await writeResponse({
       args,
       result: await requestJson({
         serverUrl: args["server-url"],
         method: "POST",
         apiPath: command === "dry-run" ? "/api/operation-permission/v1/dry-run" : "/api/operation-permission/v1/execute",
-        headers: readHeaders(args),
-        body: {
-          schemaVersion: "v0.0.1:schema:definition-1",
-          ...body,
-          toolId,
-          context,
-          dryRun,
-          input: explicitInput || inlineInput
-        }
+        headers: applyCommonSafetyHeaders(args, readHeaders(args)),
+        body: requestPayload
       })
     });
     return;

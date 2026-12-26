@@ -3,12 +3,12 @@
  *
  * Generated from: packages/contracts/src/operations/operation-registry.ts
  * Generator: tools/generators/generate-operation-artifacts.ts
- * Hash: sha256:fc6ef4db3fb62862
+ * Hash: sha256:63d63f2c87aa5f7b
  * Generated at: 2026-06-30T09:41:12.259Z
  *
  * To modify operations: edit the source operation definitions, then run the generator.
  */
-export const GENERATED_OPERATIONS_HASH = "sha256:fc6ef4db3fb62862";
+export const GENERATED_OPERATIONS_HASH = "sha256:63d63f2c87aa5f7b";
 export const SERVER_API_OPERATIONS: any = [
   {
     "id": "readiness.baseline.status",
@@ -2956,15 +2956,52 @@ export const SERVER_API_OPERATIONS: any = [
     "inputSchema": {
       "type": "object",
       "additionalProperties": false,
+      "required": [],
       "properties": {
         "confirm": {
           "type": "boolean"
         },
         "safetyConfirm": {
           "type": "boolean"
+        },
+        "roleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "system": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resourcePolicies": {
+          "type": "array"
         }
-      },
-      "required": []
+      }
     },
     "safety": {
       "risk": "repair_write",
@@ -3217,15 +3254,87 @@ export const SERVER_API_OPERATIONS: any = [
     "inputSchema": {
       "type": "object",
       "additionalProperties": false,
+      "required": [],
       "properties": {
         "confirm": {
           "type": "boolean"
         },
         "safetyConfirm": {
           "type": "boolean"
+        },
+        "departmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "parentDepartmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "parentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "roleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teamIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "teams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memberUserIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resourcePolicies": {
+          "type": "array"
         }
-      },
-      "required": []
+      }
     },
     "safety": {
       "risk": "repair_write",
@@ -3478,15 +3587,79 @@ export const SERVER_API_OPERATIONS: any = [
     "inputSchema": {
       "type": "object",
       "additionalProperties": false,
+      "required": [],
       "properties": {
         "confirm": {
           "type": "boolean"
         },
         "safetyConfirm": {
           "type": "boolean"
+        },
+        "teamId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "roleIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "departmentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "departments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memberUserIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "resourcePolicies": {
+          "type": "array"
         }
-      },
-      "required": []
+      }
     },
     "safety": {
       "risk": "repair_write",
@@ -29540,9 +29713,7 @@ export const SERVER_API_OPERATIONS: any = [
       "additionalProperties": false,
       "required": [
         "workloadDisplayName",
-        "organizationNodeId",
-        "expiresAt",
-        "policy"
+        "organizationNodeId"
       ],
       "properties": {
         "confirm": {
@@ -29562,6 +29733,24 @@ export const SERVER_API_OPERATIONS: any = [
           "maxLength": 512
         },
         "expiresAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "ttl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "preset": {
+          "type": "string",
+          "enum": [
+            "workspace-reader",
+            "workspace-writer",
+            "operator-readonly"
+          ]
+        },
+        "workspaceId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 512
@@ -29885,14 +30074,22 @@ export const SERVER_API_OPERATIONS: any = [
       "resourceKind": "operation_permission",
       "capabilityVerb": "create",
       "effectKind": "repair-write",
-      "fieldMap": {}
+      "fieldMap": {
+        "workspaceId": [
+          "workspaceId"
+        ]
+      }
     },
     "resourceContext": {
       "capabilityDomain": "operation_permission",
       "resourceKind": "operation_permission",
       "capabilityVerb": "create",
       "effectKind": "repair-write",
-      "fieldMap": {}
+      "fieldMap": {
+        "workspaceId": [
+          "workspaceId"
+        ]
+      }
     },
     "proof": {
       "profile": "full",
@@ -30625,6 +30822,77 @@ export const SERVER_API_OPERATIONS: any = [
     "requiredScopes": [
       "console:read"
     ],
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "toolsets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        },
+        "toolsetIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        },
+        "toolset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        },
+        "scopeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "toolAllow": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        },
+        "toolDeny": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "maxItems": 256
+        }
+      }
+    },
     "safety": {
       "risk": "read_only",
       "readOnly": true,
@@ -30668,12 +30936,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "operation_permission.toolsets_resolve",
       "maxParallel": 64,
       "cost": 1
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {}
     },
     "audit": {
       "enabled": true,
@@ -30855,6 +31117,37 @@ export const SERVER_API_OPERATIONS: any = [
     "requiredScopes": [
       "console:read"
     ],
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "toolId",
+        "input"
+      ],
+      "properties": {
+        "toolId": {
+          "type": "string"
+        },
+        "input": {
+          "type": "object"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "grantId": {
+          "type": "string"
+        },
+        "grant": {
+          "type": "object"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "context": {
+          "type": "object"
+        }
+      }
+    },
     "safety": {
       "risk": "read_only",
       "readOnly": true,
@@ -30898,12 +31191,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "operation_permission.policy_evaluate",
       "maxParallel": 64,
       "cost": 1
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {}
     },
     "audit": {
       "enabled": true,
@@ -31139,6 +31426,11 @@ export const SERVER_API_OPERATIONS: any = [
         "safetyConfirm": {
           "type": "boolean"
         },
+        "schemaVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
         "toolId": {
           "type": "string",
           "minLength": 1,
@@ -31146,6 +31438,12 @@ export const SERVER_API_OPERATIONS: any = [
         },
         "input": {
           "type": "object"
+        },
+        "context": {
+          "type": "object"
+        },
+        "dryRun": {
+          "type": "boolean"
         },
         "idempotencyKey": {
           "type": "string",
@@ -31430,6 +31728,11 @@ export const SERVER_API_OPERATIONS: any = [
         "toolId"
       ],
       "properties": {
+        "schemaVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
         "toolId": {
           "type": "string",
           "minLength": 1,
@@ -31437,6 +31740,12 @@ export const SERVER_API_OPERATIONS: any = [
         },
         "input": {
           "type": "object"
+        },
+        "context": {
+          "type": "object"
+        },
+        "dryRun": {
+          "type": "boolean"
         },
         "confirm": {
           "type": "boolean"
@@ -34135,6 +34444,55 @@ export const SERVER_API_OPERATIONS: any = [
     "requiredScopes": [
       "runtime:admin"
     ],
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "olderThan": {
+          "type": "string"
+        },
+        "older_than": {
+          "type": "string"
+        },
+        "retentionDays": {
+          "type": "number"
+        },
+        "retention_days": {
+          "type": "number"
+        },
+        "maxRows": {
+          "type": "number"
+        },
+        "max_rows": {
+          "type": "number"
+        },
+        "maxToolMetricRows": {
+          "type": "number"
+        },
+        "max_tool_metric_rows": {
+          "type": "number"
+        },
+        "maxHttpRequestMetricRows": {
+          "type": "number"
+        },
+        "max_http_request_metric_rows": {
+          "type": "number"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "dry_run": {
+          "type": "boolean"
+        }
+      },
+      "required": []
+    },
     "safety": {
       "risk": "repair_write",
       "readOnly": false,
@@ -34178,19 +34536,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "operation_permission.metrics_prune",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -38166,6 +38511,51 @@ export const SERVER_API_OPERATIONS: any = [
         ]
       }
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        },
+        "eventType": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "parentEventId": {
+          "type": "string"
+        },
+        "eventId": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:write"
     ],
@@ -38212,24 +38602,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_sessions.events.append",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -38473,13 +38845,37 @@ export const SERVER_API_OPERATIONS: any = [
         "agent-sessions",
         "compare"
       ],
-      "usage": "agent-sessions compare --id SESSION_ID --body compare.json",
+      "usage": "agent-sessions compare --id SESSION_ID --with OTHER_SESSION_ID",
       "pathParams": {
         "sessionId": [
           "session-id",
           "sessionId",
           "id"
         ]
+      }
+    },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "leftSessionId": {
+          "type": "string"
+        },
+        "rightSessionId": {
+          "type": "string"
+        },
+        "targetSessionId": {
+          "type": "string"
+        },
+        "compareWithSessionId": {
+          "type": "string"
+        }
       }
     },
     "requiredScopes": [
@@ -38528,18 +38924,6 @@ export const SERVER_API_OPERATIONS: any = [
       "changeProjection": "",
       "lifecycle": "terminal-receipt",
       "substrate": "operation-proof-substrate"
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -38634,6 +39018,39 @@ export const SERVER_API_OPERATIONS: any = [
         ]
       }
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sessionId"
+      ],
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "targetSessionId": {
+          "type": "string"
+        },
+        "sourceSessionId": {
+          "type": "string"
+        },
+        "rightSessionId": {
+          "type": "string"
+        },
+        "mergeFromSessionId": {
+          "type": "string"
+        },
+        "resolutionHints": {
+          "type": "object"
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:write"
     ],
@@ -38680,24 +39097,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_sessions.merge_proposal",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sessionId"
-      ],
-      "properties": {
-        "sessionId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -38952,6 +39351,43 @@ export const SERVER_API_OPERATIONS: any = [
         ]
       }
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "submissionId"
+      ],
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "submissionId": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "resolution": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:maintain"
     ],
@@ -39008,28 +39444,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_workspaces.submissions.resolve",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "workspaceId",
-        "submissionId"
-      ],
-      "properties": {
-        "workspaceId": {
-          "type": "string"
-        },
-        "submissionId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -39126,6 +39540,40 @@ export const SERVER_API_OPERATIONS: any = [
         ]
       }
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspaceId",
+        "issueId"
+      ],
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "issueId": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:maintain"
     ],
@@ -39182,28 +39630,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_workspaces.issues.resolve",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "workspaceId",
-        "issueId"
-      ],
-      "properties": {
-        "workspaceId": {
-          "type": "string"
-        },
-        "issueId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -39477,6 +39903,51 @@ export const SERVER_API_OPERATIONS: any = [
         ]
       }
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "workspaceId"
+      ],
+      "properties": {
+        "workspaceId": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "action": {
+          "type": "string"
+        },
+        "operation": {
+          "type": "string"
+        },
+        "lockId": {
+          "type": "string"
+        },
+        "targetType": {
+          "type": "string"
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "targetPath": {
+          "type": "string"
+        },
+        "holderId": {
+          "type": "string"
+        },
+        "ttlMs": {
+          "type": "number"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:write"
     ],
@@ -39533,24 +40004,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_workspaces.locks.write",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "workspaceId"
-      ],
-      "properties": {
-        "workspaceId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -42771,6 +43224,55 @@ export const SERVER_API_OPERATIONS: any = [
       ],
       "usage": "context preview --body input.json"
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "contextProfileId": {
+          "type": "string"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "taskBrief": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "messages": {
+          "type": "array"
+        },
+        "transcript": {
+          "type": "array"
+        },
+        "evidenceSources": {
+          "type": "array"
+        },
+        "requiredEvidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tokenBudget": {
+          "type": "number"
+        }
+      },
+      "required": []
+    },
     "requiredScopes": [
       "console:read"
     ],
@@ -42817,19 +43319,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "context.preview",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -43730,6 +44219,31 @@ export const SERVER_API_OPERATIONS: any = [
       ],
       "usage": "context evaluation run --body cases.json"
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "contextProfileId": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "profiles": {
+          "type": "array"
+        },
+        "cases": {
+          "type": "array"
+        }
+      },
+      "required": []
+    },
     "requiredScopes": [
       "runtime:admin"
     ],
@@ -43776,19 +44290,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "context.evaluation.runs.create",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [],
-      "properties": {
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,

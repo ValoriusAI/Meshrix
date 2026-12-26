@@ -101,6 +101,22 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
         usage: "agent-sessions events append --id SESSION_ID --body event.json",
         pathParams: { sessionId: ["session-id", "sessionId", "id"] }
       },
+      inputSchema: {
+        type: "object",
+        required: ["sessionId"],
+        properties: {
+          sessionId: { type: "string" },
+          type: { type: "string" },
+          eventType: { type: "string" },
+          title: { type: "string" },
+          summary: { type: "string" },
+          description: { type: "string" },
+          parentEventId: { type: "string" },
+          eventId: { type: "string" },
+          payload: { type: "object" },
+          createdAt: { type: "string" }
+        }
+      },
       requiredScopes: ["workspace:write"]
     },
 {
@@ -142,8 +158,19 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
       },
       cli: {
         command: ["agent-sessions", "compare"],
-        usage: "agent-sessions compare --id SESSION_ID --body compare.json",
+        usage: "agent-sessions compare --id SESSION_ID --with OTHER_SESSION_ID",
         pathParams: { sessionId: ["session-id", "sessionId", "id"] }
+      },
+      inputSchema: {
+        type: "object",
+        required: ["sessionId"],
+        properties: {
+          sessionId: { type: "string" },
+          leftSessionId: { type: "string" },
+          rightSessionId: { type: "string" },
+          targetSessionId: { type: "string" },
+          compareWithSessionId: { type: "string" }
+        }
       },
       requiredScopes: ["workspace:read"],
       readOnly: true,
@@ -168,6 +195,18 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
         command: ["agent-sessions", "merge-proposal"],
         usage: "agent-sessions merge-proposal --id SESSION_ID --body proposal.json",
         pathParams: { sessionId: ["session-id", "sessionId", "id"] }
+      },
+      inputSchema: {
+        type: "object",
+        required: ["sessionId"],
+        properties: {
+          sessionId: { type: "string" },
+          targetSessionId: { type: "string" },
+          sourceSessionId: { type: "string" },
+          rightSessionId: { type: "string" },
+          mergeFromSessionId: { type: "string" },
+          resolutionHints: { type: "object" }
+        }
       },
       requiredScopes: ["workspace:write"]
     },
@@ -215,6 +254,19 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
           submissionId: ["submission-id", "submissionId", "id"]
         }
       },
+      inputSchema: {
+        type: "object",
+        required: ["workspaceId", "submissionId"],
+        properties: {
+          workspaceId: { type: "string" },
+          submissionId: { type: "string" },
+          status: { type: "string" },
+          action: { type: "string" },
+          resolution: { type: "string" },
+          note: { type: "string" },
+          reason: { type: "string" }
+        }
+      },
       requiredScopes: ["workspace:maintain"]
     },
 {
@@ -237,6 +289,18 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
         pathParams: {
           workspaceId: ["workspace-id", "workspaceId"],
           issueId: ["issue-id", "issueId", "id"]
+        }
+      },
+      inputSchema: {
+        type: "object",
+        required: ["workspaceId", "issueId"],
+        properties: {
+          workspaceId: { type: "string" },
+          issueId: { type: "string" },
+          status: { type: "string" },
+          action: { type: "string" },
+          note: { type: "string" },
+          reason: { type: "string" }
         }
       },
       requiredScopes: ["workspace:maintain"]
@@ -285,6 +349,22 @@ export const AGENT_SESSION_OPERATION_DEFINITIONS: readonly any[] = Object.freeze
         command: ["agent-workspaces", "lock"],
         usage: "agent-workspaces lock --workspace-id WORKSPACE_ID --body lock.json",
         pathParams: { workspaceId: ["workspace-id", "workspaceId", "id"] }
+      },
+      inputSchema: {
+        type: "object",
+        required: ["workspaceId"],
+        properties: {
+          workspaceId: { type: "string" },
+          action: { type: "string" },
+          operation: { type: "string" },
+          lockId: { type: "string" },
+          targetType: { type: "string" },
+          targetId: { type: "string" },
+          targetPath: { type: "string" },
+          holderId: { type: "string" },
+          ttlMs: { type: "number" },
+          reason: { type: "string" }
+        }
       },
       requiredScopes: ["workspace:write"]
     },

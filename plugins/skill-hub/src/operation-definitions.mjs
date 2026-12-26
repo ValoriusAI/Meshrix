@@ -76,16 +76,12 @@ function sandboxInputSchema({ statusOnly = false } = {}) {
     additionalProperties: false,
     required: [
       "skillId",
-      "workspaceId",
-      "outputs",
-      "capabilities",
-      "resources",
-      "idempotencyKey",
-      "deadlineAt"
+      "workspaceId"
     ],
     properties: {
       skillId: { type: "string", minLength: 1, maxLength: 256 },
       workspaceId: { type: "string", minLength: 1, maxLength: 256 },
+      preset: { type: "string", enum: ["isolated", "readonly", "standard"] },
       args: { type: "array", maxItems: 128, items: { type: "string", maxLength: 4096 } },
       workingDirectory: { type: "string", maxLength: 512 },
       outputs: {

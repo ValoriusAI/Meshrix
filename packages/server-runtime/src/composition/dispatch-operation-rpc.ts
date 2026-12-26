@@ -10,12 +10,21 @@ export function toRequestBody(operation?: any, params?: any) : any {
   if (operation.http?.rawJsonBytes === true) {
     const hasText: any = Object.hasOwn(params, "bodyText");
     const hasBase64: any = Object.hasOwn(params, "bodyBase64");
-    if (hasText === hasBase64 || (hasText && typeof params.bodyText !== "string") ||
+    const hasBodyObject: any =
+      Object.hasOwn(params, "body") &&
+      params.body !== null &&
+      typeof params.body === "object" &&
+      !Array.isArray(params.body);
+    const carrierCount = Number(hasText) + Number(hasBase64) + Number(hasBodyObject);
+    if (carrierCount !== 1 || (hasText && typeof params.bodyText !== "string") ||
         (hasBase64 && (typeof params.bodyBase64 !== "string" || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(params.bodyBase64)))) {
-      const error: Error & Record<string, any> = new Error("Raw JSON RPC operations require exactly one canonical bodyText or bodyBase64 carrier.");
+      const error: Error & Record<string, any> = new Error("Raw JSON RPC operations require exactly one canonical bodyText, bodyBase64, or body object carrier.");
       error.code = "rpc_raw_json_carrier_required";
       error.statusCode = 400;
       throw error;
+    }
+    if (hasBodyObject) {
+      return Buffer.from(JSON.stringify(params.body), "utf8");
     }
   }
   if (params.bodyBase64 !== undefined) {
@@ -76,6 +85,50 @@ export function buildRpcUrl(operation?: any, params?: any) : any {
     url.searchParams.set(queryParam.name, String(value));
   }
   return url;
+}
+
+export function canonicalizeRpcParams(operation?: any, params: Record<string, any> = {}): Record<string, any> {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
+    return {};
+  }
+  const canonical: Record<string, any> = { ...params };
+  const specs: any[] = [
+    ...(Array.isArray(operation?.rpc?.params) ? operation.rpc.params : []),
+    ...(Array.isArray(operation?.rpc?.query) ? operation.rpc.query : [])
+  ];
+  for (const spec of specs) {
+    const targetName = String(spec?.name || "").trim();
+    if (!targetName) continue;
+    const aliases: string[] = [
+      targetName,
+      ...(Array.isArray(spec?.aliases) ? spec.aliases.map((a: unknown) => String(a || "").trim()).filter(Boolean) : [])
+    ];
+    let resolvedValue: unknown = undefined;
+    let resolvedFrom = "";
+    for (const alias of aliases) {
+      if (!Object.hasOwn(params, alias)) continue;
+      const val = params[alias];
+      if (val === undefined || val === null || val === "") continue;
+      if (resolvedValue === undefined) {
+        resolvedValue = val;
+        resolvedFrom = alias;
+      } else if (String(resolvedValue) !== String(val)) {
+        const error: Error & Record<string, any> = new Error(
+          `RPC 参数冲突：${resolvedFrom} 与 ${alias} 值不一致。`
+        );
+        error.code = "rpc_param_alias_conflict";
+        error.statusCode = 400;
+        throw error;
+      }
+      if (alias !== targetName) {
+        delete canonical[alias];
+      }
+    }
+    if (resolvedValue !== undefined) {
+      canonical[targetName] = spec?.type ? coerceValue(resolvedValue, spec.type) : resolvedValue;
+    }
+  }
+  return canonical;
 }
 
 export function buildRpcTargetParams(operation?: any, params?: any) : any {
@@ -158,13 +211,14 @@ export async function dispatchRpcOperation({
         ? ({ operationId }: Record<string, any>) : any => routeIndex.getOperationById(operationId) || null
       : null;
 
-  const params: any = payload.params && typeof payload.params === "object" ? payload.params : {};
   const captured: any = createCapturedResponse();
   let dispatchResult: any = null;
   try {
-    const rpcUrl: any = buildRpcUrl(operation, params);
-    const targetParams: any = buildRpcTargetParams(operation, params);
-    const targetRequestBody: any = toRequestBody(operation, params);
+    const rawParams: any = payload.params && typeof payload.params === "object" ? payload.params : {};
+    const params: any = operation.http?.rawJsonBytes === true ? rawParams : canonicalizeRpcParams(operation, rawParams);
+    const rpcUrl: any = buildRpcUrl(operation, rawParams);
+    const targetParams: any = buildRpcTargetParams(operation, rawParams);
+    const targetRequestBody: any = toRequestBody(operation, operation.http?.rawJsonBytes === true ? rawParams : params);
     const input: any = inputFromRequest({
       operation,
       requestBody: targetRequestBody,

@@ -812,17 +812,20 @@ export function createContextRuntime({
     input: RuntimeRecord = {},
   ): Promise<RuntimeRecord> {
     const requestedProfiles = asArray<string | RuntimeRecord>(input.profiles);
+    const singleProfile = input.contextProfileId || input.profile;
     const profiles: Array<string | RuntimeRecord> = requestedProfiles.length
       ? requestedProfiles
-      : input.contextProfileId
-        ? [String(input.contextProfileId)]
+      : singleProfile
+        ? [String(singleProfile)]
         : [];
     if (profiles.length === 0) {
       throw new Error(
-        "contextProfileId or profiles is required for context evaluation.",
+        "contextProfileId, profile, or profiles is required for context evaluation.",
       );
     }
-    const cases = asArray<RuntimeRecord>(input.cases);
+    const cases = asArray<RuntimeRecord | string>(input.cases).map((entry) =>
+      typeof entry === "string" ? { taskBrief: entry } : entry,
+    );
     const startedAt = new Date().toISOString();
     const results: EvaluationResult[] = [];
     for (const profileRef of profiles) {

@@ -920,6 +920,10 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
         signal
       };
       if (metadata.kind === "platform-operation") {
+        const dryRun = isRecord(request.params) && request.params.dryRun === true;
+        const idempotencyKey = isRecord(request.params) && typeof request.params.idempotencyKey === "string"
+          ? request.params.idempotencyKey.trim()
+          : "";
         const input = upstreamOperationInput(metadata, request.params);
         const resolved = typeof toolProvider.resolveMcpWorkspaceInput === "function"
           ? await toolProvider.resolveMcpWorkspaceInput({
@@ -934,7 +938,10 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
           input: resolved.input,
           request: rawRequest,
           authorization,
-          context: platformRequestContext,
+          context: idempotencyKey
+            ? { ...platformRequestContext, idempotencyKey }
+            : platformRequestContext,
+          dryRun,
           signal
         });
         const payload = executionPayload(result);
@@ -953,6 +960,12 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
         return response(resultEnvelope(result, projectedOperationValue(metadata, publicPayload)));
       }
       if (metadata.kind === "upstream-tool") {
+        if (isRecord(request.params) && request.params.dryRun === true) {
+          throw Object.assign(new Error("Upstream MCP tool does not support dryRun preview."), {
+            code: "dry_run_unsupported",
+            status: 400
+          });
+        }
         if (!upstreamRegistry || typeof upstreamRegistry.executePublishedMcpRoute !== "function") {
           throw Object.assign(new Error("Upstream gateway registry is unavailable."), { code: "upstream_gateway_unavailable", status: 503 });
         }

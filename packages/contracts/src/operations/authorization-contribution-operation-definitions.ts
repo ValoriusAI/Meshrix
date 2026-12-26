@@ -324,7 +324,19 @@ protocolOperation({
     scopes: ["auth:admin"],
     risk: "repair_write",
     requiresConfirmation: true,
-    approvalScope: "auth:admin"
+    approvalScope: "auth:admin",
+    inputSchema: schema([], {
+      roleId: { type: "string", minLength: 1, maxLength: 128 },
+      id: { type: "string", minLength: 1, maxLength: 128 },
+      label: { type: "string", maxLength: 256 },
+      name: { type: "string", maxLength: 256 },
+      description: { type: "string", maxLength: 2048 },
+      system: { type: "boolean" },
+      enabled: { type: "boolean" },
+      scopes: { type: "array", items: { type: "string" } },
+      resourcePolicies: { type: "array" },
+      confirm: { type: "boolean" }
+    })
   }),
 protocolOperation({
     id: "authorization.departments.list",
@@ -345,7 +357,25 @@ protocolOperation({
     scopes: ["auth:admin"],
     risk: "repair_write",
     requiresConfirmation: true,
-    approvalScope: "auth:admin"
+    approvalScope: "auth:admin",
+    inputSchema: schema([], {
+      departmentId: { type: "string", minLength: 1, maxLength: 128 },
+      id: { type: "string", minLength: 1, maxLength: 128 },
+      label: { type: "string", maxLength: 256 },
+      name: { type: "string", maxLength: 256 },
+      description: { type: "string", maxLength: 2048 },
+      parentDepartmentId: { type: "string", maxLength: 128 },
+      parentId: { type: "string", maxLength: 128 },
+      enabled: { type: "boolean" },
+      roleIds: { type: "array", items: { type: "string" } },
+      roles: { type: "array", items: { type: "string" } },
+      teamIds: { type: "array", items: { type: "string" } },
+      teams: { type: "array", items: { type: "string" } },
+      memberUserIds: { type: "array", items: { type: "string" } },
+      members: { type: "array", items: { type: "string" } },
+      resourcePolicies: { type: "array" },
+      confirm: { type: "boolean" }
+    })
   }),
 protocolOperation({
     id: "authorization.teams.list",
@@ -366,7 +396,23 @@ protocolOperation({
     scopes: ["auth:admin"],
     risk: "repair_write",
     requiresConfirmation: true,
-    approvalScope: "auth:admin"
+    approvalScope: "auth:admin",
+    inputSchema: schema([], {
+      teamId: { type: "string", minLength: 1, maxLength: 128 },
+      id: { type: "string", minLength: 1, maxLength: 128 },
+      label: { type: "string", maxLength: 256 },
+      name: { type: "string", maxLength: 256 },
+      description: { type: "string", maxLength: 2048 },
+      enabled: { type: "boolean" },
+      roleIds: { type: "array", items: { type: "string" } },
+      roles: { type: "array", items: { type: "string" } },
+      departmentIds: { type: "array", items: { type: "string" } },
+      departments: { type: "array", items: { type: "string" } },
+      memberUserIds: { type: "array", items: { type: "string" } },
+      members: { type: "array", items: { type: "string" } },
+      resourcePolicies: { type: "array" },
+      confirm: { type: "boolean" }
+    })
   }),
 protocolOperation({
     id: "authorization.users.policies.list",

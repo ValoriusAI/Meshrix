@@ -867,15 +867,100 @@ export function createApiKeyDistributionWorkerOwner({
     return key;
   }
 
+  function parseApiKeyTtl(rawTtl: unknown): string {
+    const match = /^([1-9][0-9]*)\s*([smhd])$/iu.exec(String(rawTtl ?? "").trim());
+    if (!match) fail("api_key_input_invalid", "ttl must be a positive duration such as '30m', '24h', or '7d'.");
+    const unitMs: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 };
+    const ms = Number(match[1]) * unitMs[match[2].toLowerCase()];
+    if (!Number.isFinite(ms) || ms <= 0 || ms > 3650 * 86_400_000) {
+      fail("api_key_input_invalid", "ttl exceeds maximum allowed duration (3650d).");
+    }
+    return new Date(now() + ms).toISOString();
+  }
+
+  function expandApiKeyPreset(input: Record<string, any>): any {
+    const presetName = String(input.preset || "").trim();
+    const workspaceId = String(input.workspaceId || "").trim();
+    const catalog: any = registry?.getCatalog?.() || null;
+    const catalogFingerprint = String(catalog?.fingerprint || "").trim();
+    const availableScopes = new Set<string>((catalog?.scopes || []).map((item: any) => String(item?.id || "")));
+    const pickScopes = (candidates: string[]) => candidates.filter((s) => availableScopes.size === 0 || availableScopes.has(s));
+    const presets: Record<string, { scopeIds: string[]; maximumRisk: "low" | "medium"; requiresWorkspace: boolean }> = {
+      "workspace-reader": { scopeIds: pickScopes(["workspace:read", "storage:read"]), maximumRisk: "low", requiresWorkspace: true },
+      "workspace-writer": { scopeIds: pickScopes(["workspace:read", "workspace:write", "storage:read", "storage:write"]), maximumRisk: "medium", requiresWorkspace: true },
+      "operator-readonly": { scopeIds: pickScopes(["console:read", "runtime:read"]), maximumRisk: "low", requiresWorkspace: false }
+    };
+    const preset = presets[presetName];
+    if (!preset) {
+      fail("api_key_input_invalid", `Unknown API Key preset '${presetName}'. Expected 'workspace-reader', 'workspace-writer', or 'operator-readonly'.`);
+    }
+    if (preset.requiresWorkspace && !workspaceId) {
+      fail("api_key_input_invalid", `API Key preset '${presetName}' requires workspaceId.`);
+    }
+    if (!catalogFingerprint) {
+      fail("api_key_authority_unavailable", "Operation Permission catalog fingerprint is unavailable.", 503);
+    }
+    return {
+      protocol: "mcp",
+      serviceIds: [],
+      capabilityIds: [],
+      toolsetIds: [],
+      allowedTools: [],
+      deniedTools: [],
+      scopeIds: preset.scopeIds,
+      maximumRisk: preset.maximumRisk,
+      audience: {
+        serverAudience: "meshrix-local",
+        targetIds: [],
+        connectorPackageIds: []
+      },
+      resources: {
+        mode: "restricted",
+        workspaceIds: workspaceId ? [workspaceId] : [],
+        dataClassifications: [],
+        egressClasses: [],
+        semanticFamilies: [],
+        capabilityDomains: [],
+        capabilityVerbs: [],
+        resourceKinds: [],
+        effectKinds: [],
+        secretBindingIds: [],
+        allowedOrigins: [],
+        allowedCidrs: []
+      },
+      processIdentity: { mode: "optional" },
+      limits: {
+        maxUses: 10_000,
+        requestsPerWindow: 120,
+        windowSeconds: 60,
+        maxConcurrentEffects: 8
+      },
+      catalogFingerprint
+    };
+  }
+
   async function create(input: Record<string, any> = {}): Promise<any> {
-    exactKeys(input, ["subjectId", "workloadDisplayName", "organizationNodeId", "expiresAt", "policy"]);
+    exactKeys(input, ["subjectId", "workloadDisplayName", "organizationNodeId", "expiresAt", "ttl", "preset", "workspaceId", "policy"]);
     const subjectId: any = text(input.subjectId, "subjectId", 256);
     const scopes: any = authority(subjectId);
     const organizationNodeId: any = text(input.organizationNodeId, "organizationNodeId", 160);
     assertApiKeyIssuerTarget(scopes, organizationNodeId);
-    const expiresAtMs: any = Date.parse(text(input.expiresAt, "expiresAt", 64));
+    if (input.expiresAt !== undefined && input.ttl !== undefined) {
+      fail("api_key_input_invalid", "Specify either expiresAt or ttl, not both.");
+    }
+    const resolvedExpiresAt = input.ttl !== undefined
+      ? parseApiKeyTtl(input.ttl)
+      : text(input.expiresAt, "expiresAt", 64);
+    const expiresAtMs: any = Date.parse(resolvedExpiresAt);
     if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now()) fail("api_key_input_invalid", "expiresAt must be in the future.");
-    const policy: any = normalizePolicy(input.policy, registry, capabilitySelection);
+    if (input.policy !== undefined && input.preset !== undefined) {
+      fail("api_key_input_invalid", "Specify either policy or preset, not both.");
+    }
+    if (input.policy === undefined && input.preset === undefined) {
+      fail("api_key_input_invalid", "Either policy or preset is required.");
+    }
+    const rawPolicy = input.policy !== undefined ? input.policy : expandApiKeyPreset(input);
+    const policy: any = normalizePolicy(rawPolicy, registry, capabilitySelection);
     const { snapshot, nodesById } = currentNodes();
     const lineageDigest: any = organizationLineageDigest(organizationNodeId, nodesById);
     if (snapshot.revision !== scopes.revision.organizationRevision) {

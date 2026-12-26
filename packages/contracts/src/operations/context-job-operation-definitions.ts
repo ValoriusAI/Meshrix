@@ -12,6 +12,23 @@ export const CONTEXT_JOB_OPERATION_DEFINITIONS: readonly any[] = Object.freeze([
       http: { method: "POST", path: "/api/context/preview" },
       rpc: { method: "context.preview", body: "params" },
       cli: { command: ["context", "preview"], usage: "context preview --body input.json" },
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          contextProfileId: { type: "string" },
+          profileId: { type: "string" },
+          profile: { type: "string" },
+          sessionId: { type: "string" },
+          taskBrief: { type: "string" },
+          query: { type: "string" },
+          messages: { type: "array" },
+          transcript: { type: "array" },
+          evidenceSources: { type: "array" },
+          requiredEvidenceIds: { type: "array", items: { type: "string" } },
+          tokenBudget: { type: "number" }
+        }
+      },
       requiredScopes: ["console:read"]
     },
 {
@@ -136,6 +153,16 @@ export const CONTEXT_JOB_OPERATION_DEFINITIONS: readonly any[] = Object.freeze([
       http: { method: "POST", path: "/api/context/evaluation/runs" },
       rpc: { method: "context.evaluation.runs.create", body: "params" },
       cli: { command: ["context", "evaluation", "run"], usage: "context evaluation run --body cases.json" },
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          contextProfileId: { type: "string" },
+          profile: { type: "string" },
+          profiles: { type: "array" },
+          cases: { type: "array" }
+        }
+      },
       requiredScopes: ["runtime:admin"]
     },
 {

@@ -271,12 +271,13 @@ function outletOperationAnswer({ outcome, descriptor, operation, envelope }: {
 }): GatewayOutcome {
   if (outcome.kind !== "complete") return outcome;
   if (descriptor.metadata?.kind !== "platform-operation") return outcome;
+  const effectiveDryRun = envelope.dryRun === true && descriptor.metadata?.kind === "platform-operation";
   return {
     ...outcome,
     value: {
       operation,
       ...mcpVersionInfo(),
-      envelope: mcpEnvelopePublic({ ...envelope }),
+      envelope: mcpEnvelopePublic({ ...envelope, dryRun: effectiveDryRun }),
       payload: outcome.value
     }
   };
@@ -394,15 +395,41 @@ export class ModernDownstreamAdapter {
         expectedTool: expectedOutlet
       }));
     }
+    const dryRun = args.dryRun === true;
+    const idempotencyKey = typeof args.idempotencyKey === "string" ? args.idempotencyKey.trim() : "";
+    if (dryRun && descriptor.metadata?.kind !== "platform-operation") {
+      return json(200, rpcError(id, -32602, `Operation ${operation} does not support dryRun preview.`, {
+        code: "dry_run_unsupported",
+        operation,
+        requestedTool: outletName,
+        effectOutcome: "not_started"
+      }));
+    }
     const outcome = await this.#gateway.invoke(context, {
       routeRef: descriptor.route.logicalRoute,
       method: "tools/call",
-      params: { ...params, name: descriptor.upstreamName ?? operation, arguments: isPlainRecord(args.input) ? args.input : {} },
+      params: {
+        ...params,
+        name: descriptor.upstreamName ?? operation,
+        arguments: isPlainRecord(args.input) ? args.input : {},
+        ...(dryRun ? { dryRun: true } : {}),
+        ...(idempotencyKey ? { idempotencyKey } : {})
+      },
       signal: request.signal,
+      ...(idempotencyKey ? { operationKey: idempotencyKey } : {}),
       ...(typeof args.requestState === "string" ? { requestState: args.requestState } : {}),
       ...(isPlainRecord(args.inputResponses) ? { inputResponses: args.inputResponses } : {})
     });
-    return failureResponse(id, outletOperationAnswer({ outcome, descriptor, operation, envelope: args }));
+    return failureResponse(id, outletOperationAnswer({
+      outcome,
+      descriptor,
+      operation,
+      envelope: {
+        ...args,
+        dryRun,
+        ...(idempotencyKey ? { idempotencyKey } : {})
+      }
+    }));
   }
 
   async #catalogResultMeta(context: AuthenticatedContext): Promise<Record<string, unknown>> {

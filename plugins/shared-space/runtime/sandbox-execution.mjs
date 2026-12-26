@@ -255,7 +255,127 @@ function snapshotIdentity(entries) {
     .sort((left, right) => left.path.localeCompare(right.path)));
 }
 
-function normalizeRunRequest(input) {
+const SHARED_SPACE_SANDBOX_PRESETS = Object.freeze({
+  isolated: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: false,
+      randomness: false,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 30_000,
+      cpuMillis: 5_000,
+      memoryBytes: 64 * 1024 * 1024,
+      processes: 1,
+      fileDescriptors: 32,
+      diskBytes: 4 * 1024 * 1024,
+      inodes: 128,
+      fileCount: 64,
+      outputBytes: 1024 * 1024,
+      logBytes: 64 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "shared-space-output-v1",
+      maxFiles: 16,
+      maxBytes: 1024 * 1024,
+      allowedTypes: Object.freeze(["json", "txt"])
+    })
+  }),
+  readonly: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: false,
+      randomness: false,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 15_000,
+      cpuMillis: 2_000,
+      memoryBytes: 32 * 1024 * 1024,
+      processes: 1,
+      fileDescriptors: 16,
+      diskBytes: 1024 * 1024,
+      inodes: 64,
+      fileCount: 32,
+      outputBytes: 256 * 1024,
+      logBytes: 32 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "shared-space-output-v1",
+      maxFiles: 4,
+      maxBytes: 256 * 1024,
+      allowedTypes: Object.freeze(["json", "txt"])
+    })
+  }),
+  standard: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: true,
+      randomness: true,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 120_000,
+      cpuMillis: 30_000,
+      memoryBytes: 256 * 1024 * 1024,
+      processes: 4,
+      fileDescriptors: 128,
+      diskBytes: 32 * 1024 * 1024,
+      inodes: 1024,
+      fileCount: 256,
+      outputBytes: 8 * 1024 * 1024,
+      logBytes: 256 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "shared-space-output-v1",
+      maxFiles: 64,
+      maxBytes: 8 * 1024 * 1024,
+      allowedTypes: Object.freeze(["json", "txt", "bin"])
+    })
+  })
+});
+
+function expandSandboxPreset(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || input.preset === undefined) {
+    return input;
+  }
+  const presetName = String(input.preset || "").trim();
+  const preset = SHARED_SPACE_SANDBOX_PRESETS[presetName];
+  if (!preset) {
+    throw Object.assign(new Error(`Unknown sandbox preset '${presetName}'. Expected 'isolated', 'readonly', or 'standard'.`), {
+      code: "shared_space_invalid_preset",
+      status: 400
+    });
+  }
+  const { preset: _preset, ...rest } = input;
+  return {
+    ...rest,
+    capabilities: { ...preset.capabilities, ...(rest.capabilities && typeof rest.capabilities === "object" ? rest.capabilities : {}) },
+    resources: { ...preset.resources, ...(rest.resources && typeof rest.resources === "object" ? rest.resources : {}) },
+    outputs: { ...preset.outputs, ...(rest.outputs && typeof rest.outputs === "object" ? rest.outputs : {}) },
+    idempotencyKey: rest.idempotencyKey || `run-${sandboxDigest({ presetName, snapshotHandle: rest.snapshotHandle, entryPoint: rest.entryPoint, ts: Date.now() }).slice(0, 24)}`,
+    deadlineAt: rest.deadlineAt || new Date(Date.now() + preset.resources.wallTimeMs + 60_000).toISOString()
+  };
+}
+
+function normalizeRunRequest(rawInput) {
+  const input = expandSandboxPreset(rawInput);
   assertClosedObject(input, new Set([
     "workspaceId", "snapshotHandle", "snapshotDigest", "workloadKind", "workloadDigest", "runtimeKind", "entryPoint",
     "arguments", "workingDirectory", "outputs", "capabilities", "resources", "idempotencyKey", "deadlineAt"

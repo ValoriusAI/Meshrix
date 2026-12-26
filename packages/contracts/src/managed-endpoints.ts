@@ -436,10 +436,25 @@ export function assertManagedSignature(value: unknown): ManagedSignature {
   });
 }
 
+const SIGNED_AGENT_TASK_CAPABILITIES = new Set<string>([
+  "agent.task.dispatch",
+  "agent.task.verify",
+  "agent.task.review"
+]);
+
 export function assertManagedTaskRequest(value: unknown): ManagedTaskRequest {
   const code = "managed_task_request_invalid";
   if (!isRecord(value)) failure(code, "Managed task request must be an object.");
   exactKeys(value, ["requestId", "endpointId", "capabilityId", "workspaceId", "input", "signature"], code);
+  const capabilityId = boundedText(value.capabilityId, "capabilityId", code, {
+    pattern: MANAGED_CAPABILITY_ID_PATTERN
+  });
+  if (SIGNED_AGENT_TASK_CAPABILITIES.has(capabilityId) && value.signature === undefined) {
+    failure(
+      "managed_task_signature_required",
+      `Capability '${capabilityId}' requires a valid signature envelope before submission; unsigned requests are rejected by managed workers.`
+    );
+  }
   const request: ManagedTaskRequest = Object.freeze({
     requestId: boundedText(value.requestId, "requestId", code, {
       pattern: MANAGED_REQUEST_ID_PATTERN
@@ -453,9 +468,7 @@ export function assertManagedTaskRequest(value: unknown): ManagedTaskRequest {
           })
         }
       : {}),
-    capabilityId: boundedText(value.capabilityId, "capabilityId", code, {
-      pattern: MANAGED_CAPABILITY_ID_PATTERN
-    }),
+    capabilityId,
     ...(boundedText(value.workspaceId, "workspaceId", code, {
       pattern: MANAGED_WORKSPACE_ID_PATTERN, optional: true
     })

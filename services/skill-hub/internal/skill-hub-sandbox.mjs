@@ -170,7 +170,124 @@ export function createSkillHubSandboxOperations({ contributionRegistryFor, works
     throw new TypeError("Skill Hub sandbox operations require contribution and workspace resolvers.");
   }
 
-  async function prepare({ operationId, input = {}, context = {} }) {
+const SKILL_HUB_SANDBOX_PRESETS = Object.freeze({
+  isolated: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: false,
+      randomness: false,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 30_000,
+      cpuMillis: 5_000,
+      memoryBytes: 64 * 1024 * 1024,
+      processes: 1,
+      fileDescriptors: 32,
+      diskBytes: 4 * 1024 * 1024,
+      inodes: 128,
+      fileCount: 64,
+      outputBytes: 1024 * 1024,
+      logBytes: 64 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "skill-hub-output-v1",
+      maxFiles: 16,
+      maxBytes: 1024 * 1024,
+      allowedTypes: Object.freeze(["application/json", "text/plain"])
+    })
+  }),
+  readonly: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: false,
+      randomness: false,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 15_000,
+      cpuMillis: 2_000,
+      memoryBytes: 32 * 1024 * 1024,
+      processes: 1,
+      fileDescriptors: 16,
+      diskBytes: 1024 * 1024,
+      inodes: 64,
+      fileCount: 32,
+      outputBytes: 256 * 1024,
+      logBytes: 32 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "skill-hub-output-v1",
+      maxFiles: 4,
+      maxBytes: 256 * 1024,
+      allowedTypes: Object.freeze(["application/json", "text/plain"])
+    })
+  }),
+  standard: Object.freeze({
+    capabilities: Object.freeze({
+      filesystem: Object.freeze(["input:read", "output:write"]),
+      network: Object.freeze([]),
+      tools: Object.freeze([]),
+      secretRefs: Object.freeze([]),
+      clock: true,
+      randomness: true,
+      subprocesses: 0
+    }),
+    resources: Object.freeze({
+      wallTimeMs: 120_000,
+      cpuMillis: 30_000,
+      memoryBytes: 256 * 1024 * 1024,
+      processes: 4,
+      fileDescriptors: 128,
+      diskBytes: 32 * 1024 * 1024,
+      inodes: 1024,
+      fileCount: 256,
+      outputBytes: 8 * 1024 * 1024,
+      logBytes: 256 * 1024,
+      networkBytes: 1,
+      toolCalls: 1
+    }),
+    outputs: Object.freeze({
+      schema: "skill-hub-output-v1",
+      maxFiles: 64,
+      maxBytes: 8 * 1024 * 1024,
+      allowedTypes: Object.freeze(["application/json", "text/plain", "application/octet-stream"])
+    })
+  })
+});
+
+function expandSkillHubSandboxPreset(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || input.preset === undefined) {
+    return input;
+  }
+  const presetName = String(input.preset || "").trim();
+  const preset = SKILL_HUB_SANDBOX_PRESETS[presetName];
+  if (!preset) {
+    throw new Error(`Unknown sandbox preset '${presetName}'. Expected 'isolated', 'readonly', or 'standard'.`);
+  }
+  const { preset: _preset, ...rest } = input;
+  return {
+    ...rest,
+    capabilities: { ...preset.capabilities, ...(rest.capabilities && typeof rest.capabilities === "object" ? rest.capabilities : {}) },
+    resources: { ...preset.resources, ...(rest.resources && typeof rest.resources === "object" ? rest.resources : {}) },
+    outputs: { ...preset.outputs, ...(rest.outputs && typeof rest.outputs === "object" ? rest.outputs : {}) },
+    idempotencyKey: rest.idempotencyKey || `skill-run-${sandboxDigest({ presetName, skillId: rest.skillId, workspaceId: rest.workspaceId, ts: Date.now() }).slice(0, 24)}`,
+    deadlineAt: rest.deadlineAt || new Date(Date.now() + preset.resources.wallTimeMs + 60_000).toISOString()
+  };
+}
+
+  async function prepare({ operationId, input: rawInput = {}, context = {} }) {
+    const input = expandSkillHubSandboxPreset(rawInput);
     const workloadKind = WORKLOAD_BY_OPERATION[operationId];
     if (!workloadKind) throw new Error("Unsupported Skill Hub sandbox operation.");
     const registry = context.contributionRegistry || await contributionRegistryFor(input, context);
