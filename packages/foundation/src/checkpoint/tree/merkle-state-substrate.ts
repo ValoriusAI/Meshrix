@@ -1324,6 +1324,16 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     );
     const proofCommit = asObject(stateCommitExt?.value);
     const expectedMutations = pactiumStateMutations(commit.mutations);
+    const legacyActionOnlyMutations = commit.mutations.map(({ action, key, valueRef, valueHash, metadata }) => ({
+      action,
+      key,
+      valueRef,
+      valueHash,
+      metadata
+    }));
+    const mutationsMatch =
+      canonicalEquals(proofCommit.mutations, expectedMutations) ||
+      canonicalEquals(proofCommit.mutations, legacyActionOnlyMutations);
     if (
       proofCommit.factType !== "state.commit" ||
       proofCommit.outcomeId !== commit.pactium.outcomeId ||
@@ -1331,7 +1341,7 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
       proofCommit.operationId !== commit.operationId ||
       proofCommit.workspaceId !== commit.scope ||
       Number(proofCommit.mutationCount ?? -1) !== expectedMutations.length ||
-      !canonicalEquals(proofCommit.mutations, expectedMutations) ||
+      !mutationsMatch ||
       !canonicalEquals(proofCommit.mutationKeys, expectedMutations.map(({ key }) => key)) ||
       !canonicalEquals(proofCommit.mutationActions, expectedMutations.map(({ action }) => action))
     ) {

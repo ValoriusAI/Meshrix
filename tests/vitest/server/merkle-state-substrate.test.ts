@@ -578,6 +578,31 @@ describe("merkle state substrate", () : any => {
       // Surviving key remains intact
       const surviving = await substrate.pactiumRuntime.indexEngine.get(wsAfter.stateRoot, canned2);
       expect(surviving).toMatchObject({ key: canned2, valueRef: "ref:b" });
+
+      // Legacy action-only persisted mutation records (without `op`) remain verifiable
+      const storedEnvelope = await substrate.pactiumRuntime.storage.getProtocolObject(
+        "core:envelope",
+        deleteCommit.pactium.envelopeId,
+        null
+      );
+      expect(storedEnvelope).toBeTruthy();
+      const legacyEnvelope = structuredClone(storedEnvelope);
+      const stateExt = legacyEnvelope.extensions.find((ext: any) => ext.name === "meshrix.state-commit");
+      stateExt.value.mutations = stateExt.value.mutations.map(({ op: _dropped, ...rest }: any) => rest);
+      const rehashedExt = await substrate.pactiumRuntime.core.createExtension({
+        name: stateExt.name,
+        critical: stateExt.critical,
+        value: stateExt.value
+      });
+      legacyEnvelope.extensions = legacyEnvelope.extensions.map((ext: any) =>
+        ext.name === "meshrix.state-commit" ? rehashedExt : ext
+      );
+      await substrate.pactiumRuntime.storage.putProtocolObject(
+        "core:envelope",
+        deleteCommit.pactium.envelopeId,
+        legacyEnvelope
+      );
+      await expect(substrate.stateCommit.verifyCommit(deleteCommit.commitId)).resolves.toMatchObject({ ok: true });
     });
   });
 
