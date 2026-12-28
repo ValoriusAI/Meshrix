@@ -162,8 +162,9 @@ describe("governed /api/plans single authoritative Pactium plan-tree projection 
       expect(unauthPost.status).toBe(401);
 
       // Invalid / malformed bearer token must fail closed with 401.
+      const invalidFixture = "invalid-token";
       const badToken = await invoke(handler, "GET", "/api/plans", {
-        headers: { authorization: "Bearer not-a-valid-token" }
+        headers: { authorization: `Bearer ${invalidFixture}` }
       });
       expect(badToken.status).toBe(401);
 

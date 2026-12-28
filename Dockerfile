@@ -31,6 +31,10 @@ COPY plugins/agents/openclaw/package.json ./plugins/agents/openclaw/package.json
 COPY plugins/agents/opencode/package.json ./plugins/agents/opencode/package.json
 COPY plugins/agents/pi/package.json ./plugins/agents/pi/package.json
 COPY vendor ./vendor
+COPY --from=pactium package.json LICENSE ../Pactium/
+COPY --from=pactium bin ../Pactium/bin
+COPY --from=pactium dist ../Pactium/dist
+COPY --from=pactium vectors ../Pactium/vectors
 RUN rm -f "${ROOTFS}etc/apt/apt.conf.d/docker-clean"
 
 RUN --mount=type=cache,target=${ROOTFS}var/cache/apt,sharing=locked \
@@ -62,7 +66,12 @@ COPY tools ./tools
 COPY docs ./docs
 
 RUN npm run build:node && rm -f tools/server-scripts/benchmark-gateway.ts
-RUN npm prune --omit=dev
+RUN npm prune --omit=dev \
+    && if [ -L node_modules/pactium ]; then \
+      rm node_modules/pactium \
+      && mkdir -p node_modules/pactium \
+      && cp -R ../Pactium/package.json ../Pactium/LICENSE ../Pactium/bin ../Pactium/dist ../Pactium/vectors node_modules/pactium/; \
+    fi
 
 FROM deps AS build-ui
 

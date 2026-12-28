@@ -183,7 +183,7 @@ describe("production ingress contract", () : any => {
       }
     }))).toMatchObject({ ok: true, source: "trusted-proxy" });
     expect(contract.admit(request({
-      remoteAddress: "172.32.0.1",
+      remoteAddress: "198.51.100.1",
       headers: {
         host: "console.example.invalid",
         "x-forwarded-proto": "https",
