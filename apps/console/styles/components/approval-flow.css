@@ -52,10 +52,8 @@
   display: grid;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-5);
-  border: 1px solid var(--console-rule);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  padding-block: var(--space-5) var(--space-2);
+  border-top: 1px solid var(--console-rule);
 }
 
 .approval-request-card-header {
@@ -144,8 +142,7 @@
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-4);
   margin: 0;
-  padding-block: var(--space-4);
-  border-block: 1px solid var(--console-rule);
+  padding-block: var(--space-1);
 }
 
 .approval-request-fact,
@@ -175,25 +172,15 @@
 
 .approval-request-technical {
   min-width: 0;
-  border: 1px solid var(--console-rule);
-  border-radius: var(--radius-md);
-  background: var(--console-frame);
-}
-
-.approval-request-technical[open] .approval-request-technical-grid {
-  max-height: min(38vh, 360px);
-  overflow: auto;
-  overscroll-behavior: contain;
+  background: transparent;
 }
 
 .approval-request-technical summary {
   display: flex;
   min-height: 40px;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  color: var(--text-primary);
+  gap: var(--space-2);
+  color: var(--brand);
   font-size: var(--text-base);
   font-weight: var(--font-medium);
   cursor: pointer;
@@ -205,6 +192,19 @@
 .approval-request-technical summary:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
+}
+
+.approval-request-technical summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.approval-request-technical[open] summary::after {
+  transform: rotate(225deg) translateY(-2px);
 }
 
 .approval-request-technical summary small {
@@ -306,7 +306,7 @@
     align-items: stretch;
   }
 
-  .approval-request-card { padding: var(--space-4); }
+  .approval-request-card { padding-block: var(--space-4) var(--space-2); }
   .approval-request-card-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .approval-request-technical-grid { grid-template-columns: minmax(0, 1fr); }
   .approval-request-card-footer { align-items: stretch; flex-direction: column; }

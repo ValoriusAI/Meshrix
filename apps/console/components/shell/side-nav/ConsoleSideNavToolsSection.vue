@@ -14,8 +14,7 @@ const {
 } = useConsoleSideNavContext();
 const showToolsSection = computed(() =>
   canAccessAdminView("toolList") ||
-  canAccessAdminView("toolGovernance") ||
-  canAccessAdminView("toolStats")
+  canAccessAdminView("toolGovernance")
 );
 </script>
 
@@ -41,14 +40,6 @@ const showToolsSection = computed(() =>
       href="#/admin/tool-governance"
       subtle
       @activate="openAdmin('toolGovernance')"
-    />
-    <ConsoleSideNavLink
-      v-if="canAccessAdminView('toolStats')"
-      :active="activeRouteView === 'admin' && activeRouteAdminView === 'toolStats'"
-      :label="msg.nav.toolStats"
-      href="#/admin/tool-stats"
-      subtle
-      @activate="openAdmin('toolStats')"
     />
   </section>
 </template>

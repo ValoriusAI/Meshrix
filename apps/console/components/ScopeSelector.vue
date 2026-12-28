@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
+import { consoleMessages, currentConsoleLocale } from '../i18n/console';
+import ConsoleEmptyState from './ConsoleEmptyState.vue';
 import type { OperationPermissionScope } from '../lib/types';
 
 const props = defineProps<{
@@ -13,22 +15,20 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: string[]): void;
 }>();
 
+const msg = computed(() => consoleMessages[currentConsoleLocale.value].scopePicker);
+const query = ref("");
+const searchEnabled = computed(() => props.scopes.length > 5);
+const filter = computed(() => searchEnabled.value ? query.value.trim().toLowerCase() : "");
 const groups = computed(() => {
-  const result: Record<string, OperationPermissionScope[]> = {};
+  const result = new Map<string, OperationPermissionScope[]>();
   for (const scope of props.scopes) {
-    const category = scope.id.split(':')[0] || '其它';
-    if (!result[category]) {
-      result[category] = [];
-    }
-    result[category].push(scope);
+    if (filter.value && ![scope.id, scope.label, scope.description].join(" ").toLowerCase().includes(filter.value)) continue;
+    const category = scope.id.split(":")[0] || "其它";
+    const group = result.get(category);
+    if (group) group.push(scope);
+    else result.set(category, [scope]);
   }
-  // Sort keys alphabetically
-  return Object.keys(result)
-    .sort()
-    .reduce((obj: any, key: any) => {
-      obj[key] = result[key];
-      return obj;
-    }, {} as Record<string, OperationPermissionScope[]>);
+  return [...result.entries()].sort(([left], [right]) => left.localeCompare(right));
 });
 
 const categoryLabels: Record<string, string> = {
@@ -45,18 +45,18 @@ const categoryLabels: Record<string, string> = {
 const getCategoryLabel = (key: string) => categoryLabels[key] || key.charAt(0).toUpperCase() + key.slice(1);
 
 const isCategoryAllSelected = (categoryScopes: OperationPermissionScope[]) => {
-  return categoryScopes.every((scope: any) => props.modelValue.includes(scope.id));
+  return categoryScopes.every((scope) => props.modelValue.includes(scope.id));
 };
 
 const toggleCategory = (categoryScopes: OperationPermissionScope[]) => {
-  if (props.disabled) return;
+  if (props.disabled || filter.value) return;
   const allSelected = isCategoryAllSelected(categoryScopes);
-  const ids = categoryScopes.map((s: any) => s.id);
+  const ids = categoryScopes.map((s) => s.id);
 
   let newValue = [...props.modelValue];
   if (allSelected) {
     // Remove all
-    newValue = newValue.filter((id: any) => !ids.includes(id));
+    newValue = newValue.filter((id) => !ids.includes(id));
   } else {
     // Add all missing
     for (const id of ids) {
@@ -72,7 +72,7 @@ const toggleScope = (scopeId: string) => {
   if (props.disabled) return;
   let newValue = [...props.modelValue];
   if (newValue.includes(scopeId)) {
-    newValue = newValue.filter((id: any) => id !== scopeId);
+    newValue = newValue.filter((id) => id !== scopeId);
   } else {
     newValue.push(scopeId);
   }
@@ -82,14 +82,25 @@ const toggleScope = (scopeId: string) => {
 
 <template>
   <div class="scope-selector">
+    <input
+      v-if="searchEnabled"
+      v-model="query"
+      type="search"
+      :aria-label="msg.search"
+      :placeholder="msg.search"
+      @keydown.enter.prevent
+      @keydown.esc="query = ''"
+    />
+    <ConsoleEmptyState v-if="filter && !groups.length" compact :title="msg.noMatches" />
     <section
-      v-for="(categoryScopes, category) in groups"
+      v-for="[category, categoryScopes] in groups"
       :key="category"
       class="scope-group"
     >
       <div class="scope-group-header">
-        <span class="scope-group-title">{{ getCategoryLabel(String(category)) }}</span>
+        <span class="scope-group-title">{{ getCategoryLabel(category) }}</span>
         <button
+          v-if="!filter && categoryScopes.length > 1"
           class="scope-group-toggle"
           type="button"
           :disabled="disabled"
@@ -104,6 +115,7 @@ const toggleScope = (scopeId: string) => {
           v-for="scope in categoryScopes"
           :key="scope.id"
           class="scope-chip"
+          :aria-pressed="modelValue.includes(scope.id)"
           :class="{ active: modelValue.includes(scope.id) }"
           type="button"
           :disabled="disabled"
@@ -122,17 +134,22 @@ const toggleScope = (scopeId: string) => {
 .scope-selector {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  container: scopes / inline-size;
+}
+
+.scope-selector input[type="search"] {
+  width: min(100%, 360px);
+  height: 38px;
 }
 
 .scope-group {
   display: grid;
-  gap: var(--space-2-5);
+  gap: var(--space-1);
 }
 
 .scope-group + .scope-group {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--console-rule);
+  padding-top: var(--space-1);
 }
 
 .scope-group-header {
@@ -149,12 +166,12 @@ const toggleScope = (scopeId: string) => {
 }
 
 .scope-group-toggle {
-  min-height: 26px;
+  min-height: 32px;
   padding: 0 var(--space-2-5);
-  border: 1px solid var(--console-rule);
+  border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--console-ink-secondary);
+  color: var(--brand);
   font-size: var(--text-md);
   font-weight: var(--font-medium);
   cursor: pointer;
@@ -166,12 +183,27 @@ const toggleScope = (scopeId: string) => {
 
 .scope-group-toggle:hover {
   background: var(--console-frame);
-  border-color: var(--border-strong);
+  text-decoration: underline;
   color: var(--text-primary);
 }
 
 .scope-group-toggle:disabled {
   opacity: 0.42;
   cursor: not-allowed;
+}
+@container scopes (min-width: 680px) {
+  .scope-group {
+    grid-template-columns: minmax(145px, 19%) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+  }
+  .scope-group-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+    overflow-wrap: anywhere;
+  }
+  .scope-group-toggle { padding-inline: 0; }
 }
 </style>

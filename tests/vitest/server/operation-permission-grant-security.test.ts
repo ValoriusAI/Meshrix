@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { toolExecuteCapabilityId } from "@meshrix/foundation/security/authorization/authorization-engine";
 import { createOperationPermissionStore } from "../../../packages/capabilities/src/operation-permission-core/store.ts";
 import { localMcpTargetBindingDecision } from "../../../packages/capabilities/src/operation-permission-core/store-utils.ts";
 import { createOperationPermissionWorkerOwner } from "../../../packages/capabilities/src/operation-permission-core/store-worker-owner.ts";
@@ -74,6 +75,59 @@ afterEach(async () : Promise<any> => {
 });
 
 describe("Operation Permission grant security invariants", () : any => {
+  it("rechecks the originally issued capability set when an approved request resumes", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-resume-test-"));
+    roots.push(root);
+    const required = toolExecuteCapabilityId("meshrix.gateway.externalServices.health");
+    const store = createOperationPermissionStore({
+      userDataPath: root, capabilityBindingGuard: false, capabilityResolver: () => [required]
+    });
+    try {
+      const {grant} = await store.createGrant({label: "Gateway", scopes: ["gateway:read"], toolsets: ["meshrix.gateway.read"]});
+      const captured = {
+        grantId: grant.id, expectedProjectionFingerprint: grant.projectionFingerprint,
+        tool: {...tool, id:"meshrix.gateway.externalServices.health", toolsets:["meshrix.gateway.read"],requiredScopes:["gateway:read"], requiredCapabilities:[required]}
+      };
+      const first = await store.authorizeGrantForExecution(captured);
+      expect(first.ok, first.reasonCode).toBe(true);
+      const different = toolExecuteCapabilityId("meshrix.gateway.externalServices.list");
+      expect(await store.authorizeGrantForExecution({...captured,
+        tool: {...captured.tool, id:"meshrix.gateway.externalServices.list",requiredCapabilities:[different]}
+      })).toMatchObject({ok:false});
+      const changed = await store.updateGrant(grant.id,{metadata:{approvalToolIds:[captured.tool.id]}});
+      expect(await store.authorizeGrantForExecution(captured)).toMatchObject({ok:false,reasonCode:"execution_grant_revision_changed"});
+      expect(await store.authorizeGrantForExecution({...captured,expectedProjectionFingerprint:changed.projectionFingerprint})).toMatchObject({ok:true});
+      await store.revokeGrant(grant.id);
+      expect(await store.authorizeGrantForExecution(captured)).toMatchObject({ok:false});
+    } finally {
+      await store.close();
+    }
+  });
+
+  it("persists review rules, guards concurrent edits, and invalidates the previous grant projection", async () => {
+    const { store, issued } = await fixture();
+    const initial = issued.grant;
+    try {
+      const updated = await store.updateGrant(initial.id, {
+        metadata: { approvalToolIds: [tool.id], permissionBaseVersion: initial.updatedAt }
+      });
+      expect(updated.metadata.approvalToolIds).toEqual([tool.id]);
+      expect(updated.metadata.permissionBaseVersion).toBeUndefined();
+      expect(updated.metadata.issuedToolCapabilities).toBeUndefined();
+      expect((await store.getRawGrant(initial.id)).metadata.issuedToolCapabilities).toBeDefined();
+      expect(updated.projectionFingerprint).not.toBe(initial.projectionFingerprint);
+      expect((await store.getRawGrant(initial.id)).metadata.approvalToolIds).toEqual([tool.id]);
+      await expect(store.updateGrant(initial.id, {
+        metadata: { permissionBaseVersion: "stale", approvalToolIds: [] }
+      })).rejects.toThrow();
+      await expect(store.updateGrant(initial.id, { metadata: { approvalToolIds: [42] } })).rejects.toThrow();
+      expect((await store.updateGrant(initial.id, { label: "New label" })).metadata.approvalToolIds).toEqual([tool.id]);
+      expect((await store.updateGrant(initial.id, { metadata: { approvalToolIds: [] } })).metadata.approvalToolIds).toEqual([]);
+    } finally {
+      await store.close();
+    }
+  });
+
   it("revalidates an unchanged captured grant and rejects a changed projection", async () : Promise<any> => {
     const { store, issued } = await fixture();
     try {

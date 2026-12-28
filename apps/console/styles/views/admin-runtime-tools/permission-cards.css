@@ -68,42 +68,70 @@
   gap: var(--space-3-5);
 }
 
-.scope-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.compact-scope-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.scope-grid, .scope-grid.compact-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(218px, 100%), 1fr));
+  gap: var(--space-1) var(--space-3);
 }
 
 .scope-chip {
   min-width: 0;
-  min-height: 40px;
-  padding: var(--space-2-5) var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2);
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
   align-content: center;
   text-align: left;
-  border: 1px solid var(--console-rule);
-  border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--console-ink-secondary);
 }
 
+.scope-chip::before {
+  content: "";
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-xs);
+}
+
+.scope-chip strong, .scope-chip span {
+  grid-column: 2;
+}
+
 .scope-chip strong {
-  color: var(--text-primary);
-  font-size: var(--text-lg);
-  font-weight: var(--font-semibold);
-}
-
-.scope-chip span {
   font-size: var(--text-base);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
 }
 
-.scope-chip.active {
+.scope-chip span { font-size: var(--text-md); color: var(--text-muted); }
+.scope-chip:hover { background: var(--console-hover); }
+.scope-chip:focus-visible { outline: 2px solid var(--brand); }
+.scope-chip.active { background: var(--brand-subtle); }
+.scope-chip.active::before {
   border-color: var(--brand);
-  background: var(--console-selected);
-  color: var(--text-primary);
+  background: var(--brand);
+}
+.scope-chip.active::after {
+  content: "";
+  grid-column: 1;
+  grid-row: 1;
+  place-self: center;
+  width: 6px;
+  height: 10px;
+  box-sizing: border-box;
+  border: solid var(--text-on-brand);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
 }
 
 .token-panel {

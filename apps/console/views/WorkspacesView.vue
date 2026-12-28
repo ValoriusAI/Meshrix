@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import ConsoleWorkspaces from '../components/desks/ConsoleWorkspaces.vue'
+import {consoleMessages} from '../i18n/console-messages'
 import StatusPill from '@meshrix/ui-console/status-pill';
 import ConsoleEmptyState from '../components/ConsoleEmptyState.vue';
 import SplitToggleCard from '../components/SplitToggleCard.vue';
@@ -17,6 +19,7 @@ import { currentConsoleLocale, localizeConsoleText } from '../i18n/console';
 const localizeStatusPillLabel = (value: any) : any =>
   localizeConsoleText(String(value ?? ""), currentConsoleLocale.value);
 
+const settings=ref(false)
 const shell = useServerConsoleShellContext();
 const {
   workspacesConsole: workspacesView,
@@ -66,6 +69,9 @@ onMounted(() => {
     :data-workspace-sessions-endpoint="workspaceContextContract.sessionsEndpoint"
     :data-workspace-fork-label="workspaceContextContract.forkActionLabel"
   >
+    <ConsoleWorkspaces v-if="!settings" @manage="settings=true" />
+    <template v-else>
+    <button class="table-action" type="button" @click="settings=false">← {{consoleMessages[currentConsoleLocale].desks.share}}</button>
     <div v-if="localError" class="status-strip danger">
       <strong>错误</strong><span>{{ localError }}</span>
       <button class="status-strip-action" type="button" @click="localError = ''">关闭</button>
@@ -160,6 +166,7 @@ onMounted(() => {
 
       <WorkspaceDetailPanel />
     </div>
+    </template>
 
   </section>
 </template>

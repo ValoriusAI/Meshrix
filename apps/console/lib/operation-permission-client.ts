@@ -36,7 +36,7 @@ export type CreateToolGrantPayload = {
 export type UpdateToolGrantPayload = Partial<
   Pick<
     OperationPermissionGrant,
-    "enabled" | "label" | "scopes" | "toolAllow" | "toolDeny" | "toolsets"
+    "enabled" | "label" | "scopes" | "toolAllow" | "toolDeny" | "toolsets" | "metadata"
   >
 >;
 

@@ -10,6 +10,7 @@ const bridge: any = vi.hoisted(() : any => ({
 vi.mock("@meshrix/ui-console/bridge-http", () : any => bridge);
 
 import {
+  updateWorkspaceShare,
   previewWorkspaceCheckpointRestoreRequest,
   restoreWorkspaceCheckpointRequest,
 } from "../../../apps/console/lib/workspaces-client";
@@ -44,4 +45,11 @@ describe("workspace checkpoint restore client", () : any => {
       { safetyConfirm: true },
     );
   });
+});
+
+it("requests confirmation for an explicit workspace share while leaving revoke unchanged",async()=>{
+  await updateWorkspaceShare("a","share","b");
+  await updateWorkspaceShare("a","unshare","b");
+  expect(bridge.postJson).toHaveBeenNthCalledWith(1,"/api/agent-workspaces/a/share",{targetWorkspaceId:"b"},{safetyConfirm:true});
+  expect(bridge.postJson).toHaveBeenNthCalledWith(2,"/api/agent-workspaces/a/unshare",{targetWorkspaceId:"b"},{safetyConfirm:false});
 });

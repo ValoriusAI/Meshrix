@@ -19,7 +19,7 @@ vi.mock("../../../apps/console/composables/console-tag-management-controller", (
 import TagManagementView from "../../../apps/console/views/admin/TagManagementView.vue";
 
 describe("tag management filters", () => {
-  it("uses the shared log-style filter card and compact counters", () => {
+  it("keeps filters available on demand and shows compact counters", async () => {
     tagManagementMock.current = {
       archiveSelectedTag: vi.fn(),
       auditItems: ref([]),
@@ -48,6 +48,7 @@ describe("tag management filters", () => {
     };
 
     const wrapper = mount(TagManagementView, {
+      attachTo: document.body,
       global: {
         stubs: {
           ConsoleInlineAlert: true,
@@ -55,13 +56,18 @@ describe("tag management filters", () => {
           TagAuditList: true,
           TagEditorForm: true,
           TagProjectionCard: true,
-          TagTreePanel: true,
         },
       },
     });
 
     expect(wrapper.find(".tag-management-control-panel.surface-card").exists()).toBe(true);
     expect(wrapper.find(".tag-management-filters.filter-control-grid").exists()).toBe(true);
+    const toggle = wrapper.get(".tag-filter-trigger");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.get("#tag-filters").isVisible()).toBe(false);
+    await toggle.trigger("click");
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(wrapper.get("#tag-filters").isVisible()).toBe(true);
     expect(wrapper.findAll(".option-bar-stub").map((field) => field.text())).toEqual([
       "类型",
       "状态",
@@ -75,7 +81,10 @@ describe("tag management filters", () => {
       "审计 7",
     ]);
     expect(wrapper.find(".tag-management-summary").exists()).toBe(false);
-    expect(wrapper.text()).toContain("新建标签");
+    const createTag = wrapper.get('button[aria-label="新建标签"]');
+    await createTag.trigger("click");
+    expect(tagManagementMock.current.startNewTag).toHaveBeenCalledOnce();
     expect(wrapper.findAll("button").some((button) => button.text() === "刷新")).toBe(false);
+    wrapper.unmount();
   });
 });

@@ -69,7 +69,7 @@
   }
   .topbar-status { grid-area: status; }
   .view-content { padding: var(--space-4); }
-  .dashboard-main-region { margin: 0 var(--space-2) var(--space-2); }
+  .dashboard-main-region { border-inline-start: 0; }
 
   /* Mobile topbar: collapse the service address to its status dot and drop
      the breadcrumb

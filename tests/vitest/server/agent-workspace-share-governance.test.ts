@@ -101,6 +101,15 @@ function authorizeShare(context?: any, overrides: Record<string, any> = {}) : an
 }
 
 describe("agent workspace governed sharing", () : any => {
+  it.each(["share","unshare"])("declares the target for the %s request from the console", (action) => {
+    const operation = SERVER_API_OPERATIONS.find(entry => entry.id === "agent_workspaces." + action);
+    expect(operation?.inputSchema).toMatchObject({
+      additionalProperties: false,
+      required: expect.arrayContaining(["targetWorkspaceId"]),
+      properties: {targetWorkspaceId: {type: "string", minLength: 1}},
+    });
+  });
+
   it("classifies workspace sharing as a confirmed repair write", () : any => {
     const operation: any = SERVER_API_OPERATIONS.find((entry?: any) : any => entry.id === "agent_workspaces.share");
     expect(operation).toMatchObject({

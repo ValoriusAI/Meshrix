@@ -147,12 +147,12 @@ export function useServerConsoleShell() {
   const runtimeValues = { serviceUrl, serviceStatusLabel };
 
 
-  const isToolListRoute = computed(() =>
-    activeRouteView.value === "admin" && ["tools", "toolList"].includes(activeRouteAdminView.value),
+  const needsToolCatalog = computed(() =>
+    activeRouteView.value === "admin" && ["tools", "toolList", "operationPermission"].includes(activeRouteAdminView.value),
   );
 
   watch(
-    [isAuthenticated, isToolListRoute],
+    [isAuthenticated, needsToolCatalog],
     ([authenticated, shouldRefresh]) => {
       if (!authenticated || !shouldRefresh) {
         return;

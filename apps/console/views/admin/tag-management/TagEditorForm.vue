@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { consoleMessages, currentConsoleLocale } from "../../../i18n/console";
 import FeatureToggle from "../../../components/FeatureToggle.vue";
 import type { TagManagementTag } from "../../../lib/tag-management-client";
 import {
@@ -64,29 +65,6 @@ const displayedLabel = computed(() => props.selectedTag
         <h3>{{ selectedTag ? tagManagementTagName(selectedTag.tagId, selectedTag.label) : tagManagementText("新建标签", "New Tag") }}</h3>
         <p>{{ selectedTag?.tagId || "custom:*" }}</p>
       </div>
-      <div class="tag-management-actions">
-        <button
-          v-if="selectedTag && selectedTag.status === 'archived'"
-          class="table-action"
-          type="button"
-          :disabled="saving"
-          @click="emit('restore')"
-        >
-          {{ tagManagementText("恢复", "Restore") }}
-        </button>
-        <button
-          v-else-if="selectedTag"
-          class="table-action danger-link"
-          type="button"
-          :disabled="saving || selectedTag.system"
-          @click="emit('archive')"
-        >
-          {{ tagManagementText("归档", "Archive") }}
-        </button>
-        <button class="tool-button" type="button" :disabled="saving" @click="emit('save')">
-          {{ saving ? tagManagementText("保存中", "Saving") : tagManagementText("保存", "Save") }}
-        </button>
-      </div>
     </div>
 
     <div class="tag-editor-grid">
@@ -94,7 +72,7 @@ const displayedLabel = computed(() => props.selectedTag
         <span>{{ tagManagementText("标签标识", "Tag ID") }}</span>
         <input v-model="editor.tagId" type="text" placeholder="custom:example" />
       </label>
-      <label>
+      <label class="choice-field">
         <span>{{ tagManagementText("类型", "Type") }}</span>
         <select v-model="editor.kind">
           <option value="role">{{ tagManagementKindName("role") }}</option>
@@ -112,7 +90,7 @@ const displayedLabel = computed(() => props.selectedTag
           {{ tagManagementText("名称由集团模板管理，并随界面语言显示。", "This name is managed by the Group template and follows the interface language.") }}
         </small>
       </label>
-      <label>
+      <label class="choice-field">
         <span>{{ tagManagementText("上级标签", "Parent Tag") }}</span>
         <select v-model="editor.parentTagId">
           <option value="">{{ tagManagementText("无上级", "No Parent") }}</option>
@@ -130,14 +108,41 @@ const displayedLabel = computed(() => props.selectedTag
         :label="tagManagementText('启用', 'Enabled')"
         :aria-label="editor.enabled ? tagManagementText('停用标签', 'Disable Tag') : tagManagementText('启用标签', 'Enable Tag')"
       />
-      <label class="tag-editor-wide">
-        <span>{{ tagManagementText("权限前置条件", "Scope Prerequisites") }}</span>
-        <textarea v-model="editor.scopePrerequisitesText" rows="3" spellcheck="false" />
-      </label>
-      <label class="tag-editor-wide">
-        <span>{{ tagManagementText("附加信息", "Metadata") }}</span>
-        <textarea v-model="editor.metadataText" rows="8" spellcheck="false" />
-      </label>
+      <details class="tag-editor-wide tag-extra" :key="selectedTag?.tagId">
+        <summary>{{ consoleMessages[currentConsoleLocale].tagEditor.advanced }}</summary>
+        <label class="tag-editor-wide">
+          <span>{{ tagManagementText("权限前置条件", "Scope Prerequisites") }}</span>
+          <textarea v-model="editor.scopePrerequisitesText" rows="3" spellcheck="false" />
+        </label>
+        <label class="tag-editor-wide">
+          <span>{{ tagManagementText("附加信息", "Metadata") }}</span>
+          <textarea v-model="editor.metadataText" rows="4" spellcheck="false" />
+        </label>
+      </details>
+    </div>
+
+    <div class="tag-management-actions horizontal-action-group">
+      <button
+        v-if="selectedTag && selectedTag.status === 'archived'"
+        class="table-action"
+        type="button"
+        :disabled="saving"
+        @click="emit('restore')"
+      >
+        {{ tagManagementText("恢复", "Restore") }}
+      </button>
+      <button
+        v-else-if="selectedTag"
+        class="table-action danger-link"
+        type="button"
+        :disabled="saving || selectedTag.system"
+        @click="emit('archive')"
+      >
+        {{ tagManagementText("归档", "Archive") }}
+      </button>
+      <button class="tool-button" type="button" :disabled="saving" @click="emit('save')">
+        {{ saving ? tagManagementText("保存中", "Saving") : tagManagementText("保存", "Save") }}
+      </button>
     </div>
 
     <dl v-if="selectedTag" class="tag-detail-meta">
@@ -149,11 +154,11 @@ const displayedLabel = computed(() => props.selectedTag
         <dt>{{ tagManagementText("状态", "Status") }}</dt>
         <dd><span class="tag-state" :class="{ archived: selectedTag.status === 'archived' }">{{ selectedTag.status === "archived" ? tagManagementText("归档", "Archived") : tagManagementText("启用", "Active") }}</span></dd>
       </div>
-      <div>
+      <div v-if="selectedTag.createdAt">
         <dt>{{ tagManagementText("创建时间", "Created At") }}</dt>
         <dd>{{ selectedTag.createdAt }}</dd>
       </div>
-      <div>
+      <div v-if="selectedTag.updatedAt">
         <dt>{{ tagManagementText("更新时间", "Updated At") }}</dt>
         <dd>{{ selectedTag.updatedAt }}</dd>
       </div>
@@ -163,14 +168,19 @@ const displayedLabel = computed(() => props.selectedTag
 
 <style scoped>
 .tag-editor-card {
+  container: tag-editor / inline-size;
   min-width: 0;
 }
 
 .tag-management-actions {
+  margin-top: var(--space-4);
+  justify-content: space-between;
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
+
+.tag-management-actions .tool-button { margin-inline-start: auto; }
 
 .tag-editor-grid {
   display: grid;
@@ -226,6 +236,14 @@ const displayedLabel = computed(() => props.selectedTag
   grid-column: 1 / -1;
 }
 
+.tag-extra summary {
+  min-height: 36px;
+  line-height: 36px;
+  color: var(--brand);
+  cursor: pointer;
+}
+.tag-extra label { margin-top: var(--space-2); }
+
 .tag-detail-meta {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -266,15 +284,16 @@ const displayedLabel = computed(() => props.selectedTag
   color: var(--console-ink-secondary);
 }
 
-@media (max-width: 900px) {
-  .tag-management-actions {
-    align-items: stretch;
-    flex-direction: column;
+@container tag-editor (max-width: 590px) {
+  .tag-editor-card .section-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
   }
 
-  .tag-editor-grid,
-  .tag-detail-meta {
-    grid-template-columns: 1fr;
-  }
+  .tag-editor-grid { grid-template-columns: minmax(0, 1fr); }
+  .tag-detail-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tag-management-actions { gap: var(--space-2); }
 }
 </style>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from "vue";
+import { consoleMessages, currentConsoleLocale } from "../../../i18n/console";
 import {
   scopeLabel,
   toolRiskLabel,
@@ -39,55 +41,40 @@ function renderScopeLabel(scopeId: string) {
 function renderToolsetLabel(toolsetId: string) {
   return toolsetLabel(toolsetId, props.toolsets);
 }
+const msg = computed(() => consoleMessages[currentConsoleLocale.value].toolCatalog);
 </script>
 
 <template>
-  <section class="tool-catalog-detail-pane" aria-label="原子工具">
-    <div class="section-header">
-      <div>
-        <h3>{{ toolset?.label || "原子工具" }}</h3>
-      </div>
-      <div class="section-tags">
-        <span>{{ toolset ? toolset.id : "未选择工具集" }}</span>
-        <span>{{ tools.length }} 个</span>
-      </div>
+  <div v-if="toolset" class="tool-list-table">
+    <div class="catalog-columns catalog-heading" aria-hidden="true">
+      <span>{{ msg.tools }}</span>
+      <span class="catalog-scope">{{ msg.scope }}</span>
+      <span>{{ msg.risk }}</span>
+      <span>{{ msg.state }}</span>
     </div>
-
-    <div
-      v-if="toolset"
-      class="job-table compact-job-table tool-list-table"
+    <details
+      v-for="tool in tools"
+      :key="tool.id"
+      class="catalog-entry"
+      :data-active="selectedToolId === tool.id"
+      :data-tool-id="tool.id"
     >
-      <div class="job-table-header">
-        <span>工具</span>
-        <span>来源</span>
-        <span>工具集</span>
-        <span>权限层级</span>
-        <span>风险</span>
-        <span>状态</span>
-      </div>
-      <div
-        v-for="tool in tools"
-        :key="tool.id"
-        class="job-row"
-        :data-active="selectedToolId === tool.id"
-        :data-tool-id="tool.id"
-      >
-        <span data-label="工具">
+      <summary class="catalog-columns">
+        <span class="catalog-name">
           <strong>{{ tool.label }}</strong>
-          <small>{{ tool.id }}</small>
         </span>
-        <span data-label="来源">
-          <strong>{{ tool.source || "未声明" }}</strong>
-          <small>{{ tool.operationId || "无操作映射" }}</small>
-        </span>
-        <span data-label="工具集">{{ tool.toolsets.map(renderToolsetLabel).join("，") || "未声明" }}</span>
-        <span data-label="权限层级">{{ tool.requiredScopes.map(renderScopeLabel).join("，") || "未声明" }}</span>
-        <span data-label="风险">{{ toolRiskLabel(tool.risk) }}</span>
-        <span data-label="状态">{{ toolStatusLabel(tool.status) }}</span>
-      </div>
-    </div>
-
-    <ConsoleEmptyState v-else-if="groupsCount === 0" title="尚未加载工具目录" />
-    <ConsoleEmptyState v-else title="选择左侧工具集后查看原子工具" />
-  </section>
+        <span class="catalog-scope">{{ tool.requiredScopes.map(renderScopeLabel).join(", ") || msg.missing }}</span>
+        <span>{{ toolRiskLabel(tool.risk) }}</span>
+        <span class="catalog-status" :data-status="tool.status">{{ toolStatusLabel(tool.status) }}</span>
+      </summary>
+      <dl class="catalog-fields">
+        <div><dt>ID</dt><dd>{{ tool.id }}</dd></div>
+        <div><dt>{{ msg.source }}</dt><dd>{{ tool.source || msg.missing }}</dd></div>
+        <div><dt>{{ msg.operation }}</dt><dd>{{ tool.operationId || msg.noMapping }}</dd></div>
+        <div><dt>{{ msg.groups }}</dt><dd>{{ tool.toolsets.map(renderToolsetLabel).join(", ") || msg.missing }}</dd></div>
+        <div><dt>{{ msg.scope }}</dt><dd>{{ tool.requiredScopes.map(renderScopeLabel).join(", ") || msg.missing }}</dd></div>
+      </dl>
+    </details>
+  </div>
+  <ConsoleEmptyState v-else :title="groupsCount ? msg.choose : msg.empty" />
 </template>

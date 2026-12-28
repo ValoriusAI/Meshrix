@@ -66,7 +66,7 @@ export function createConsoleOperationPermissionPendingController(
     options.setBusy(busy);
     try {
       await resolvePendingOperationApi(pendingOperationId, {
-        resolution,
+        resolution: resolution === "rejected" ? "denied" : resolution,
         reason: "resolved_from_console_approval_flow",
       });
       await refreshOperationPermissionPendingOperations();

@@ -191,6 +191,7 @@ export function updateWorkspaceShare(workspaceId: string, action: "share" | "uns
   return postJson<WorkspaceConsolePayload>(
     `/api/agent-workspaces/${encoded(workspaceId)}/${action}`,
     { targetWorkspaceId },
+    { safetyConfirm: action === "share" },
   );
 }
 
@@ -230,4 +231,11 @@ export function applyWorkspaceOperationRevert(payload: WorkspaceConsolePayload) 
   return postJson<WorkspaceConsolePayload>("/api/workspace/operations/revert/apply", payload, {
     safetyConfirm: true,
   });
+}
+
+export async function readWorkspaceText(workspaceId:string, filePath:string):Promise<string>{
+ const query=new URLSearchParams({workspaceId,path:filePath,includeText:"true"});
+ const payload:unknown=await getJson<unknown>("/api/workspace/files/read?"+query);
+ if(!payload||typeof payload!=="object"||!("content" in payload)||typeof payload.content!=="string")throw Error("workspace_file_unavailable");
+ return payload.content;
 }

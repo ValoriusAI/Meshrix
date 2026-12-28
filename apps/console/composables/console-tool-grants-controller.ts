@@ -144,8 +144,10 @@ export function createConsoleToolGrantsController(
         toolsets: patch.toolsets,
         toolAllow: patch.toolAllow,
         toolDeny: patch.toolDeny,
+        ...(patch.metadata ? { metadata: patch.metadata } : {}),
       });
       await refreshAfterGrantWrite(result.grant, grant.id);
+      return true;
     } catch (nextError: any) {
       options.error.value =
         nextError instanceof Error ? nextError.message : "更新工具授权失败。";

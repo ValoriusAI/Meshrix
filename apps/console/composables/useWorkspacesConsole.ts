@@ -161,17 +161,22 @@ export function useWorkspacesConsole(options: WorkspacesConsoleOptions = {}) : a
     finally { clearBusy('ws:load'); }
   }
 
+  let chainRevision = 0;
   async function loadChain(id: string) : Promise<any> {
+    const revision=++chainRevision;
     chainData.value = null; contextData.value = null; workspaceFilesData.value = null;
     resetWorkspaceAssetState();
     resetWorkspaceCheckpoints();
     try {
       const bundle: any = await workspacesClient.getWorkspaceChainBundle(id);
+      if (revision !== chainRevision || id !== selectedId.value) return;
       chainData.value = bundle.chain;
       contextData.value = bundle.context;
       workspaceFilesData.value = bundle.files;
       await loadWorkspaceCheckpoints(id);
-    } catch (e: unknown) { localError.value = errorMessage(e); }
+    } catch (e: unknown) {
+      if (revision === chainRevision && id === selectedId.value) localError.value = errorMessage(e);
+    }
   }
 
   async function reloadWorkspaceChain() : Promise<any> {

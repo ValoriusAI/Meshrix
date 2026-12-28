@@ -384,7 +384,7 @@ export function createOperationPermissionHttpRouter({
       const payload: any = parseJsonBody(requestBody);
       return complete(200, {
         schemaVersion: "v0.0.1:schema:definition-1",
-        decision: platform.policyEngine.preview(payload)
+        decision: publicOperationPermissionResponse(await platform.policyEngine.preview(payload))
       });
     }
 

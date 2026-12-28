@@ -3,12 +3,12 @@
  *
  * Generated from: packages/contracts/src/operations/operation-registry.ts
  * Generator: tools/generators/generate-operation-artifacts.ts
- * Hash: sha256:63d63f2c87aa5f7b
+ * Hash: sha256:19e433af5a95026e
  * Generated at: 2026-06-30T09:41:12.259Z
  *
  * To modify operations: edit the source operation definitions, then run the generator.
  */
-export const GENERATED_OPERATIONS_HASH = "sha256:63d63f2c87aa5f7b";
+export const GENERATED_OPERATIONS_HASH = "sha256:19e433af5a95026e";
 export const SERVER_API_OPERATIONS: any = [
   {
     "id": "readiness.baseline.status",
@@ -42698,6 +42698,32 @@ export const SERVER_API_OPERATIONS: any = [
     "rpc": {
       "method": "agent_workspaces.share"
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetWorkspaceId",
+        "workspaceId"
+      ],
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "targetWorkspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:maintain"
     ],
@@ -42735,7 +42761,8 @@ export const SERVER_API_OPERATIONS: any = [
       "fieldMap": {
         "workspaceId": [
           "workspaceId",
-          "workspace-id"
+          "workspace-id",
+          "targetWorkspaceId"
         ]
       }
     },
@@ -42747,7 +42774,8 @@ export const SERVER_API_OPERATIONS: any = [
       "fieldMap": {
         "workspaceId": [
           "workspaceId",
-          "workspace-id"
+          "workspace-id",
+          "targetWorkspaceId"
         ]
       }
     },
@@ -42763,24 +42791,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_workspaces.share",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "workspaceId"
-      ],
-      "properties": {
-        "workspaceId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,
@@ -42842,6 +42852,32 @@ export const SERVER_API_OPERATIONS: any = [
     "rpc": {
       "method": "agent_workspaces.unshare"
     },
+    "inputSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetWorkspaceId",
+        "workspaceId"
+      ],
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "safetyConfirm": {
+          "type": "boolean"
+        },
+        "targetWorkspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
     "requiredScopes": [
       "workspace:maintain"
     ],
@@ -42879,7 +42915,8 @@ export const SERVER_API_OPERATIONS: any = [
       "fieldMap": {
         "workspaceId": [
           "workspaceId",
-          "workspace-id"
+          "workspace-id",
+          "targetWorkspaceId"
         ]
       }
     },
@@ -42891,7 +42928,8 @@ export const SERVER_API_OPERATIONS: any = [
       "fieldMap": {
         "workspaceId": [
           "workspaceId",
-          "workspace-id"
+          "workspace-id",
+          "targetWorkspaceId"
         ]
       }
     },
@@ -42907,24 +42945,6 @@ export const SERVER_API_OPERATIONS: any = [
       "key": "agent_workspaces.unshare",
       "maxParallel": 1,
       "cost": 2
-    },
-    "inputSchema": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "workspaceId"
-      ],
-      "properties": {
-        "workspaceId": {
-          "type": "string"
-        },
-        "confirm": {
-          "type": "boolean"
-        },
-        "safetyConfirm": {
-          "type": "boolean"
-        }
-      }
     },
     "audit": {
       "enabled": true,

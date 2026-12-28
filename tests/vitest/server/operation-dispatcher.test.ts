@@ -1,3 +1,4 @@
+import { workspaceAssetDownstreamInput } from "../../../packages/server-runtime/src/composition/console-domain/operation-executors/workspace-asset-model.ts";
 import { describe, expect, it, vi } from "vitest";
 import {
   OPERATION_PROOF_PROFILES,
@@ -923,4 +924,12 @@ describe("operation dispatcher behavior", () : any => {
     expect(invoke({ ...subject, orgId: "org-other" })).not.toBe(original);
     expect(invoke({ ...subject, subjectId: "subject-other" })).not.toBe(original);
   });
+});
+
+it("keeps workspace text distinct from an intentionally empty binary file",()=>{
+ const text=workspaceAssetDownstreamInput({content:{content:"示例"}},{path:"notes.md"});
+ expect(text.content).toBe("示例");
+ expect(Object.hasOwn(text,"contentBase64")).toBe(false);
+ const empty=workspaceAssetDownstreamInput({content:{contentBase64:""}},{path:"empty.dat"});
+ expect(empty.contentBase64).toBe("");
 });

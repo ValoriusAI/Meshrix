@@ -15,8 +15,7 @@ const {
 
 const showOperationsSection = computed(() =>
   canAccessAdminView("jobs") ||
-  canAccessAdminView("opsMonitor") ||
-  canAccessAdminView("managedEndpoints")
+  canAccessAdminView("opsMonitor")
 );
 </script>
 
@@ -38,14 +37,6 @@ const showOperationsSection = computed(() =>
       href="#/admin/ops-monitor"
       subtle
       @activate="openAdmin('opsMonitor')"
-    />
-    <ConsoleSideNavLink
-      v-if="canAccessAdminView('managedEndpoints')"
-      :active="activeRouteView === 'admin' && activeRouteAdminView === 'managedEndpoints'"
-      :label="msg.nav.managedEndpoints"
-      href="#/admin/managed-endpoints"
-      subtle
-      @activate="openAdmin('managedEndpoints')"
     />
   </section>
 </template>

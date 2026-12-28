@@ -768,7 +768,7 @@ export function createApprovalFlowActionGuard() : any {
   return { isBusy, run };
 }
 
-export function useApprovalFlowViewController() : any {
+export function useApprovalFlowViewController(initialStatus: ApprovalFlowStatus = "pending") : any {
   const {
   approvalFlowConsole,
 } = useServerConsoleShellContext().approvals;
@@ -911,7 +911,7 @@ export function useApprovalFlowViewController() : any {
   }
 
   onMounted(() : any => {
-    void refreshApprovalFlow({ reset: true });
+    void selectApprovalFlowStatus(initialStatus);
   });
 
   return {

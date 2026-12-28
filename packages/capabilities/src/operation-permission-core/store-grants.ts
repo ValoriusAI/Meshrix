@@ -15,6 +15,7 @@ import {
   localMcpTargetBindingDecision,
   normalizeDynamicUpstreamCapabilities,
   normalizeGrantInput,
+  issuedToolCapabilities,
   randomId,
   readBearerToken,
   rejectUnknownGrantCapabilities,
@@ -319,6 +320,7 @@ export function createGrantStoreMethods(ctx?: any) : any {
       stringifyJson(grant.allowedCidrs),
       stringifyJson({
         ...sanitizeGrantMetadata(grant.metadata),
+        issuedToolCapabilities: grant.metadata?.issuedToolCapabilities,
         kernelCapabilities: normalizeKernelCapabilities(grant.capabilities)
       }),
       grant.reason,
@@ -420,7 +422,8 @@ export function createGrantStoreMethods(ctx?: any) : any {
       ...baseGrant,
       metadata: {
         ...stampGrantPolicyRevision(sanitizeGrantMetadata(baseGrant.metadata), policyRevision),
-        ...credentialMetadata
+        ...credentialMetadata,
+        issuedToolCapabilities: capabilities
       },
       tokenHash: hashToken(token),
       tokenPrefix: `${token.slice(0, 10)}...`
@@ -472,6 +475,15 @@ export function createGrantStoreMethods(ctx?: any) : any {
       throw error;
     }
     rejectUnknownGrantCapabilities(patch);
+    if (patch.metadata && Object.hasOwn(patch.metadata, "permissionBaseVersion")) {
+      const { permissionBaseVersion, ...metadata } = patch.metadata;
+      if (permissionBaseVersion !== existing.updatedAt) {
+        throw Object.assign(new Error("Tool grant changed. Reload it before saving."), {
+          code: "grant_version_conflict", status: 409, statusCode: 409
+        });
+      }
+      patch = { ...patch, metadata };
+    }
     const updated: any = normalizeGrantAgainstCurrentCatalog(
       {
         ...patch,
@@ -487,6 +499,9 @@ export function createGrantStoreMethods(ctx?: any) : any {
       },
       existing
     );
+    // Grant edits cannot change issuance facts. Only rotation may replace them.
+    updated.metadata.capabilitySetHash = existing.metadata.capabilitySetHash;
+    updated.metadata.issuedToolCapabilities = issuedToolCapabilities(existing, registry);
     const owners: any = resolveGrantOwners(updated);
     db.transaction(() : any => {
       assertGrantOwnersActive(existing.owners);
@@ -603,7 +618,8 @@ export function createGrantStoreMethods(ctx?: any) : any {
       enabled: true,
       metadata: {
         ...stampGrantPolicyRevision(sanitizeGrantMetadata(existing.metadata), policyRevision),
-        ...credentialMetadata
+        ...credentialMetadata,
+        issuedToolCapabilities: capabilities
       },
       tokenHash: hashToken(token),
       tokenPrefix: `${token.slice(0, 10)}...`,
@@ -1516,8 +1532,14 @@ export function createGrantStoreMethods(ctx?: any) : any {
     }
     const delegatedParent: any = activeDelegatedParent(grant);
     if (!delegatedParent.ok) return delegatedParent;
+    // Resume has no bearer. Bind the capability to the original issuance,
+    // the captured grant projection and the specific requested tool.
+    const capability = tool && expectedProjectionFingerprint ? toolExecuteCapabilityId(tool.id) : "";
+    const issued = capability ? issuedToolCapabilities(grant, registry) : [];
+    const current = capability && issued.includes(capability)
+      ? { ...grant, capabilities: [capability] } : grant;
     return finishGrantAuthorization({
-      grant,
+      grant: current,
       parentGrant: delegatedParent.parentGrant,
       request,
       requiredScopes,

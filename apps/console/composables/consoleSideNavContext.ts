@@ -181,7 +181,7 @@ export function createConsoleSideNavContext(shell: ServerConsoleShellContext): C
   }
 
   function syncSideNavDirectoryFromRoute(view: unknown) : any {
-    const shouldOpen: any = isSideNavDirectoryView(view) && !sideNavDirectoryNarrow.value;
+    const shouldOpen: any = view === "approval" && !sideNavDirectoryNarrow.value;
     sideNavDirectoryOpen.value = shouldOpen;
   }
 

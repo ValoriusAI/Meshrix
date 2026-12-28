@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, watch } from "vue";
+import DeviceDesk from "../../components/desks/DeviceDesk.vue";
+import {displayResult, type Job, type Station, type JobInput} from "../../components/desks/desk-models";
 import StatusPill from "@meshrix/ui-console/status-pill";
 import { formatCompactDate } from "@meshrix/ui-console/console-format-utils";
 import { useServerConsoleShellContext } from "#meshrix/console/server-console-shell-context";
@@ -172,10 +174,63 @@ const hasResult = computed(
 const hasProgress = computed(
   () => taskDetail.value && taskDetail.value.task.progress !== null && taskDetail.value.task.progress !== undefined,
 );
+const admin=ref(false)
+const stations=computed<Station[]>(()=>endpoints.value.map(e=>({
+ id:e.endpointId,label:e.label,state:e.state,seen:lastContactLabel(e.endpointId),
+ spaces:(e.publishedWorkspaces??[]).map(w=>({id:w.workspaceId,label:w.label})),
+ capabilities:(e.publishedCapabilities??[]).map(cap=>{
+   const entries=Object.entries(cap.inputSchema?.properties??{})
+   const [key,field]=entries[0]??[]
+   const options=field&&typeof field==="object"&&"enum" in field&&Array.isArray(field.enum)&&field.enum.every((v:unknown)=>typeof v==="string")?field.enum:[]
+   const label=field&&typeof field==="object"&&"title" in field&&typeof field.title==="string"?field.title:key
+   return {id:cap.capabilityId,label:cap.label,revision:cap.revision,allowed:e.allowedCapabilityIds.includes(cap.capabilityId),
+    ...(entries.length===1&&key&&options.length?{field:{key,label:label||key,options}}:{})}
+ })
+})))
+watch(endpoints,(list)=>{
+ if(!selectedEndpointId.value){
+  const first=list.find(e=>e.state==="active")??list[0]
+  if(first)selectEndpoint(first.endpointId)
+ }
+},{immediate:true})
+const jobs=computed<Job[]>(()=>endpointTasks.value.map(task=>({
+ id:task.taskId,label:publishedCapabilities.value.find(c=>c.capabilityId===task.capabilityId)?.label||task.capabilityId,
+ workspace:publishedWorkspaces.value.find(w=>w.workspaceId===task.workspaceId)?.label,
+ state:task.state,created:task.createdAtMs,updated:task.updatedAtMs,
+ result:displayResult(task.result??task.progress),error:task.errorCode,
+ canCancel:!task.cancelRequested&&!task.terminalAtMs&&!["succeeded","failed","cancelled"].includes(task.state)
+})))
+async function saveCapabilities(id:string,allowed:string[]){
+ const e=selectedEndpoint.value
+ if(!canManage.value||!e||id!==e.endpointId||e.state!=="active")return
+ const published=new Set((e.publishedCapabilities??[]).map(cap=>cap.capabilityId))
+ if(allowed.some(key=>!published.has(key)))return
+ allowedIds.value=[...new Set([...allowed,...e.allowedCapabilityIds.filter(key=>!published.has(key))])]
+ editLabel.value=e.label
+ await savePolicy()
+}
+async function submit(data:JobInput){
+ if(selectedEndpointId.value!==data.station||!canExecute.value)return
+ capabilityId.value=data.capability
+ workspaceId.value=data.workspace
+ inputText.value=data.json
+ await submitTask()
+}
+async function cancelSelected(id:string){
+ if(!canExecute.value||!endpointTasks.value.some(t=>t.taskId===id))return
+ selectTask(id)
+ await refreshTaskDetail()
+ if(taskDetail.value?.task.taskId===id&&cancellableTask.value)await cancelTask()
+ await refresh()
+}
 </script>
 
 <template>
-  <section class="managed-endpoints-layout" :aria-busy="loading">
+  <DeviceDesk v-if="!admin" :locale="currentConsoleLocale" :stations="stations" :selected="selectedEndpointId" :jobs="jobs"
+    :manage="canManage" :execute="canExecute" :advanced="!!stations.length||canManage" :busy="loading||!!actionBusy" :error="errorText" :awaiting="orgPendingPermissions.length"
+    @admin="admin=true" @select="selectEndpoint" @policy="saveCapabilities" @submit="submit" @refresh="refresh" @cancel="cancelSelected" />
+  <section v-else class="managed-endpoints-layout" :aria-busy="loading">
+    <button type="button" class="table-action" @click="admin=false">← {{consoleMessages[currentConsoleLocale].desks.devices}}</button>
     <section class="surface-card">
       <div class="section-header">
         <button
@@ -694,7 +749,7 @@ const hasProgress = computed(
 }
 .managed-device-item.is-active,
 .managed-task-item.is-active {
-  border-color: var(--console-accent, currentColor);
+  border-color: var(--brand);
 }
 .managed-device-label {
   font-weight: 600;

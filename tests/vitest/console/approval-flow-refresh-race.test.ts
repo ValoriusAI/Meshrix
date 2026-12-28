@@ -34,6 +34,17 @@ describe("governed operation approval refresh generations", () : any => {
     expect(refreshOperationPermissionPendingOperations).toHaveBeenCalledTimes(1);
   });
 
+  it("sends the registered decision values for both review actions", async () => {
+    const controller = createConsoleOperationPermissionPendingController({
+      clearBusy: vi.fn(), error: ref(""), setBusy: vi.fn()
+    });
+    apiMocks.listPendingOperations.mockResolvedValue({pendingOperations: []});
+    for (const [action, expected] of [["approved", "approved"], ["rejected", "denied"]] as const) {
+      await controller.resolveOperationPermissionPendingOperation("item", action);
+      expect(apiMocks.resolvePendingOperation).toHaveBeenLastCalledWith("item", expect.objectContaining({resolution: expected}));
+    }
+  });
+
   it("does not let an older response overwrite the latest list", async () : Promise<any> => {
     const stale: any = deferred<any>();
     const latest: any = deferred<any>();
