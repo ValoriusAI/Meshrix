@@ -198,4 +198,30 @@ describe("production ingress contract", () : any => {
       code: "production_ingress_trusted_proxies_invalid"
     }));
   });
+
+  it("admits explicitly allowlisted transitional public origins during DNS cutover while rejecting unknown hosts", () : any => {
+    const contract: any = createProductionIngressContract({
+      mode: "trusted-proxy",
+      advertisedBaseUrl: "https://console.example.invalid",
+      additionalPublicOrigins: "https://legacy-console.example.invalid",
+      trustedProxies: "127.0.0.1,::1,172.16.0.0/12"
+    });
+    expect(contract.admit(request({
+      remoteAddress: "172.18.0.1",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-host": "legacy-console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: true, source: "trusted-proxy" });
+    expect(contract.admit(request({
+      remoteAddress: "172.18.0.1",
+      headers: {
+        host: "untrusted.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: false, status: 400, code: "production_ingress_forwarding_metadata_invalid" });
+  });
 });

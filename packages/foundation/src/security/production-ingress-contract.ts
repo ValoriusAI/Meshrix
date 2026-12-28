@@ -23,6 +23,7 @@ interface IngressRequest {
 interface ProductionIngressOptions {
   mode?: string;
   advertisedBaseUrl?: string;
+  additionalPublicOrigins?: string;
   trustedProxies?: string;
   cookieSecure?: string;
 }
@@ -95,6 +96,7 @@ function hasForwardingHeaders(request?: IngressRequest): boolean {
 export function createProductionIngressContract({
   mode = process.env[PRODUCTION_INGRESS_MODE_ENV] || "",
   advertisedBaseUrl = "",
+  additionalPublicOrigins = process.env.MESHRIX_ADDITIONAL_PUBLIC_ORIGINS || "",
   trustedProxies = process.env.MESHRIX_TRUSTED_PROXIES || "",
   cookieSecure = process.env.MESHRIX_COOKIE_SECURE || "auto"
 }: ProductionIngressOptions = {}) {
@@ -111,7 +113,16 @@ export function createProductionIngressContract({
   }
 
   const publicOrigin = securePublicOrigin(advertisedBaseUrl);
-  const publicUrl = new URL(publicOrigin);
+  const extraOrigins = String(additionalPublicOrigins || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .map((entry) => securePublicOrigin(entry));
+  const allowedHostPorts = new Map<string, string>();
+  for (const origin of [publicOrigin, ...extraOrigins]) {
+    const parsedUrl = new URL(origin);
+    allowedHostPorts.set(parsedUrl.host.toLowerCase(), parsedUrl.port || "443");
+  }
   const trustedProxyAddresses = normalizedTrustedProxyAddresses(trustedProxies);
   if (
     ["never", "0", "false"].includes(
@@ -160,22 +171,24 @@ export function createProductionIngressContract({
       const port = singleHeader(request?.headers?.["x-forwarded-port"]);
       const clientChain = forwardedForChain(request);
       const cfIp = cfConnectingIp(request);
-      const expectedPort = publicUrl.port || "443";
-      const expectedHost = publicUrl.host.toLowerCase();
+      const candidateHost = forwardedHost || requestHost;
+      const expectedPort = allowedHostPorts.get(candidateHost);
 
       // Direct Cloudflare Tunnel trusted-proxy ingress supplies validated
-      // `cf-connecting-ip`, `x-forwarded-proto: https`, and `Host` matching
-      // `publicUrl.host` without synthesizing `x-forwarded-host`/`x-forwarded-port`.
+      // `cf-connecting-ip`, `x-forwarded-proto: https`, and `Host` (or
+      // `x-forwarded-host`) matching an allowed public origin.
       const hasCfTunnelMetadata =
         Boolean(cfIp) &&
+        expectedPort !== undefined &&
         protocol === "https" &&
-        (forwardedHost ? forwardedHost === expectedHost : requestHost === expectedHost) &&
+        (!forwardedHost || !requestHost || allowedHostPorts.has(requestHost)) &&
         (port ? port === expectedPort : expectedPort === "443") &&
         (request?.headers?.["x-forwarded-for"] === undefined || clientChain.length >= 1);
 
       const hasStandardProxyMetadata =
+        expectedPort !== undefined &&
         protocol === "https" &&
-        forwardedHost === expectedHost &&
+        Boolean(forwardedHost) &&
         port === expectedPort &&
         clientChain.length === 1;
 
