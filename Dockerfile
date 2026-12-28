@@ -31,7 +31,7 @@ COPY plugins/agents/openclaw/package.json ./plugins/agents/openclaw/package.json
 COPY plugins/agents/opencode/package.json ./plugins/agents/opencode/package.json
 COPY plugins/agents/pi/package.json ./plugins/agents/pi/package.json
 COPY vendor ./vendor
-COPY --from=pactium package.json LICENSE ../Pactium/
+COPY --from=pactium package.json package-lock.json LICENSE ../Pactium/
 COPY --from=pactium bin ../Pactium/bin
 COPY --from=pactium dist ../Pactium/dist
 COPY --from=pactium vectors ../Pactium/vectors
@@ -45,6 +45,8 @@ RUN --mount=type=cache,target=${ROOTFS}var/cache/apt,sharing=locked \
 ARG NPM_REGISTRY=https://registry.npmjs.org/
 RUN --mount=type=cache,id=meshrix-core-npm,target=${ROOTFS}var/cache/meshrix/npm,sharing=locked \
     npm config set registry "${NPM_REGISTRY}" \
+    && npm ci --prefix ../Pactium --omit=dev --ignore-scripts \
+      --cache="${ROOTFS}var/cache/meshrix/npm" \
     && npm_config_build_from_source=true npm_config_nodedir="${ROOTFS}usr/local" npm ci --foreground-scripts --loglevel=info \
       --cache="${ROOTFS}var/cache/meshrix/npm" \
       --fetch-retries=5 \
@@ -70,7 +72,7 @@ RUN npm prune --omit=dev \
     && if [ -L node_modules/pactium ]; then \
       rm node_modules/pactium \
       && mkdir -p node_modules/pactium \
-      && cp -R ../Pactium/package.json ../Pactium/LICENSE ../Pactium/bin ../Pactium/dist ../Pactium/vectors node_modules/pactium/; \
+      && cp -R ../Pactium/package.json ../Pactium/LICENSE ../Pactium/bin ../Pactium/dist ../Pactium/vectors ../Pactium/node_modules node_modules/pactium/; \
     fi
 
 FROM deps AS build-ui
