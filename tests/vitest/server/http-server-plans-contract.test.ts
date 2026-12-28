@@ -19,6 +19,7 @@ import {
   type GovernedPlanService
 } from "@meshrix/server-runtime/plans/governed-plan-service";
 import { createHttpServerRequestHandler } from "../../../apps/server/runtime/http-server-routes.ts";
+import { createGovernedPlansRequestGuard } from "../../../apps/server/runtime/http-server-plans.ts";
 
 class CapturedResponse extends EventEmitter {
   readonly headers: Record<string, unknown> = {};
@@ -541,6 +542,203 @@ describe("governed /api/plans single authoritative Pactium plan-tree projection 
       expect(patched.body?.tasks[0]?.status).toBe("completed");
       expect(patched.body?.tasks[2]?.title).toBe("Publish");
     } finally {
+      await service.close();
+      await runtime.close();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("enforces default-deny on all /api/plans* variants, 1 MiB body cap (413), anti-replay timestamp/nonce, trusted cf-connecting-ip, and per-IP/invalid-auth/per-token burst limits", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "meshrix-plans-security-"));
+    const runtime = createMeshrixPactiumRuntime({ dataDir: tmpDir });
+    const service = createGovernedPlanService({
+      userDataPath: tmpDir,
+      pactiumRuntime: runtime,
+      runtimeOptions: { planAuthoritySeed: new Uint8Array(32).fill(0x63) }
+    });
+    const prevTrusted = process.env.MESHRIX_TRUSTED_PROXIES;
+    process.env.MESHRIX_TRUSTED_PROXIES = "127.0.0.1,::1,172.16.0.0/12";
+
+    try {
+      const handler = createPlansHandler(service);
+
+      // 1. Default-deny across trailing slash, v1, tokens, and deep subpaths
+      for (const p of [
+        "/api/plans/",
+        "/api/plans/tokens",
+        "/api/plans/tokens/tok_x",
+        "/api/v1/plans",
+        "/api/v1/plans/alpha/extra"
+      ]) {
+        const res = await invoke(handler, "GET", p);
+        expect(res.status, p).toBe(401);
+        expect(res.headers["cache-control"]).toBe("no-store");
+      }
+
+      const writer = await service.issueAccessToken({
+        accountId: "acct-sec",
+        allowedPlanIds: ["plan-sec"],
+        canWrite: true
+      });
+      const authHeaders = { authorization: `Bearer ${writer.bearerToken}` };
+
+      // 2. Hard 1 MiB (1_048_576 bytes) streamed body cap returns 413 before buffering
+      const oversizedPayload = JSON.stringify({
+        planId: "plan-sec",
+        title: "Oversized",
+        description: "a".repeat(1_048_576 + 128)
+      });
+      const reqLarge: any = Readable.from([Buffer.from(oversizedPayload)]);
+      reqLarge.method = "POST";
+      reqLarge.url = "/api/plans";
+      reqLarge.headers = {
+        accept: "application/json",
+        "content-type": "application/json",
+        "content-length": String(Buffer.byteLength(oversizedPayload)),
+        ...authHeaders
+      };
+      reqLarge.socket = { remoteAddress: "127.0.0.1", encrypted: false };
+      const resLarge = new CapturedResponse();
+      await handler(reqLarge, resLarge);
+      expect(resLarge.statusCode).toBe(413);
+
+      // Also verify streamed oversized body WITHOUT Content-Length header returns 413
+      const chunk = Buffer.alloc(512 * 1024, 0x61);
+      const reqStreamLarge: any = Readable.from([chunk, chunk, Buffer.alloc(1024, 0x62)]);
+      reqStreamLarge.method = "POST";
+      reqStreamLarge.url = "/api/plans";
+      reqStreamLarge.headers = {
+        accept: "application/json",
+        "content-type": "application/json",
+        ...authHeaders
+      };
+      reqStreamLarge.socket = { remoteAddress: "127.0.0.1", encrypted: false };
+      const resStreamLarge = new CapturedResponse();
+      await handler(reqStreamLarge, resStreamLarge);
+      expect(resStreamLarge.statusCode).toBe(413);
+
+      // 3. Anti-replay timestamp skew + nonce replay rejection
+      const nowSec = String(Math.floor(Date.now() / 1000));
+      const staleSec = String(Math.floor((Date.now() - 600_000) / 1000));
+      const futureSec = String(Math.floor((Date.now() + 600_000) / 1000));
+      expect((await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-timestamp": nowSec, "x-meshrix-nonce": "nonce-valid-00000001" }
+      })).status).toBe(200);
+      const replayRes = await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-timestamp": nowSec, "x-meshrix-nonce": "nonce-valid-00000001" }
+      });
+      expect(replayRes.status).toBe(409);
+      expect(replayRes.body?.error?.code).toBe("plans_nonce_replayed");
+      expect((await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-timestamp": staleSec }
+      })).status).toBe(401);
+      expect((await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-timestamp": futureSec }
+      })).status).toBe(401);
+      expect((await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-timestamp": "not-a-time" }
+      })).status).toBe(401);
+      expect((await invoke(handler, "GET", "/api/plans", {
+        headers: { ...authHeaders, "x-meshrix-nonce": "short" }
+      })).status).toBe(400);
+
+      // 4. Steeper invalid-auth rate limit per IP (default 20/min) returns 429 + Retry-After
+      const prevAuthFailLimit = process.env.MESHRIX_PLANS_RATE_LIMIT_AUTH_FAIL_IP_PER_MINUTE;
+      process.env.MESHRIX_PLANS_RATE_LIMIT_AUTH_FAIL_IP_PER_MINUTE = "3";
+      try {
+        const strictHandler = createPlansHandler(service);
+        for (let i = 0; i < 3; i += 1) {
+          const res = await invoke(strictHandler, "GET", "/api/plans", {
+            headers: {
+              authorization: "Bearer invalid-token",
+              "cf-connecting-ip": "203.0.113.50"
+            }
+          });
+          expect(res.status).toBe(401);
+        }
+        const limited = await invoke(strictHandler, "GET", "/api/plans", {
+          headers: {
+            authorization: "Bearer invalid-token",
+            "cf-connecting-ip": "203.0.113.50"
+          }
+        });
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers["retry-after"])).toBeGreaterThanOrEqual(1);
+
+        // Distinct trusted client IP through CIDR peer is not blocked by 203.0.113.50's bucket
+        const reqOtherIp: any = Readable.from([]);
+        reqOtherIp.method = "GET";
+        reqOtherIp.url = "/api/plans";
+        reqOtherIp.headers = {
+          accept: "application/json",
+          "cf-connecting-ip": "203.0.113.51",
+          ...authHeaders
+        };
+        reqOtherIp.socket = { remoteAddress: "172.18.0.1", encrypted: false };
+        const resOtherIp = new CapturedResponse();
+        await strictHandler(reqOtherIp, resOtherIp);
+        expect(resOtherIp.statusCode).toBe(200);
+      } finally {
+        if (prevAuthFailLimit === undefined) delete process.env.MESHRIX_PLANS_RATE_LIMIT_AUTH_FAIL_IP_PER_MINUTE;
+        else process.env.MESHRIX_PLANS_RATE_LIMIT_AUTH_FAIL_IP_PER_MINUTE = prevAuthFailLimit;
+      }
+
+      // 5. Spoofed cf-connecting-ip from untrusted peer cannot evade per-IP rate limiting
+      const guard = createGovernedPlansRequestGuard({ perIpLimit: 2, perTokenLimit: 100, perIpAuthFailLimit: 2 });
+      const invokeFrom = async (remoteAddress: string, cfIp: string) => {
+        const req: any = Readable.from([]);
+        req.method = "GET";
+        req.url = "/api/plans";
+        req.headers = { accept: "application/json", "cf-connecting-ip": cfIp, ...authHeaders };
+        req.socket = { remoteAddress, encrypted: false };
+        const res = new CapturedResponse();
+        const { handleGovernedPlansRequest } = await import("../../../apps/server/runtime/http-server-plans.ts");
+        await handleGovernedPlansRequest({
+          request: req,
+          response: res,
+          requestBody: Buffer.alloc(0),
+          method: "GET",
+          url: new URL("/api/plans", "http://127.0.0.1"),
+          consoleAuth: { getSessionFromRequest: () => null },
+          operationPermissionPlatform: null,
+          governedPlanService: service,
+          plansGuard: guard
+        });
+        return res.statusCode;
+      };
+      expect(await invokeFrom("198.51.100.99", "203.0.113.1")).toBe(200);
+      expect(await invokeFrom("198.51.100.99", "203.0.113.2")).toBe(200);
+      expect(await invokeFrom("198.51.100.99", "203.0.113.3")).toBe(429);
+
+      // 6. Per-token burst limit applies across distinct IPs
+      const tokGuard = createGovernedPlansRequestGuard({ perIpLimit: 100, perTokenLimit: 2, perIpAuthFailLimit: 10 });
+      const invokeWithGuard = async (cfIp: string) => {
+        const req: any = Readable.from([]);
+        req.method = "GET";
+        req.url = "/api/plans";
+        req.headers = { accept: "application/json", "cf-connecting-ip": cfIp, ...authHeaders };
+        req.socket = { remoteAddress: "127.0.0.1", encrypted: false };
+        const res = new CapturedResponse();
+        const { handleGovernedPlansRequest } = await import("../../../apps/server/runtime/http-server-plans.ts");
+        await handleGovernedPlansRequest({
+          request: req,
+          response: res,
+          requestBody: Buffer.alloc(0),
+          method: "GET",
+          url: new URL("/api/plans", "http://127.0.0.1"),
+          consoleAuth: { getSessionFromRequest: () => null },
+          operationPermissionPlatform: null,
+          governedPlanService: service,
+          plansGuard: tokGuard
+        });
+        return res.statusCode;
+      };
+      expect(await invokeWithGuard("203.0.113.10")).toBe(200);
+      expect(await invokeWithGuard("203.0.113.11")).toBe(200);
+      expect(await invokeWithGuard("203.0.113.12")).toBe(429);
+    } finally {
+      if (prevTrusted === undefined) delete process.env.MESHRIX_TRUSTED_PROXIES;
+      else process.env.MESHRIX_TRUSTED_PROXIES = prevTrusted;
       await service.close();
       await runtime.close();
       rmSync(tmpDir, { recursive: true, force: true });

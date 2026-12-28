@@ -167,4 +167,35 @@ describe("production ingress contract", () : any => {
       }
     }))).toMatchObject({ ok: false, status: 400, code: "production_ingress_forwarding_metadata_invalid" });
   });
+
+  it("supports IPv4 CIDR trusted proxy ranges (e.g. Docker bridge 172.16.0.0/12) and rejects overly broad CIDRs", () : any => {
+    const contract: any = createProductionIngressContract({
+      mode: "trusted-proxy",
+      advertisedBaseUrl: "https://console.example.invalid",
+      trustedProxies: "127.0.0.1,::1,172.16.0.0/12"
+    });
+    expect(contract.admit(request({
+      remoteAddress: "172.18.0.1",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: true, source: "trusted-proxy" });
+    expect(contract.admit(request({
+      remoteAddress: "172.32.0.1",
+      headers: {
+        host: "console.example.invalid",
+        "x-forwarded-proto": "https",
+        "cf-connecting-ip": "203.0.113.42"
+      }
+    }))).toMatchObject({ ok: false, status: 403, code: "production_ingress_untrusted_peer" });
+    expect(() : any => createProductionIngressContract({
+      mode: "trusted-proxy",
+      advertisedBaseUrl: "https://console.example.invalid",
+      trustedProxies: "0.0.0.0/0"
+    })).toThrowError(expect.objectContaining({
+      code: "production_ingress_trusted_proxies_invalid"
+    }));
+  });
 });

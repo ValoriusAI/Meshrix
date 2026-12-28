@@ -1,10 +1,9 @@
-import { isIP } from "node:net";
-
 import {
   cfConnectingIp,
   forwardedForChain,
   isLoopbackAddress,
   isTrustedProxyAddress,
+  isValidTrustedProxyEntry,
   normalizeIpAddress
 } from "./trusted-client-ip.ts";
 
@@ -46,7 +45,7 @@ function normalizedTrustedProxyAddresses(value = ""): readonly string[] {
   if (
     entries.length === 0 ||
     entries.length > MAX_TRUSTED_PROXIES ||
-    entries.some((entry) => isIP(entry) === 0) ||
+    entries.some((entry) => !isValidTrustedProxyEntry(entry)) ||
     new Set(entries).size !== entries.length
   ) {
     throw controlledError("production_ingress_trusted_proxies_invalid");
