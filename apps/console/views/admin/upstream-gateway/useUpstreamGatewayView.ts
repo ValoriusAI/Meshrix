@@ -10,11 +10,11 @@ import {
   type UpstreamGatewayService,
 } from "../../../lib/upstream-gateway-client";
 
-export function useUpstreamGatewayView() : any {
+export function useUpstreamGatewayView() {
   const loading: any = ref(false);
   const error: any = ref("");
   const status: any = ref("");
-  const services: any = ref<UpstreamGatewayService[]>([]);
+  const services = ref<UpstreamGatewayService[]>([]);
   const selectedServiceId: any = useConsoleUrlState("gateway.service", "");
   const audit: any = ref<UpstreamGatewayAuditItem[]>([]);
   const metrics: any = ref<UpstreamGatewayMetrics>({});

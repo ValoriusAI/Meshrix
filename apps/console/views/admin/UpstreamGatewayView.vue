@@ -3,7 +3,6 @@ import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import ServiceDesk from "../../components/desks/ServiceDesk.vue";
 import type {Service, ServiceDraft} from "../../components/desks/desk-models";
-import type {UpstreamGatewayService} from "../../lib/upstream-gateway-client";
 import {startServiceDraft} from "./upstream-service-publish/connection-draft";
 import { useUpstreamGatewayView } from "./upstream-gateway/useUpstreamGatewayView";
 import {
@@ -48,7 +47,7 @@ function stateLabel(state: string): string {
 }
 const admin=ref(false)
 const router=useRouter()
-const entries=computed<Service[]>(()=>services.value.map((s:UpstreamGatewayService)=>({
+const entries=computed<Service[]>(()=>services.value.map((s)=>({
  id:s.serviceId,label:s.label||s.serviceId,disabled:s.disabled,protocol:s.serviceProtocol||"http",
  operations:(s.operations||[]).map(op=>({key:op.operationKey,path:op.path,method:op.method,risk:op.risk}))
 })))
