@@ -127,6 +127,9 @@ export function grantProjectionDescriptor(grant: Record<string, any> = {}, {
     toolsets: normalizeStringList(grant.toolsets).sort(),
     toolAllow: normalizeStringList(grant.toolAllow).sort(),
     toolDeny: normalizeStringList(grant.toolDeny).sort(),
+    // Keep pre-existing projections stable unless a restriction is present.
+    ...(Array.isArray(normalizedMetadata.approvalToolIds) && normalizedMetadata.approvalToolIds.length
+      ? { approvalToolIds: normalizeStringList(normalizedMetadata.approvalToolIds).sort() } : {}),
     scopes: normalizeStringList(grant.scopes).sort(),
     dynamicCapabilities: normalizeDynamicUpstreamCapabilities(grant.dynamicCapabilities).sort(),
     allowedServiceIds: normalizeStringList(grant.allowedServiceIds).sort(),

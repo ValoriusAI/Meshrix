@@ -207,10 +207,10 @@ describe("operation-permission core policy and HTTP behavior", () : any => {
         effect: "allow",
         payload: {
           toolId: "tool.alpha",
-          grantId: "grant-1",
-          profileId: "profile-1",
+          grantId: "[redacted]",
+          profileId: "[redacted]",
           input: { message: "hello" },
-          context: { source: "http" },
+          context: "[redacted]",
           dryRun: true
         }
       }
@@ -262,6 +262,29 @@ describe("operation-permission core policy and HTTP behavior", () : any => {
         }
       }
     });
+  });
+
+  it("evaluates a single-tool draft without changing the saved grant or writing a preview decision", async () => {
+    const grant = { id: "g", metadata: { approvalToolIds: ["a"] }, toolDeny: ["b"] };
+    const appendPolicyDecision = vi.fn();
+    const engine = createToolPolicyEngine({
+      registry: { getTool: (id: string) => ({ id }) },
+      store: { getRawGrant: async () => grant, appendPolicyDecision },
+      securityPermissions: { evaluatePolicy: ({ grant: source, tool }: {grant: typeof grant; tool: {id: string}}) =>
+        source.toolDeny.includes(tool.id) ? {effect: "deny", allowed: false} : {effect: "allow", allowed: true} }
+    });
+    const preview = (toolId: string, toolRule?: string) =>
+      engine.preview({ grantId: "g", toolId, input: {}, grant: {toolRule}, dryRun: true });
+    expect(await preview("a")).toMatchObject({effect: "require_approval", allowed: false});
+    expect(await preview("a", "inherit")).toMatchObject({effect: "allow"});
+    expect(await preview("b", "ask")).toMatchObject({effect: "require_approval"});
+    expect(await preview("b")).toMatchObject({effect: "deny"});
+    expect(await preview("c", "deny")).toMatchObject({effect: "deny"});
+    expect(appendPolicyDecision).not.toHaveBeenCalled();
+    expect(await engine.evaluate({ grant, tool: {id: "a"} })).toMatchObject({ effect: "require_approval" });
+    expect(await engine.evaluate({ grant: {...grant, toolDeny: ["a"]}, tool: {id: "a"} })).toMatchObject({effect: "deny"});
+    expect(await engine.evaluate({ grant: { type: "delegated-mcp-child", parentGrantId: "g", toolDeny: [] }, tool: {id: "a"} })).toMatchObject({ effect: "require_approval" });
+    expect(await engine.evaluate({ grant, tool: {id: "c"} })).toMatchObject({ effect: "allow" });
   });
 
   it("allows policy decisions, dedupes missing entries, and records fresh grant state", async () : Promise<any> => {

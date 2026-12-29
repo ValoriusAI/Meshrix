@@ -60,6 +60,7 @@ vi.mock("@meshrix/protocols/http/http-utils", () : any => ({
 
 import { createOperationPermissionHttpRouter } from "../../../packages/capabilities/src/operation-permission-core/http.ts";
 import { createToolCatalog } from "../../../packages/capabilities/src/operation-permission-core/catalog.ts";
+import { createToolPolicyEngine } from "../../../packages/capabilities/src/operation-permission-core/policy.ts";
 import { createToolExecutionRuntime } from "../../../packages/capabilities/src/operation-permission-core/runtime.ts";
 import { pendingResumeInput } from "../../../packages/capabilities/src/operation-permission-core/runtime-common.ts";
 import {
@@ -1296,6 +1297,27 @@ describe("operation-permission runtime (behavior)", () : any => {
       status: "denied",
       errorCode: "confirmation_required"
     }));
+  });
+
+  it("suspends a normally allowed tool when the grant adds per-call review", async () => {
+    const engine = createToolPolicyEngine({
+      securityPermissions: { evaluatePolicy: () => ({effect: "allow", allowed: true, reasonCode: "allowed"}) }
+    });
+    const fixture = createRuntimeFixture({policyEngine: engine});
+    fixture.grant.metadata = { approvalToolIds: [fixture.tool.id] };
+    expect(fixture.tool.requiresApproval).toBe(false);
+    const result = await fixture.runtime.executeTool({
+      toolId: fixture.tool.id,
+      input: { name: "alpha" },
+      request: createRequest({}),
+      context: { transport: "mcp" }
+    });
+    expect(result).toMatchObject({status: 202, payload: {status: "pending_approval"}});
+    expect(fixture.store.createPendingOperation).toHaveBeenCalledWith(expect.objectContaining({
+      reasonCode: "tool_review_required",
+      grantId: fixture.grant.id
+    }));
+    expect(dispatchOperationMock).not.toHaveBeenCalled();
   });
 
   it("creates and resumes pending operations through the runtime", async () : Promise<any> => {

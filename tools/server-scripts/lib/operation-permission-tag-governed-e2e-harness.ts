@@ -161,6 +161,9 @@ export async function createOperationPermissionTagGovernedE2eHarness() : Promise
         connectorVersion: "verify-operation-permission-tag-governed-e2e",
         agentProfileId: OPERATION_PERMISSION_TAG_GOVERNED_E2E.agentProfileId,
         grantMode: "maintain",
+        // This isolated fixture spans static workspace, tag and upstream operations.
+        // Keep toolsets, service IDs and the exact upstream capability scoped below.
+        resources: { mode: "unrestricted" },
         maxRisk: "repair_write",
         dynamicCapabilities: [upstreamOperationCapabilityId(
           { serviceId: OPERATION_PERMISSION_TAG_GOVERNED_E2E.serviceId },

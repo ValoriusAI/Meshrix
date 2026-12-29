@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref, resolveCompo
 import { usePageRefreshHandler } from "@meshrix/ui-console/page-refresh";
 import ConsoleEmptyState from "../../components/ConsoleEmptyState.vue";
 import ConsoleInlineAlert from "../../components/ConsoleInlineAlert.vue";
+import { takeServiceDraft } from "./upstream-service-publish/connection-draft";
 import PublishServiceForm from "./upstream-service-publish/PublishServiceForm.vue";
 import PortableServiceImportPanel from "./upstream-service-publish/PortableServiceImportPanel.vue";
 import {
@@ -60,6 +61,7 @@ const publishFormRef = ref<InstanceType<typeof PublishServiceForm> | null>(null)
 const setRevision = ref(0);
 // The selection is URL-held (REQ-008): ?serviceId= deep links resolve through
 // the same load path as list clicks, and defaults stay out of the URL.
+const connectId=useConsoleUrlState("connect","");
 const selectedServiceId = useConsoleUrlState("serviceId", "");
 const selectedServiceRevision = ref(0);
 const publishedServiceProtocol = ref("");
@@ -659,6 +661,17 @@ onMounted(async () => {
   if (serviceId) {
     await selectService(serviceId);
     return;
+  }
+  const connect=takeServiceDraft(connectId.value)
+  if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(connectId.value)) {
+    stableDraftId.value=connectId.value;
+  }
+  if(connect){
+    form.label=connect.label
+    form.serviceProtocol=connect.protocol
+    if(connect.protocol==="mcp")form.mcpUrl=connect.url
+    else form.baseUrl=connect.url
+    return
   }
   await restoreDraftSlot(draftStorageKey());
 });

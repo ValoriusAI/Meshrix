@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useServerConsoleShellContext } from '#meshrix/console/server-console-shell-context';
+import ConsoleTrace from '../../components/desks/ConsoleTrace.vue'
+import {consoleMessages,currentConsoleLocale} from '../../i18n/console'
 import ToolAuditCard from './tools/ToolAuditCard.vue';
 import ToolCatalogDetailPane from './tools/ToolCatalogDetailPane.vue';
 import ToolCatalogIndexPane from './tools/ToolCatalogIndexPane.vue';
@@ -49,50 +51,43 @@ const {
 
 const isCatalogView = computed(() => adminView.value === "toolList" || adminView.value === "tools");
 const isGovernanceView = computed(() => adminView.value === "toolGovernance");
+const stats=ref(false);
 const isStatsView = computed(() => adminView.value === "toolStats");
 </script>
 
 <template>
   <section class="tools-layout">
-    <template v-if="isCatalogView">
-      <article class="tool-catalog-workspace">
-        <div class="section-header tool-catalog-meta-bar">
-          <div class="section-tags">
-            <span>目录指纹 {{ operationPermissionCatalogState?.fingerprint?.slice(0, 12) || "未加载" }}</span>
-            <span>工具集 {{ operationPermissionToolGroups.length }}</span>
-            <span>原子工具 {{ operationPermissionTools.length }}</span>
-            <span>默认 {{ defaultAgentToolCount }}</span>
-            <span>内部 {{ internalOperationPermissionToolCount }}</span>
-          </div>
-          <ToolCatalogSearch
-            :tools="operationPermissionTools"
-            :toolsets="operationPermissionToolsets"
-            :tool-scopes="toolScopes"
-            :selected-toolset-id="selectedOperationPermissionToolsetId"
-            :selected-tool-id="selectedOperationPermissionToolId"
-            @select-toolset="selectOperationPermissionToolset"
-            @select-tool="selectToolForManagement"
-          />
-        </div>
-
-        <div class="tool-catalog-shell">
-          <ToolCatalogIndexPane
-            :groups="operationPermissionToolGroups"
-            :selected-toolset-id="selectedOperationPermissionToolsetId"
-            :tool-scopes="toolScopes"
-            @select-toolset="selectOperationPermissionToolset"
-          />
-          <ToolCatalogDetailPane
-            :toolset="selectedOperationPermissionToolset"
-            :tools="selectedOperationPermissionToolsetTools"
-            :selected-tool-id="selectedOperationPermissionToolId"
-            :toolsets="operationPermissionToolsets"
-            :tool-scopes="toolScopes"
-            :groups-count="operationPermissionToolGroups.length"
-          />
-        </div>
-      </article>
-    </template>
+    <div v-if="isCatalogView" class="tool-catalog-workspace">
+      <ToolCatalogIndexPane
+        :groups="operationPermissionToolGroups"
+        :selected-toolset-id="selectedOperationPermissionToolsetId"
+        :tool-scopes="toolScopes"
+        :total="operationPermissionTools.length"
+        :default-count="defaultAgentToolCount"
+        :internal-count="internalOperationPermissionToolCount"
+        :fingerprint="operationPermissionCatalogState?.fingerprint?.slice(0, 12)"
+        @select-toolset="selectOperationPermissionToolset"
+      >
+        <ToolCatalogSearch
+          :tools="operationPermissionTools"
+          :toolsets="operationPermissionToolsets"
+          :tool-scopes="toolScopes"
+          :selected-toolset-id="selectedOperationPermissionToolsetId"
+          :selected-tool-id="selectedOperationPermissionToolId"
+          @select-toolset="selectOperationPermissionToolset"
+          @select-tool="selectToolForManagement"
+        />
+      </ToolCatalogIndexPane>
+      <ToolCatalogDetailPane
+        :key="selectedOperationPermissionToolsetId"
+        :toolset="selectedOperationPermissionToolset"
+        :tools="selectedOperationPermissionToolsetTools"
+        :selected-tool-id="selectedOperationPermissionToolId"
+        :toolsets="operationPermissionToolsets"
+        :tool-scopes="toolScopes"
+        :groups-count="operationPermissionToolGroups.length"
+      />
+    </div>
 
     <ToolGovernancePanel
       v-else-if="isGovernanceView"
@@ -108,7 +103,9 @@ const isStatsView = computed(() => adminView.value === "toolStats");
       @preview="previewToolPolicy"
     />
 
+    <ConsoleTrace v-else-if="isStatsView&&!stats" @manage="stats=true"/>
     <template v-else>
+      <button class="table-action" type="button" @click="stats=false">← {{consoleMessages[currentConsoleLocale].desks.trace}}</button>
       <ToolUsageStatsCard
         :catalog-state="operationPermissionCatalogState"
         :active-tool-count="activeOperationPermissionToolCount"

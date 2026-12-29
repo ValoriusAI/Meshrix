@@ -133,6 +133,7 @@ function grantExceptionCount(grant: { toolAllow?: string[]; toolDeny?: string[] 
               v-for="toolset in grantableToolsets"
               :key="toolset.id"
               class="scope-chip"
+              :aria-pressed="grantHasToolset(grant, toolset.id)"
               :class="{ active: grantHasToolset(grant, toolset.id) }"
               type="button"
               :disabled="isBusy(`grant:${grant.id}`)"

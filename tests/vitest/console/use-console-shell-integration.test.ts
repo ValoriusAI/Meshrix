@@ -226,6 +226,15 @@ function createTestRouter(): Router {
         },
       },
       {
+        path: "/admin/operation-permission",
+        component: TestRoute,
+        meta: {
+          viewId: "admin",
+          adminView: "operationPermission",
+          accessPolicy: routeAccessPolicyForAdminView("operationPermission"),
+        },
+      },
+      {
         path: "/admin/tool-list",
         component: TestRoute,
         meta: {
@@ -283,9 +292,9 @@ afterEach(() : any => {
 });
 
 describe("useConsole to useServerConsoleShell integration", () : any => {
-  it("loads the tool-list route once on entry and keeps explicit refresh", async () : Promise<any> => {
+  it.each(["/admin/tool-list", "/admin/operation-permission"])("loads the catalog once on entry to %s and keeps explicit refresh", async (path: string) => {
     const router: any = createTestRouter();
-    await router.push("/admin/tool-list");
+    await router.push(path);
     await router.isReady();
 
     const initialState: any = makeConsoleState("tools");
@@ -306,7 +315,7 @@ describe("useConsole to useServerConsoleShell integration", () : any => {
     await waitForCondition(
       () : any => shell.runtime.consoleState.value?.server.url === initialState.server.url &&
         operationPermissionClientMock.getOperationPermissionMetrics.mock.calls.length === 1,
-      "tool-list route did not finish its initial permission refresh",
+      "catalog route did not finish its initial permission refresh",
     );
     for (const request of [
       operationPermissionClientMock.getOperationPermissionAudit,
@@ -317,7 +326,7 @@ describe("useConsole to useServerConsoleShell integration", () : any => {
       expect(request).toHaveBeenCalledTimes(1);
     }
 
-    await router.replace({ path: "/admin/tool-list", query: { search: "gateway" } });
+    await router.replace({ path, query: { search: "gateway" } });
     await flushPromises();
     for (const request of [
       operationPermissionClientMock.getOperationPermissionAudit,

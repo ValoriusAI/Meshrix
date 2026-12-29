@@ -21,7 +21,6 @@ const pluginEntries = computed(() =>
     .sort((left: any, right: any) => (left.label || left.id).localeCompare(right.label || right.id)),
 );
 const showServiceSection = computed(() =>
-  canAccessAdminView("upstreamServices") ||
   canAccessAdminView("upstreamServicePublish") ||
   pluginEntries.value.length > 0
 );
@@ -34,14 +33,6 @@ function pluginEntryHref(entry: { routePath?: string }) {
 <template>
   <section v-if="showServiceSection" class="side-nav-section" :aria-label="msg.nav.service">
     <p class="side-nav-section-title">{{ msg.nav.service }}</p>
-    <ConsoleSideNavLink
-      v-if="canAccessAdminView('upstreamServices')"
-      :active="activeRouteView === 'admin' && activeRouteAdminView === 'upstreamServices'"
-      :label="msg.nav.upstreamServices"
-      href="#/admin/upstream-services"
-      subtle
-      @activate="openAdmin('upstreamServices')"
-    />
     <ConsoleSideNavLink
       v-if="canAccessAdminView('upstreamServicePublish')"
       :active="activeRouteView === 'admin' && activeRouteAdminView === 'upstreamServicePublish'"

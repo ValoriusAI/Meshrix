@@ -114,7 +114,10 @@ export function workspaceAssetDownstreamInput(input: Record<string, any> = {}, t
     workspaceId: workspaceIdFrom(input),
     path: target.path || input.path || input.filePath || input["file-path"] || "",
     content: content.content ?? input.content,
-    contentBase64: content.contentBase64 ?? input.contentBase64,
+    // The file decoder distinguishes a missing binary payload from an
+    // explicit empty file. Do not shadow submitted text with undefined.
+    ...(content.contentBase64 !== undefined || input.contentBase64 !== undefined
+      ? { contentBase64: content.contentBase64 ?? input.contentBase64 } : {}),
     payloadRefs: content.payloadRefs ?? input.payloadRefs,
     files: content.files ?? input.files
   };

@@ -396,21 +396,21 @@ onBeforeUnmount(() => {
   width: min(360px, 82vw);
   gap: var(--space-0-5);
   padding: var(--space-1-5);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--choice-edge);
+  border-radius: var(--radius-2xl);
+  background: var(--choice-paper);
+  box-shadow: var(--choice-depth);
 }
 
 .service-address-option {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr) auto;
   gap: var(--space-2);
-  min-height: 36px;
+  min-height: 2.875rem;
   padding: 0 var(--space-2-5);
   align-items: center;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -419,14 +419,14 @@ onBeforeUnmount(() => {
 
 .service-address-option:hover,
 .service-address-option:focus-visible {
-  background: var(--bg-subtle);
+  background: var(--choice-hover);
   color: var(--text-primary);
   outline: none;
 }
 
 .service-address-option[aria-selected="true"] {
-  background: var(--brand-subtle);
-  color: var(--brand);
+  background: var(--choice-wash);
+  color: var(--choice-active);
 }
 
 .service-address-option-dot {
@@ -452,9 +452,12 @@ onBeforeUnmount(() => {
 }
 
 .service-address-option-state {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  width: var(--space-4);
+  height: var(--space-4);
+  overflow: hidden;
+  text-indent: -100vw;
+  background: currentColor;
+  mask: var(--choice-check) center / contain no-repeat;
 }
 
 </style>

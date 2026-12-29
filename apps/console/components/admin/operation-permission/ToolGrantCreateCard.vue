@@ -76,6 +76,7 @@ const RouterLink: any = resolveComponent("RouterLink");
             v-for="toolset in grantableToolsets"
             :key="toolset.id"
             class="scope-chip"
+            :aria-pressed="newGrantToolsets.includes(toolset.id)"
             :class="{ active: newGrantToolsets.includes(toolset.id) }"
             type="button"
             @click="toggleNewGrantToolset(toolset.id)"

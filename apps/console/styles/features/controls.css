@@ -8,6 +8,34 @@
   box-shadow: none;
 }
 
+.view-content :is(.approval-flow-surface, .permission-token-create-card, .permission-list-card,
+  .tag-management-control-panel, .tag-editor-card, .tag-projection-card, .tag-audit-card) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.view-content :is(.tag-management-control-panel, .permission-token-create-card, .permission-list-card) .section-tags {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.view-content :is(.tag-management-control-panel, .permission-token-create-card, .permission-list-card) .section-tags span {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+}
+
+.view-content .tag-detail-stack > .surface-card + .surface-card {
+  border-top: 1px solid var(--console-rule);
+  padding-top: var(--space-4);
+  margin-top: 0;
+}
+
 .surface-card + .surface-card {
   margin-top: var(--space-4);
 }
@@ -239,7 +267,7 @@ label > span {
   margin-bottom: var(--space-1);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.catalog-query),
 select,
 textarea {
   width: 100%;
@@ -259,13 +287,13 @@ textarea {
   -webkit-appearance: none;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):hover,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.catalog-query):hover,
 select:hover,
 textarea:hover {
   border-color: var(--border-strong);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.catalog-query):focus,
 select:focus,
 textarea:focus {
   border-color: var(--brand);
@@ -273,7 +301,7 @@ textarea:focus {
   background: var(--bg-surface);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):read-only {
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.catalog-query):read-only {
   background: var(--console-frame);
   color: var(--console-ink-secondary);
   cursor: default;
@@ -418,4 +446,35 @@ textarea {
   padding: var(--space-px) var(--space-2);
   border-radius: var(--radius-full);
   white-space: nowrap;
+}
+
+
+/* Reserve the same inset for native select indicators at every zoom level. */
+label.choice-field {
+  position: relative;
+}
+
+label.choice-field > select {
+  appearance: none;
+  height: var(--space-10);
+  padding-inline-end: var(--space-8);
+  text-overflow: ellipsis;
+}
+
+label.choice-field::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--space-4);
+  inset-block-end: var(--space-5);
+  width: var(--space-1-5);
+  height: var(--space-1-5);
+  pointer-events: none;
+  border: solid var(--console-ink-secondary);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(25%) rotate(45deg);
+}
+
+@media (forced-colors: active) {
+  label.choice-field > select { appearance: auto; padding-inline-end: var(--space-2); }
+  label.choice-field::after { display: none; }
 }

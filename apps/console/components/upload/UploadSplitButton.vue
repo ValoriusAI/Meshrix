@@ -184,11 +184,11 @@ useConsoleDocumentDismissController({
   z-index: var(--z-dropdown);
   width: 100%;
   min-width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: none;
+  padding: var(--space-1-5);
+  border: var(--space-px) solid var(--choice-edge);
+  border-radius: var(--radius-2xl);
+  background: var(--choice-paper);
+  box-shadow: var(--choice-depth);
   overflow: visible;
 }
 
@@ -204,9 +204,9 @@ useConsoleDocumentDismissController({
   height: var(--upload-split-control-height);
   margin-left: 0;
   padding: 0 var(--space-4);
-  border: 1px solid var(--console-rule);
-  border-radius: var(--radius-md);
-  background: var(--upload-split-control-bg);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
   color: var(--upload-split-control-color);
   font-size: var(--upload-split-control-font-size);
   font-weight: var(--upload-split-control-font-weight);
@@ -216,7 +216,7 @@ useConsoleDocumentDismissController({
 .upload-split-menu :deep(.upload-split-menu-item.el-button:hover),
 .upload-split-menu :deep(.upload-split-menu-item.el-button:focus-visible) {
   border-color: var(--border-strong);
-  background: var(--upload-split-control-bg-hover);
+  background: var(--choice-hover);
   color: var(--upload-split-control-color);
 }
 

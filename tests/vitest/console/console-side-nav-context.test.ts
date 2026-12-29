@@ -62,6 +62,8 @@ describe("console side nav width bounds", () : any => {
     window.localStorage.setItem("meshrix:console:sideNavDirectoryWidth", "99999");
 
     const { context } = mountContext("workspaces");
+    expect(context.showSideNavDirectory.value).toBe(false);
+    context.openSideNavDirectory("workspaces");
     await nextTick();
 
     expect(context.sideNavWidth.value).toBe(740);
@@ -77,6 +79,8 @@ describe("console side nav width bounds", () : any => {
 
   it("reconverges both widths when the viewport shrinks", async () : Promise<any> => {
     const { context } = mountContext("workspaces");
+    expect(context.showSideNavDirectory.value).toBe(false);
+    context.openSideNavDirectory("workspaces");
     await nextTick();
     context.setSideNavWidth(420);
     context.setSideNavDirectoryWidth(500);
@@ -93,6 +97,8 @@ describe("console side nav width bounds", () : any => {
   it("treats the primary nav as an overlay at narrow desktop widths", async () : Promise<any> => {
     setViewportWidth(800);
     const { context } = mountContext("workspaces");
+    expect(context.showSideNavDirectory.value).toBe(false);
+    context.openSideNavDirectory("workspaces");
     await nextTick();
 
     context.setSideNavWidth(99999);

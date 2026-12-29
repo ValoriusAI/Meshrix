@@ -122,9 +122,12 @@ function toolSearchToolsetLabel(tool: OperationPermissionTool) {
 
 function scrollSelectedToolIntoView(toolId: string) {
   window.requestAnimationFrame(() => {
-    const row = Array.from(document.querySelectorAll<HTMLElement>(".tool-list-table [data-tool-id]"))
-      .find((element: any) => element.dataset.toolId === toolId);
-    row?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const row = Array.from(document.querySelectorAll<HTMLDetailsElement>(".tool-list-table [data-tool-id]"))
+      .find(element => element.dataset.toolId === toolId);
+    if (!row) return;
+    row.open = true;
+    row.querySelector("summary")?.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "center", behavior: "instant" });
   });
 }
 
@@ -166,6 +169,7 @@ function closeToolSearchSoon() {
       <Search aria-hidden="true" class="tool-catalog-search-icon" />
       <input
         v-model="toolSearchQuery"
+        class="catalog-query"
         type="search"
         autocomplete="off"
         aria-label="搜索并跳转工具"
@@ -199,7 +203,8 @@ function closeToolSearchSoon() {
         type="button"
         role="option"
         :aria-selected="selectedToolId === tool.id"
-        @pointerdown.prevent="jumpToToolSearchResult(tool)"
+        @pointerdown.prevent
+        @click="jumpToToolSearchResult(tool)"
       >
         <span>
           <strong>{{ tool.label }}</strong>

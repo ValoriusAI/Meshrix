@@ -47,6 +47,29 @@ This is a maintenance and Functional Release Gate rule. An execution surface tha
 does not yet present the same permit to its final sink remains non-converged
 even when it performs an earlier authorization check.
 
+## Console tool permissions and reviews
+
+In **Tool permissions → Permissions**, select an active grant. An agent with
+multiple grants has a separate entry for each. The table shows configured
+rules. The verification panel checks a proposed or saved rule against the
+server policy with empty tool input. A preview never dispatches a tool.
+The actual request still goes through authorization with its own input
+and resource context.
+
+- **Inherit** removes the grant-specific restriction. A tool that requires
+  approval keeps that requirement.
+- **Review every call** adds the tool ID to the grant's
+  `metadata.approvalToolIds`. An existing denial or a layered approval
+  remains in force.
+- **Block** adds the tool to the grant's deny list. Editing a row does not
+  change the allowlist, extend the grant, or issue a token.
+
+Changes remain drafts until saved. Saves include the original grant version.
+An edit to a grant changes its projection and earlier approval bindings
+must pass the current-policy check before a request can resume. The inbox
+uses the existing approval flow, including its confirmation and access
+checks. The changes view lists saves during the current visit.
+
 ## Scoped API Key Distribution
 
 Operation Permission owns console-issued `mxak1` API Keys as a credential

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 
 import { startHttpServer } from "../../apps/server/runtime/http-server.ts";
+import { provisionVerifierLocalSecretKey } from "./lib/local-secret-verifier-key.ts";
 import { installAuthenticatedFetch } from "./test-auth-helper.ts";
 import { useIsolatedCapabilityKernelForVerifier } from "./capability-kernel-test-env.ts";
 import { createOperationPermissionTagGovernedWorkflows } from "./lib/operation-permission-tag-governed-workflows.ts";
@@ -88,6 +89,7 @@ const workflows: any = createOperationPermissionTagGovernedWorkflows({
 
 let exitCode: any = 0;
 
+const verifierKey = await provisionVerifierLocalSecretKey();
 try {
   await startFixture();
   await writeUpstreamGatewayConfig();
@@ -148,7 +150,11 @@ try {
     console.error(`FAIL: could not write report: ${redactText(error?.message || String(error))}`);
     exitCode = 1;
   }
-  await cleanup({ restoreCapabilityKernelEnv });
+  try {
+    await cleanup({ restoreCapabilityKernelEnv });
+  } finally {
+    await verifierKey.close();
+  }
 }
 
 if (exitCode === 0) {

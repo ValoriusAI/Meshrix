@@ -2,6 +2,7 @@
 import { computed, resolveComponent, type Ref } from "vue";
 import MeshrixTabs, { type MeshrixTab } from "../../components/MeshrixTabs.vue";
 import AuthorizationGovernanceCard from "../../components/admin/AuthorizationGovernanceCard.vue";
+import ConsolePermissionDesk from "../../components/admin/operation-permission/ConsolePermissionDesk.vue";
 import GrantToolRulePanel from "../../components/admin/operation-permission/GrantToolRulePanel.vue";
 import ToolGrantCreateCard from "../../components/admin/operation-permission/ToolGrantCreateCard.vue";
 import ToolGrantListCard from "../../components/admin/operation-permission/ToolGrantListCard.vue";
@@ -14,10 +15,11 @@ import { consoleMessages, currentConsoleLocale, localizeConsoleText, resolveEffe
 const operationPermissionView = useOperationPermissionViewConsole();
 provideOperationPermissionView(operationPermissionView);
 
-const activeSection: Ref<string> = useConsoleUrlState("op.section", "tokens");
+const activeSection: Ref<string> = useConsoleUrlState("op.section", "desk");
 
 const locale = computed(() => resolveEffectiveConsoleLocale(currentConsoleLocale.value));
 const sectionTabs = computed<MeshrixTab[]>(() => [
+  { key: "desk", label: consoleMessages[currentConsoleLocale.value].permissionDesk.tab },
   { key: "tokens", label: localizeConsoleText("工具令牌", locale.value) },
   { key: "governance", label: localizeConsoleText("治理", locale.value) },
   { key: "verify", label: localizeConsoleText("策略验证", locale.value) },
@@ -31,16 +33,25 @@ const RouterLink: any = resolveComponent("RouterLink");
 <template>
   <section class="operation-permission-layout">
     <header class="operation-permission-header">
-      <MeshrixTabs v-model="activeSection" :tabs="sectionTabs" variant="line" size="default" />
+      <MeshrixTabs v-model="activeSection" :tabs="sectionTabs" variant="line" size="default" scrollable />
     </header>
 
-    <p class="journey-disambiguation" data-testid="journey-disambiguation">
+    <KeepAlive>
+      <ConsolePermissionDesk v-if="activeSection === 'desk' && operationPermissionView.toolGrants.value.length"
+        @manage="activeSection = 'tokens'" />
+    </KeepAlive>
+    <p v-if="activeSection === 'tokens' || (activeSection === 'desk' && !operationPermissionView.toolGrants.value.length)" class="journey-disambiguation" data-testid="journey-disambiguation">
       {{ journeyMessages.toolTokenDecision }}
       <RouterLink to="/admin/api-key-distribution" class="journey-cross-link">
         {{ journeyMessages.clientKeyLink }}
       </RouterLink>
     </p>
 
+    <div v-if="activeSection === 'desk' && !operationPermissionView.toolGrants.value.length">
+      <button type="button" class="tool-button" @click="activeSection = 'tokens'">
+        {{ consoleMessages[currentConsoleLocale].permissionDesk.create }}
+      </button>
+    </div>
     <section v-if="activeSection === 'tokens'" class="operation-permission-stack">
       <ToolGrantCreateCard />
       <ToolGrantListCard />
@@ -49,11 +60,24 @@ const RouterLink: any = resolveComponent("RouterLink");
 
     <AuthorizationGovernanceCard v-else-if="activeSection === 'governance'" />
 
-    <ToolPolicyPreviewPanel v-else />
+    <ToolPolicyPreviewPanel v-else-if="activeSection === 'verify'" />
   </section>
 </template>
 
 <style scoped>
+.operation-permission-header {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.operation-permission-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media(max-width:32rem){
+  .operation-permission-header :deep(.meshrix-tab){
+    padding-inline:var(--space-2);
+    font-size:var(--text-base);
+  }
+}
 /* REQ-018 journey affordances — existing tokens only. */
 .journey-disambiguation {
   margin: 0 0 var(--space-3);

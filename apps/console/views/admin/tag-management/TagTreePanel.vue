@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OfficeBuilding, PriceTag, User } from "@element-plus/icons-vue";
+import { OfficeBuilding, Plus, PriceTag, User } from "@element-plus/icons-vue";
 import ConsoleEmptyState from "../../../components/ConsoleEmptyState.vue";
 import type { TagManagementTreeRow } from "../../../composables/console-tag-management-controller";
 import {
@@ -18,7 +18,12 @@ withDefaults(defineProps<{
 
 const emit = defineEmits<{
   select: [tagId: string];
+  create: [];
 }>();
+
+function selectTag(event: Event) {
+  if (event.target instanceof HTMLSelectElement) emit("select", event.target.value);
+}
 
 const tagIcon = (kind: string) => kind === "role"
   ? User
@@ -28,17 +33,38 @@ const tagIcon = (kind: string) => kind === "role"
 </script>
 
 <template>
-  <aside class="surface-card tag-tree-panel">
-    <div class="section-header">
-      <div>
-        <h3>{{ tagManagementText("标签树", "Tag Tree") }}</h3>
-        <p>{{ treeRows.length }} {{ tagManagementText("个节点", "nodes") }}</p>
+  <aside class="tag-tree-panel">
+    <div class="tree-bar">
+      <label v-if="treeRows.length" class="tag-picker choice-field">
+        <span>{{ tagManagementText("标签树", "Tag Tree") }}</span>
+        <select :value="selectedTagId" @change="selectTag">
+          <option v-if="!selectedTagId" value="" disabled>{{ tagManagementText("新建标签", "New Tag") }}</option>
+          <option v-for="row in treeRows" :key="row.tag.tagId" :value="row.tag.tagId">
+            {{ "– ".repeat(row.depth) }}{{ tagManagementTagName(row.tag.tagId, row.tag.label) }} · {{ row.tag.tagId }}
+          </option>
+        </select>
+      </label>
+      <div class="tree-heading">
+        <div>
+          <h3>{{ tagManagementText("标签树", "Tag Tree") }}</h3>
+          <p>{{ treeRows.length }} {{ tagManagementText("个节点", "nodes") }}</p>
+        </div>
       </div>
+      <button
+        type="button"
+        class="tag-create"
+        :title="tagManagementText('新建标签', 'New Tag')"
+        :aria-label="tagManagementText('新建标签', 'New Tag')"
+        @click="emit('create')"
+      >
+        <Plus aria-hidden="true" />
+      </button>
     </div>
     <div class="tag-tree-list">
       <template v-for="row in treeRows" :key="row.tag.tagId">
         <button
           class="tag-tree-row"
+          :aria-pressed="row.tag.tagId === selectedTagId"
           :class="{ active: row.tag.tagId === selectedTagId, archived: row.tag.status === 'archived' }"
           type="button"
           :style="{ paddingLeft: `${12 + row.depth * 18}px` }"
@@ -63,18 +89,14 @@ const tagIcon = (kind: string) => kind === "role"
 <style scoped>
 .tag-tree-panel {
   min-width: 0;
-  position: sticky;
-  top: var(--space-4);
-  max-height: calc(100vh - 160px);
-  overflow: hidden;
+  padding-inline-end: var(--space-4);
+  border-inline-end: 1px solid var(--console-rule);
 }
 
 .tag-tree-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  max-height: calc(100vh - 240px);
-  overflow: auto;
 }
 
 .tag-tree-row {
@@ -85,7 +107,7 @@ const tagIcon = (kind: string) => kind === "role"
   width: 100%;
   min-height: 44px;
   padding: var(--space-2);
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-primary);
@@ -93,10 +115,13 @@ const tagIcon = (kind: string) => kind === "role"
   cursor: pointer;
 }
 
-.tag-tree-row:hover,
+.tag-tree-row:hover {
+  background: var(--console-hover);
+}
+
 .tag-tree-row.active {
-  border-color: var(--console-rule);
-  background: var(--console-frame);
+  background: var(--console-selected);
+  box-shadow: inset 2px 0 var(--brand);
 }
 
 .tag-tree-row.archived {
@@ -146,14 +171,56 @@ const tagIcon = (kind: string) => kind === "role"
   font-size: var(--text-md);
 }
 
-@media (max-width: 900px) {
-  .tag-tree-panel {
-    position: static;
-    max-height: none;
-  }
+.tree-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.tree-heading p {
+  font-size: var(--text-md);
+  color: var(--text-muted);
+}
+.tag-create {
+  width: var(--space-10);
+  height: var(--space-10);
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--brand);
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.tag-create svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+.tag-create:hover { background: var(--console-hover); }
+.tag-picker { display: none; }
 
-  .tag-tree-list {
-    max-height: 360px;
+@container tags (max-width: 820px) {
+  .tag-tree-panel { border: 0; padding: 0; }
+  .tree-bar { margin-bottom: 0; }
+  .tag-tree-panel:has(.tag-picker) :is(.tree-heading, .tag-tree-list) { display: none; }
+  .tag-picker {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    white-space: nowrap;
+  }
+  .tag-picker select {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    border: 1px solid var(--console-rule);
+    background: var(--console-frame);
+    color: var(--text-primary);
+    font: inherit;
+    border-radius: var(--radius-md);
+    padding-inline: var(--space-2);
+    text-overflow: ellipsis;
   }
 }
 </style>

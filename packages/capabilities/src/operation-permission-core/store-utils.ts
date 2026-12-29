@@ -6,7 +6,8 @@ import {
   unknownKernelCapabilities
 } from "@meshrix/foundation/security/authorization/authorization-engine";
 import {
-  OPAQUE_CAPABILITY_KEY_PROTOCOL_VERSION
+  OPAQUE_CAPABILITY_KEY_PROTOCOL_VERSION,
+  opaqueCapabilityHash
 } from "@meshrix/foundation/security/authorization/opaque-capability-key";
 import {
   CAPABILITY_BINDING_GUARD_PROTOCOL_VERSION
@@ -215,6 +216,13 @@ export function normalizeGrantInput(input: Record<string, any> = {}, fallback: R
     ...fallbackMetadata,
     ...inputMetadata
   };
+  if (Object.hasOwn(metadata, "approvalToolIds")) {
+    const ids: unknown = metadata.approvalToolIds;
+    if (!Array.isArray(ids) || !ids.every((id: unknown) => typeof id === "string" && id.trim().length > 0)) {
+      throw Object.assign(new Error("Invalid per-tool approval rules."), { status: 400, code: "invalid_approval_tools" });
+    }
+    metadata.approvalToolIds = normalizeStringList(ids).sort();
+  }
   const capabilities: any = normalizeKernelCapabilities(
     input.capabilities,
     input.capabilityIds,
@@ -316,12 +324,14 @@ export function sanitizeGrantMetadata(metadata: Record<string, any> = {}) : any 
     capabilities,
     capabilityIds,
     kernelCapabilities,
+    issuedToolCapabilities,
     permissions,
     ...safeMetadata
   } = source;
   void capabilities;
   void capabilityIds;
   void kernelCapabilities;
+  void issuedToolCapabilities;
   void permissions;
   return safeMetadata;
 }
@@ -401,6 +411,18 @@ export function resolveGrantCapabilities(grant: Record<string, any> = {}, { regi
   }
   const capabilities: any = normalizeStringList([...explicit, ...resolved]);
   return capabilities;
+}
+
+// Read-only reconstruction for previews and revalidation of captured grants.
+// Only the exact issued set is eligible, never a new catalog expansion.
+// A bearer invocation always goes through the credential provider.
+export function issuedToolCapabilities(grant: Record<string, unknown>, registry: unknown): string[] {
+  const meta = grant.metadata;
+  if (!meta || typeof meta !== "object" || !("capabilitySetHash" in meta) || !meta.capabilitySetHash) return [];
+  const snapshot: unknown = "issuedToolCapabilities" in meta ? meta.issuedToolCapabilities : undefined;
+  const ids: string[] = Array.isArray(snapshot) && snapshot.every((item: unknown) => typeof item === "string")
+    ? snapshot : resolveGrantCapabilities(grant, { registry });
+  return opaqueCapabilityHash(ids, ids) === meta.capabilitySetHash ? ids : [];
 }
 
 export function credentialMetadataFromIssue(issue: Record<string, any> = {}) : any {

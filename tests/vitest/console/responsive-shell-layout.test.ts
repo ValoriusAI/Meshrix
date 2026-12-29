@@ -7,6 +7,20 @@ const responsiveCssPath: any = fileURLToPath(
 );
 
 describe("console responsive shell layout", () : any => {
+  it("keeps selection menus inside compact views and preserves native fallbacks", () => {
+    const root = new URL("../../../apps/console/styles/", import.meta.url);
+    const sheet = (name: string) => readFileSync(new URL(name, root), "utf8");
+    const picker = sheet("components/choice-menu.css");
+    expect(sheet("index.css")).toContain("components/choice-menu.css");
+    expect(picker).toContain("@supports (appearance: base-select)");
+    expect(picker).toContain("(forced-colors: none)");
+    expect(picker).toContain("select:not([multiple]):not([size])::picker(select)");
+    expect(picker).toMatch(/max-inline-size:\s*min\([^;]*100dvw/u);
+    expect(picker).toMatch(/max-block-size:\s*min\([^;]*dvh/u);
+    expect(sheet("element-plus-overrides.css")).toContain("var(--choice-wash)");
+  });
+
+
   it("removes reserved sidebar columns from compact collapsed and locked shells", () : any => {
     const css: any = readFileSync(responsiveCssPath, "utf8");
 

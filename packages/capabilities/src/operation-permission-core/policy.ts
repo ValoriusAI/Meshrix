@@ -1,3 +1,5 @@
+import { issuedToolCapabilities } from "./store-utils.ts";
+
 function nowIso() : any {
   return new Date().toISOString();
 }
@@ -33,6 +35,19 @@ function grantPolicyState(currentRevision: Record<string, any> = {}, grant: any 
   return grantRevision >= current ? "fresh" : "stale";
 }
 
+type ApprovalSource = {
+  metadata?: { approvalToolIds?: unknown };
+  parentGrantId?: string;
+  type?: string;
+  enabled?: boolean;
+  revokedAt?: string;
+};
+
+function requiresGrantApproval(grant: ApprovalSource | null, toolId: string): boolean {
+  const ids = grant?.metadata?.approvalToolIds;
+  return ids !== undefined && (!Array.isArray(ids) || ids.includes(toolId));
+}
+
 export function createToolPolicyEngine({
   registry,
   store,
@@ -51,7 +66,7 @@ export function createToolPolicyEngine({
     dryRun = false,
     traceId = "",
     toolExecutionId = ""
-  }: Record<string, any> = {}) : Promise<any> {
+  }: Record<string, any> = {}, previewOnly = false) : Promise<any> {
     const evaluatedLayers: any = [
       "platform_default",
       "server_policy",
@@ -60,7 +75,7 @@ export function createToolPolicyEngine({
       "session_task_policy",
       "runtime_safety_policy"
     ].filter(Boolean);
-    const authorizationDecision: any = (typeof securityPermissions?.evaluatePolicy === "function"
+    const baseDecision: any = (typeof securityPermissions?.evaluatePolicy === "function"
       ? await securityPermissions.evaluatePolicy({
           tool,
           grant,
@@ -90,6 +105,24 @@ export function createToolPolicyEngine({
           evaluatedLayers: [],
           createdAt: nowIso()
         };
+    // Additional grant restrictions cannot replace a denial or a stronger
+    // multi-layer review. Delegated calls also carry their parent's review.
+    let authorizationDecision = baseDecision;
+    if (grant && tool && ["allow", "require_confirmation", "dry_run_only"].includes(baseDecision.effect)) {
+      const delegated = grant.type === "delegated-mcp-child";
+      const parent: ApprovalSource | null = delegated && grant.parentGrantId
+        ? await store?.getRawGrant?.(grant.parentGrantId) : null;
+      if (delegated && (!parent || parent.enabled === false || parent.revokedAt)) {
+        authorizationDecision = { ...baseDecision, effect: "deny", allowed: false,
+          reasonCode: "delegated_parent_unavailable", redactedReason: "The parent grant is unavailable." };
+      } else if (requiresGrantApproval(grant, tool.id) || requiresGrantApproval(parent, tool.id)) {
+        authorizationDecision = {
+          ...baseDecision, effect: "require_approval", allowed: false,
+          reasonCode: "tool_review_required", redactedReason: "This grant requires approval for the tool.",
+          requiredApproval: baseDecision.requiredApproval || { reasonCode: "tool_review_required" }
+        };
+      }
+    }
     const governancePolicyRevision: any = securityPermissions?.getGovernancePolicyRevision?.() ||
       authorizationDecision.effectivePolicySnapshot?.policyRevision ||
       null;
@@ -114,7 +147,7 @@ export function createToolPolicyEngine({
       createdAt: authorizationDecision.createdAt || nowIso()
     };
 
-    if (store) {
+    if (store && !previewOnly) {
       if (typeof store.appendPolicyDecisionAnchored === "function") {
         await store.appendPolicyDecisionAnchored(decision);
       } else {
@@ -134,14 +167,29 @@ export function createToolPolicyEngine({
     const profile: any = input.profileId
       ? registry.listProfiles().find((item?: any) : any => item.id === input.profileId)
       : input.profile || null;
-    return evaluate({
+    // A draft is scoped to the requested tool and only to this preview.
+    // Resolve the real grant first so its capabilities and other constraints
+    // never come from the console's (redacted) view of the grant.
+    const draft = input.grantId && input.dryRun === true ? input.grant?.toolRule : undefined;
+    const amend = (ids: unknown, enabled: boolean) => [
+      ...(Array.isArray(ids) ? ids.filter((id: unknown) => id !== input.toolId) : []),
+      ...(enabled ? [input.toolId] : [])
+    ];
+    const projected = grant && ["inherit", "deny", "ask"].includes(draft) ? {
+      ...grant, toolDeny: amend(grant.toolDeny, draft === "deny"),
+      metadata: { ...grant.metadata, approvalToolIds: amend(grant.metadata?.approvalToolIds, draft === "ask") }
+    } : grant;
+    const previewGrant = input.grantId && projected?.metadata?.capabilitySetHash
+      ? { ...projected, capabilities: issuedToolCapabilities(grant, registry) }
+      : projected;
+    return evaluateLocal({
       tool,
-      grant,
+      grant: previewGrant,
       profile,
       input: input.input || {},
       context: input.context || {},
       dryRun: input.dryRun === true
-    });
+    }, true);
   }
 
   return {

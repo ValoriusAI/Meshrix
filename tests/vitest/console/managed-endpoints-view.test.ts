@@ -64,6 +64,7 @@ const endpointFixture: any = {
   state: "active",
   generation: 1,
   allowedCapabilityIds: ["fixture.echo", "ghost.cap"],
+  publishedWorkspaces: [],
   publishedCapabilities: [
     {
       capabilityId: "fixture.echo",
@@ -183,7 +184,7 @@ describe("ManagedEndpointsView", (): any => {
     const { controller } = mountController(access);
     const wrapper: any = mountView(access);
     await nextTick();
-    await vi.waitFor((): any => expect(wrapper.text()).toContain("暂无托管设备"));
+    await vi.waitFor((): any => expect(wrapper.text()).toContain("还没有登记设备"));
     expect(wrapper.find('[data-testid="managed-create-submit"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="managed-policy-save"]').exists()).toBe(false);
     expect(controller.canManage.value).toBe(false);
@@ -199,6 +200,8 @@ describe("ManagedEndpointsView", (): any => {
       enrollmentToken: fixtureToken,
     });
     const wrapper: any = mountView();
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="desk-manage"]:not(:disabled)').text()).toBe("设备设置"));
+    await wrapper.get('[data-testid="desk-manage"]').trigger("click");
     await vi.waitFor((): any =>
       expect(wrapper.find('[data-testid="managed-device-me_shared1"]').exists()).toBe(true),
     );
@@ -425,6 +428,8 @@ describe("ManagedEndpointsView", (): any => {
       }),
     );
     const wrapper: any = mountView();
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="desk-manage"]:not(:disabled)').text()).toBe("设备设置"));
+    await wrapper.get('[data-testid="desk-manage"]').trigger("click");
     await vi.waitFor((): any =>
       expect(wrapper.find('[data-testid="managed-device-me_shared1"]').exists()).toBe(true),
     );
@@ -791,6 +796,8 @@ describe("actor isolation and guarded actions", (): any => {
 async function mountWithDetail(access: any, detail: any): Promise<any> {
   bridge.getJson.mockResolvedValue(inventory({ tasks: [makeTask({ taskId: "mt_1" })] }));
   const wrapper: any = mountView(access);
+  await vi.waitFor(() => expect(wrapper.find('[data-testid="desk-manage"]:not(:disabled)').text()).toBe("设备设置"));
+  await wrapper.get('[data-testid="desk-manage"]').trigger("click");
   await vi.waitFor((): any =>
     expect(wrapper.find('[data-testid="managed-device-me_shared1"]').exists()).toBe(true),
   );

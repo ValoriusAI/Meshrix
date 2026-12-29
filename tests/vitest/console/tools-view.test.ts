@@ -168,6 +168,7 @@ function mountToolsView(adminViewValue: any = "toolList", operationPermissionOve
   const operationPermissionConsole: any = makeOperationPermissionConsole(operationPermissionOverrides);
   shellContextMock.current = {
     adminView,
+    canAccessView: () => false,
     operationPermissionConsole,
   };
   return {
@@ -188,9 +189,23 @@ describe("ToolsView behavior", () : any => {
     const { wrapper } = mountToolsView("toolList");
 
     expect(wrapper.text()).toContain("工具集");
-    expect(wrapper.text()).toContain("目录指纹 abcdef123456");
-    expect(wrapper.text()).toContain("原子工具 2");
-    expect(wrapper.text()).toContain("内部 0");
+    const info = wrapper.get("button.catalog-info");
+    expect(info.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find(".catalog-toolbar dl").exists()).toBe(false);
+    await info.trigger("click");
+    expect(info.attributes("aria-expanded")).toBe("true");
+    const fields = wrapper.get(".catalog-toolbar dl");
+    const metadata = Object.fromEntries(fields.findAll("dt").map((term: { element: Element }) =>
+      [term.element.textContent, term.element.nextElementSibling?.textContent],
+    ));
+    expect(metadata).toMatchObject({ 目录指纹: "abcdef123456", 原子工具: "2", 内部: "0" });
+    await info.trigger("click");
+    expect(info.attributes("aria-expanded")).toBe("false");
+    const entry = wrapper.get('details[data-tool-id="repo.status"]');
+    expect(entry.element.open).toBe(false);
+    entry.get("summary").element.click();
+    expect(entry.element.open).toBe(true);
+    expect(entry.get("dl").text()).toContain("builtin");
     expect(wrapper.text()).toContain("Repository Status");
     expect(wrapper.text()).toContain("repo.status");
     expect(wrapper.text()).toContain("builtin");
@@ -217,7 +232,7 @@ describe("ToolsView behavior", () : any => {
     expect(governanceHarness.wrapper.find("button.tool-button").text()).toBe("评估中");
   });
 
-  it("renders empty tool catalog state", () : any => {
+  it("renders empty tool catalog state", async () => {
     const { wrapper } = mountToolsView("toolList", {
       activeOperationPermissionToolCount: ref(0),
       internalOperationPermissionToolCount: ref(0),
@@ -231,14 +246,20 @@ describe("ToolsView behavior", () : any => {
       selectedOperationPermissionToolsetTools: ref([]),
     });
 
-    expect(wrapper.text()).toContain("目录指纹 未加载");
+    expect(wrapper.get(".catalog-picker select").element.disabled).toBe(true);
+    await wrapper.get("button.catalog-info").trigger("click");
+    const fingerprint = wrapper.get(".catalog-toolbar dl").findAll("dt")
+      .find((term: { element: Element }) => term.element.textContent === "目录指纹");
+    expect(fingerprint.element.nextElementSibling.textContent).toBe("未加载");
     expect(wrapper.text()).toContain("尚未加载工具目录");
     expect(wrapper.text()).not.toContain("\"decision\"");
   });
 
-  it("renders stats and audit rows with percentages and empty fallbacks", () : any => {
+  it("renders stats and audit rows with percentages and empty fallbacks", async () => {
     const { wrapper } = mountToolsView("toolStats");
 
+    expect(wrapper.text()).toContain("操作追溯");
+    await wrapper.get('[data-testid="desk-manage"]').trigger("click");
     expect(wrapper.text()).toContain("工具统计");
     expect(wrapper.text()).toContain("工具 1/2");
     expect(wrapper.text()).toContain("调用总量");
@@ -266,7 +287,7 @@ describe("ToolsView behavior", () : any => {
     expect(wrapper.text()).toContain("无 trace");
   });
 
-  it("renders empty stats and audit states when metrics have no rows", () : any => {
+  it("renders empty stats and audit states when metrics have no rows", async () => {
     const { wrapper } = mountToolsView("toolStats", {
       activeOperationPermissionToolCount: ref(0),
       operationPermissionAuditItems: ref([]),
@@ -281,6 +302,8 @@ describe("ToolsView behavior", () : any => {
       operationPermissionTools: ref([]),
     });
 
+    expect(wrapper.text()).toContain("操作追溯");
+    await wrapper.get('[data-testid="desk-manage"]').trigger("click");
     expect(wrapper.text()).toContain("工具 0/0");
     expect(wrapper.text()).toContain("暂无工具统计");
     expect(wrapper.text()).toContain("暂无工具调用记录");

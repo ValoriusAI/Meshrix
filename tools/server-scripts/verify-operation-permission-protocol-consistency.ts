@@ -6,6 +6,7 @@ import { SERVER_API_OPERATIONS as SOURCE_SERVER_API_OPERATIONS } from "../../pac
 import { PROTOCOL_OPERATION_DEFINITIONS } from "../../packages/contracts/src/operations/protocol-operation-definitions.ts";
 import { KERNEL_API_OPERATION_IDS } from "../../packages/foundation/src/security/authorization/generated-capabilities.ts";
 import { startHttpServer } from "../../apps/server/runtime/http-server.ts";
+import { provisionVerifierLocalSecretKey } from "./lib/local-secret-verifier-key.ts";
 import { installAuthenticatedFetch } from "./test-auth-helper.ts";
 import { useIsolatedCapabilityKernelForVerifier } from "./capability-kernel-test-env.ts";
 import { startOperationPermissionProtocolFixtureServer } from "./lib/operation-permission-protocol-fixture.ts";
@@ -311,6 +312,7 @@ async function verifyMcpDiscoveryPolicyIsolation() : Promise<any> {
   };
 }
 
+const verifierKey = await provisionVerifierLocalSecretKey();
 try {
   const fixtureStarted: any = await startOperationPermissionProtocolFixtureServer();
   fixture = fixtureStarted.server;
@@ -371,7 +373,11 @@ try {
     console.error(`FAIL: could not write report: ${redactText(error?.message || String(error))}`);
     exitCode = 1;
   }
-  await cleanup({ fixture, restoreCapabilityKernelEnv });
+  try {
+    await cleanup({ fixture, restoreCapabilityKernelEnv });
+  } finally {
+    await verifierKey.close();
+  }
 }
 
 if (exitCode === 0) {

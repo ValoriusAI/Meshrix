@@ -21,7 +21,7 @@ export const CONSOLE_ADMIN_WORKFLOW_CHECKS: Readonly<Record<string, any>> = Obje
   "managed-endpoints": Object.freeze({
     id: "managed-endpoints",
     selector: ".managed-endpoints-layout",
-    terms: ["托管设备", "Fixture echo", "fixture result"],
+    terms: ["跨设备", "登记设备", "设备类型", "Fixture echo", "fixture result"],
     interaction: "managed-endpoints"
   })
 });
@@ -177,6 +177,10 @@ async function assertGenericAdminRoute(page?: any, entry?: any) : Promise<any> {
 }
 
 async function runWorkflowInteraction(page?: any, check?: any, extras?: any) : Promise<any> {
+  if (check.id === "upstream-gateway" || check.id === "managed-endpoints") {
+    // Both routes now land on a desk. Exercise its real transition to administration.
+    await page.locator(".mxdesk").getByTestId("desk-manage").click({ timeout: 10_000 });
+  }
   const root: any = page.locator(check.selector).first();
   await root.waitFor({ state: "visible", timeout: 10_000 });
   if (check.interaction === "refresh") {
@@ -295,7 +299,18 @@ async function runManagedEndpointsWorkflow(
       new URL(response.url()).pathname === "/api/endpoints"
   );
   await page.locator("[data-testid='managed-create-label']").fill("Fixture shared device");
-  await page.locator("[data-testid='managed-create-kind']").selectOption("shared");
+  const kind = page.getByTestId("managed-create-kind");
+  const picker = await kind.evaluate((el: HTMLSelectElement) => ({
+    supported: CSS.supports("appearance:base-select") && CSS.supports("selector(::picker(select))"),
+    appearance: getComputedStyle(el).appearance,
+    radius: parseFloat(getComputedStyle(el, "::picker(select)").borderRadius)
+  }));
+  if (picker.supported) {
+    assert.equal(picker.appearance, "base-select", "the device type must use the shared picker");
+    assert.ok(picker.radius > 0, "the device picker panel must use rounded corners");
+  }
+  await kind.selectOption("shared");
+  assert.equal(await kind.inputValue(), "shared");
   await page.locator("[data-testid='managed-create-submit']").click();
   assert.equal((await created).status(), 201, "device registration must return 201");
 

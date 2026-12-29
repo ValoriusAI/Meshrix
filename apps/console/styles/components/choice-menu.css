@@ -1,0 +1,127 @@
+/* Shared by the full console and the embedded desks. Values follow the active preset. */
+:root {
+  --choice-paper: color-mix(in srgb, var(--text-primary) 4%, var(--bg-surface));
+  --choice-edge: color-mix(in srgb, var(--text-primary) 18%, var(--bg-surface));
+  --choice-hover: color-mix(in srgb, var(--text-primary) 6%, var(--choice-paper));
+  --choice-active: color-mix(in srgb, var(--brand-strong) 90%, var(--text-primary));
+  --choice-wash: color-mix(in srgb, var(--brand) 15%, var(--choice-paper));
+  --choice-depth: 0 14px 40px color-mix(in srgb, var(--backdrop) 25%, transparent),
+    0 2px 7px color-mix(in srgb, var(--backdrop) 11%, transparent);
+  --choice-check: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22m5%2012%204%204L19%206%22%2F%3E%3C%2Fsvg%3E");
+  --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%205h5m4%200h9M3%2012h11m4%200h3M3%2019h3m4%200h11M8%205a2%202%200%201%200%204%200%202%202%200%201%200-4%200ZM14%2012a2%202%200%201%200%204%200%202%202%200%201%200-4%200ZM6%2019a2%202%200%201%200%204%200%202%202%200%201%200-4%200Z%22%2F%3E%3C%2Fsvg%3E");
+}
+
+/* The native picker remains in the top layer, including inside an open dialog.
+   Leave lists, multi-selects, forced colours and older engines on their built-in controls. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  @media (forced-colors: none) {
+    :root select:not([multiple]):not([size]),
+    :root select:not([multiple]):not([size])::picker(select) {
+      appearance: base-select;
+    }
+
+    :root select:not([multiple]):not([size])::picker(select) {
+      min-inline-size: min(16.5rem, 100dvw - var(--space-7));
+      max-inline-size: min(32rem, 100dvw - var(--space-6));
+      max-block-size: min(25rem, 46dvh);
+      margin-block: var(--space-1-5);
+      padding: var(--space-1-5);
+      border: var(--space-px) solid var(--choice-edge);
+      border-radius: var(--radius-2xl);
+      background: var(--choice-paper);
+      box-shadow: var(--choice-depth);
+      color: var(--text-primary);
+      font: var(--font-medium) min(var(--text-lg), var(--space-3-5)) / var(--leading-snug) var(--font-sans);
+      letter-spacing: -0.01em;
+      text-align: start;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+    }
+
+    :root select:not([multiple]):not([size]) {
+      align-items: center;
+      gap: var(--space-2);
+      text-align: start;
+    }
+
+    :root select::picker-icon {
+      content: "";
+      flex: none;
+      align-self: center;
+      width: var(--space-4);
+      height: var(--space-4);
+      background: var(--text-muted);
+      mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+    }
+
+    :root select:open::picker-icon {
+      transform: rotate(180deg);
+      background: var(--choice-active);
+    }
+
+    :root :is(.choice-field,.mx-select,.mx-pick,.select-label,.pick,.mode) select::picker-icon {
+      display: none;
+    }
+
+    :root select:not([multiple]):not([size]) option {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2-5);
+      min-block-size: 2.875rem;
+      padding: var(--space-2-5) var(--space-3);
+      border: none;
+      border-radius: var(--radius-lg);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-transform: none;
+      text-align: start;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    :root select option + option { margin-block-start: var(--space-0-5); }
+    :root .pick select { --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%2020v-2c0-3%203-5%209-5s9%202%209%205v2ZM16%207a4%204%200%201%201-8%200%204%204%200%200%201%208%200Z%22%2F%3E%3C%2Fsvg%3E"); }
+    :root .mx-pick select { --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M3%204h18v16H3zM9%204v16M15%204v16%22%2F%3E%3C%2Fsvg%3E"); }
+    :root .mode option[value="inherit"] { --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M5%203v11a4%204%200%200%200%204%204h10M14%2013l5%205-5%205%22%2F%3E%3C%2Fsvg%3E"); }
+    :root option:is([value="ask"],[value="require_approval"]) { --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M12%207v5l4%202M21%2012a9%209%200%201%201-18%200%209%209%200%200%201%2018%200Z%22%2F%3E%3C%2Fsvg%3E"); }
+    :root option[value="deny"] { --choice-symbol: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.8%22%3E%3Cpath%20d%3D%22M5.5%205.5l13%2013M21%2012a9%209%200%201%201-18%200%209%209%200%200%201%2018%200Z%22%2F%3E%3C%2Fsvg%3E"); }
+
+    :root select:not([multiple]):not([size]) option::before,
+    :root select:not([multiple]):not([size]) option::checkmark {
+      content: "";
+      flex: none;
+      width: var(--space-4);
+      height: var(--space-4);
+      background-color: var(--text-muted);
+      mask: var(--choice-symbol) center / contain no-repeat;
+    }
+
+    :root select:not([multiple]):not([size]) option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+      background-color: currentColor;
+      mask-image: var(--choice-check);
+    }
+
+    :root select:not([multiple]):not([size]) option:enabled:hover { background: var(--choice-hover); }
+
+    :root select:not([multiple]):not([size]) option:checked,
+    :root select:not([multiple]):not([size]) option:checked:hover {
+      color: var(--choice-active);
+      background: var(--choice-wash);
+      font-weight: var(--font-semibold);
+    }
+
+    :root select:not([multiple]):not([size]) option:checked::before { background-color: currentColor; }
+    :root select:not([multiple]):not([size]) option:disabled { color: var(--text-disabled); cursor: not-allowed; }
+    :root select:not([multiple]):not([size]) option:focus-visible {
+      outline: var(--space-px) solid var(--choice-active);
+      outline-offset: calc(-1 * var(--space-px));
+    }
+
+    :root :is(label.mode,.pick,.mx-pick):has(select:focus:not(:focus-visible)) { outline: none; }
+  }
+}

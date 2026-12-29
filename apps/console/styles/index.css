@@ -25,3 +25,5 @@
 
 /* Theme overrides: system dark, forced dark/light */
 @import './themes.css';
+
+@import './components/choice-menu.css';

@@ -187,6 +187,15 @@ export const WORKSPACE_CONTEXT_OPERATION_DEFINITIONS: readonly any[] = Object.fr
         params: [{ name: "workspaceId", aliases: ["workspace-id", "workspaceId", "id"], required: true }]
       },
       rpc: { method: "agent_workspaces.share" },
+      inputSchema: {
+        type: "object",
+        required: ["targetWorkspaceId"],
+        additionalProperties: false,
+        properties: {
+          workspaceId: { type: "string", minLength: 1, maxLength: 256 },
+          targetWorkspaceId: { type: "string", minLength: 1, maxLength: 256 }
+        }
+      },
       requiredScopes: ["workspace:maintain"],
       aspects: ["workspace-governance", "share-grant"],
       safety: {
@@ -206,6 +215,15 @@ export const WORKSPACE_CONTEXT_OPERATION_DEFINITIONS: readonly any[] = Object.fr
         params: [{ name: "workspaceId", aliases: ["workspace-id", "workspaceId", "id"], required: true }]
       },
       rpc: { method: "agent_workspaces.unshare" },
+      inputSchema: {
+        type: "object",
+        required: ["targetWorkspaceId"],
+        additionalProperties: false,
+        properties: {
+          workspaceId: { type: "string", minLength: 1, maxLength: 256 },
+          targetWorkspaceId: { type: "string", minLength: 1, maxLength: 256 }
+        }
+      },
       requiredScopes: ["workspace:maintain"],
       aspects: ["workspace-governance", "share-grant"],
       safety: { risk: "safe_write", requiresConfirmation: false }

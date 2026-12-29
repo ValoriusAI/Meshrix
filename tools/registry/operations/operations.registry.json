@@ -42694,6 +42694,32 @@
       "rpc": {
         "method": "agent_workspaces.share"
       },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "targetWorkspaceId",
+          "workspaceId"
+        ],
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "safetyConfirm": {
+            "type": "boolean"
+          },
+          "targetWorkspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
       "requiredScopes": [
         "workspace:maintain"
       ],
@@ -42731,7 +42757,8 @@
         "fieldMap": {
           "workspaceId": [
             "workspaceId",
-            "workspace-id"
+            "workspace-id",
+            "targetWorkspaceId"
           ]
         }
       },
@@ -42743,7 +42770,8 @@
         "fieldMap": {
           "workspaceId": [
             "workspaceId",
-            "workspace-id"
+            "workspace-id",
+            "targetWorkspaceId"
           ]
         }
       },
@@ -42759,24 +42787,6 @@
         "key": "agent_workspaces.share",
         "maxParallel": 1,
         "cost": 2
-      },
-      "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "workspaceId"
-        ],
-        "properties": {
-          "workspaceId": {
-            "type": "string"
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "safetyConfirm": {
-            "type": "boolean"
-          }
-        }
       },
       "audit": {
         "enabled": true,
@@ -42838,6 +42848,32 @@
       "rpc": {
         "method": "agent_workspaces.unshare"
       },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "targetWorkspaceId",
+          "workspaceId"
+        ],
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "confirm": {
+            "type": "boolean"
+          },
+          "safetyConfirm": {
+            "type": "boolean"
+          },
+          "targetWorkspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
       "requiredScopes": [
         "workspace:maintain"
       ],
@@ -42875,7 +42911,8 @@
         "fieldMap": {
           "workspaceId": [
             "workspaceId",
-            "workspace-id"
+            "workspace-id",
+            "targetWorkspaceId"
           ]
         }
       },
@@ -42887,7 +42924,8 @@
         "fieldMap": {
           "workspaceId": [
             "workspaceId",
-            "workspace-id"
+            "workspace-id",
+            "targetWorkspaceId"
           ]
         }
       },
@@ -42903,24 +42941,6 @@
         "key": "agent_workspaces.unshare",
         "maxParallel": 1,
         "cost": 2
-      },
-      "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "workspaceId"
-        ],
-        "properties": {
-          "workspaceId": {
-            "type": "string"
-          },
-          "confirm": {
-            "type": "boolean"
-          },
-          "safetyConfirm": {
-            "type": "boolean"
-          }
-        }
       },
       "audit": {
         "enabled": true,

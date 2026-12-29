@@ -58,6 +58,7 @@ export function useWorkspaceCheckpointController(options: WorkspaceCheckpointCon
     selectedCheckpointNodeId.value = "";
     try {
       const data: any = await workspacesClient.listWorkspaceCheckpointTrees(id);
+      if (id !== options.selectedId.value) return;
       workspaceCheckpointTrees.value = data.items ?? [];
       const firstTreeId: any = workspaceCheckpointTrees.value[0]?.treeId || "";
       if (firstTreeId) {
@@ -77,6 +78,7 @@ export function useWorkspaceCheckpointController(options: WorkspaceCheckpointCon
     selectedCheckpointNodeId.value = "";
     try {
       const tree: any = await workspacesClient.getWorkspaceCheckpointTree(treeId);
+      if (treeId !== selectedCheckpointTreeId.value) return;
       workspaceCheckpointDetail.value = tree;
       selectedCheckpointNodeId.value = workspaceSnapshotNodes(tree)[0]?.nodeId || "";
     } catch (e: unknown) {
@@ -87,28 +89,36 @@ export function useWorkspaceCheckpointController(options: WorkspaceCheckpointCon
 
   async function previewWorkspaceCheckpointRestore(nodeId: any = selectedCheckpointNodeId.value) : Promise<any> {
     if (!options.selectedId.value || !selectedCheckpointTreeId.value || !nodeId) return;
+    const workspaceId=options.selectedId.value;
+    const treeId=selectedCheckpointTreeId.value;
+    workspaceCheckpointPreview.value=null;
     options.setBusy("ws:checkpoint-preview");
     options.localError.value = "";
     workspaceCheckpointError.value = "";
     try {
       selectedCheckpointNodeId.value = nodeId;
-      workspaceCheckpointPreview.value = await workspacesClient.previewWorkspaceCheckpointRestoreRequest({
+      const preview = await workspacesClient.previewWorkspaceCheckpointRestoreRequest({
         treeId: selectedCheckpointTreeId.value,
         nodeId,
         workspaceId: options.selectedId.value,
         reason: "console workspace file rollback preview",
       });
+      if (workspaceId===options.selectedId.value && treeId===selectedCheckpointTreeId.value && nodeId===selectedCheckpointNodeId.value) {
+        workspaceCheckpointPreview.value=preview;
+      }
     } catch (e: unknown) { workspaceCheckpointError.value = errorMessage(e); }
     finally { options.clearBusy("ws:checkpoint-preview"); }
   }
 
   async function restoreWorkspaceCheckpoint(nodeId: any = selectedCheckpointNodeId.value) : Promise<any> {
     if (!options.selectedId.value || !selectedCheckpointTreeId.value || !nodeId) return;
+    const workspaceId = options.selectedId.value;
+    const treeId = selectedCheckpointTreeId.value;
     const ok: any = await options.confirmAction(
       "确认将该工作空间的物理文件夹回退到所选 checkpoint？当前文件差异会被 checkpoint restore 覆盖。",
       { tone: "danger" },
     );
-    if (!ok) return;
+    if (!ok || workspaceId !== options.selectedId.value || treeId !== selectedCheckpointTreeId.value) return;
     options.setBusy("ws:checkpoint-restore");
     options.localError.value = "";
     workspaceCheckpointError.value = "";

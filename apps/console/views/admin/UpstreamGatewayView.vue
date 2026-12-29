@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { RouterLink } from "vue-router";
+import { computed, ref } from "vue";
+import { RouterLink, useRouter } from "vue-router";
+import ServiceDesk from "../../components/desks/ServiceDesk.vue";
+import type {Service, ServiceDraft} from "../../components/desks/desk-models";
+import {startServiceDraft} from "./upstream-service-publish/connection-draft";
 import { useUpstreamGatewayView } from "./upstream-gateway/useUpstreamGatewayView";
 import {
   readinessStateLabelKey,
@@ -42,10 +45,26 @@ function stageLabel(key: string): string {
 function stateLabel(state: string): string {
   return readinessMessages.value[readinessStateLabelKey(state as any)] || state;
 }
+const admin=ref(false)
+const router=useRouter()
+const entries=computed<Service[]>(()=>services.value.map((s)=>({
+ id:s.serviceId,label:s.label||s.serviceId,disabled:s.disabled,protocol:s.serviceProtocol||"http",
+ operations:(s.operations||[]).map(op=>({key:op.operationKey,path:op.path,method:op.method,risk:op.risk}))
+})))
+function manage(id:string){if(id)selectedServiceId.value=id;admin.value=true}
+async function connect(draft:ServiceDraft){
+ if(!canAccessAdminView("upstreamServicePublish"))return
+ const draftId=startServiceDraft(draft)
+ await router.push({path:"/admin/publish-upstream-service",query:{"connect":draftId}})
+}
 </script>
 
 <template>
-  <section class="upstream-gateway-layout">
+  <ServiceDesk v-if="!admin" :locale="currentConsoleLocale" :items="entries" :busy="loading" :error="error" advanced
+    :can-create="canAccessAdminView('upstreamServicePublish')" :can-set-rules="canAccessAdminView('operationPermission')"
+    @refresh="refreshGateway" @connect="connect" @access="router.push('/admin/operation-permission')" @manage="manage" />
+  <section v-else class="upstream-gateway-layout">
+    <button type="button" class="table-action" @click="admin=false">← {{consoleMessages[currentConsoleLocale].desks.connect}}</button>
     <header class="gateway-toolbar">
       <span>服务 {{ services.length }}</span>
       <span>转发 {{ metrics.totalForwardCount || 0 }}</span>

@@ -13911,17 +13911,25 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
+                  "targetWorkspaceId",
                   "workspaceId"
                 ],
                 "properties": {
                   "workspaceId": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   },
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "targetWorkspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   }
                 }
               }
@@ -13961,17 +13969,25 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": [
+                  "targetWorkspaceId",
                   "workspaceId"
                 ],
                 "properties": {
                   "workspaceId": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   },
                   "confirm": {
                     "type": "boolean"
                   },
                   "safetyConfirm": {
                     "type": "boolean"
+                  },
+                  "targetWorkspaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   }
                 }
               }

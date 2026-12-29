@@ -55,9 +55,11 @@ namespace authority:
 | --- | --- | --- |
 | `destructive` | `formField` | `governedConfirm` |
 | `journey` | `managedEndpoints` | `overlay` |
+| `desks` | `permissionDesk` | |
 | `publishDraft` | `publishForm` | `publishList` |
-| `publishOutcome` | `readiness` | `secretReveal` |
-| `skeleton` | `toast` | |
+| `publishOutcome` | `readiness` | `scopePicker` |
+| `secretReveal` | `skeleton` | `tagEditor` |
+| `toast` | `toolCatalog` | |
 
 ## Mechanisms in this directory
 
