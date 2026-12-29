@@ -37,20 +37,61 @@
   font-size: var(--text-lg);
 }
 
-.el-select-dropdown {
-  --el-color-primary: var(--brand);
-  --el-bg-color-overlay: var(--bg-surface);
-  --el-border-color-light: var(--console-rule);
-  --el-text-color-regular: var(--text-primary);
-  --el-fill-color-light: var(--console-frame);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+.el-popper.el-select__popper {
+  --el-bg-color-overlay: var(--choice-paper);
+  --el-border-color-light: var(--choice-edge);
+  --el-popper-border-radius: var(--radius-2xl);
+  background: var(--choice-paper);
+  border: var(--space-px) solid var(--choice-edge);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--choice-depth);
+  max-width: calc(100vw - var(--space-6));
 }
 
-.el-select-dropdown__item {
+.el-select__popper .el-popper__arrow { display: none; }
+
+.el-select-dropdown {
+  --el-color-primary: var(--choice-active);
+  --el-text-color-regular: var(--text-primary);
+  --el-fill-color-light: var(--choice-hover);
+  border-radius: var(--radius-2xl);
+}
+
+.el-select-dropdown .el-select-dropdown__list {
+  padding: var(--space-1-5);
+}
+
+.el-select-dropdown .el-select-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-lg);
+  height: 2.875rem;
+  line-height: var(--leading-snug);
   font-family: var(--font-sans);
   font-size: var(--text-lg);
 }
+
+.el-select-dropdown .el-select-dropdown__item.is-selected {
+  color: var(--choice-active);
+  background: var(--choice-wash);
+  font-weight: var(--font-semibold);
+}
+
+.el-select-dropdown .el-select-dropdown__item.is-selected .option-bar-option-icon { color: currentColor; }
+
+.el-select-dropdown:not(.is-multiple) .el-select-dropdown__item.is-selected::after {
+  content: "";
+  flex: none;
+  margin-inline-start: auto;
+  width: var(--space-4);
+  height: var(--space-4);
+  background: currentColor;
+  mask: var(--choice-check) center / contain no-repeat;
+}
+
+.el-select-dropdown.is-multiple .el-select-dropdown__item { padding-inline-end: var(--space-8); }
 
 .el-button {
   --el-color-primary: var(--brand);
