@@ -43,7 +43,7 @@ const COMMAND_FLAGS: Readonly<Record<string, any>> = Object.freeze({
   list: COMMON_FLAGS,
   status: COMMON_FLAGS
 });
-const PARSER_COLLECTION_KEYS: any = new Set<any>(["_", "file", "header", "path", "input"]);
+const PARSER_COLLECTION_KEYS: any = new Set<any>(["_", "file", "header", "path", "input", "arg", "toolset", "scope", "role"]);
 
 function requireFlag(args?: any, key?: any) : any {
   const value: any = args[key];

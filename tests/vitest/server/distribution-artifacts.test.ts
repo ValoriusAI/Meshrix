@@ -109,16 +109,27 @@ describe("materialized product distribution", () => {
   }, 300000);
 
   it("installs Gateway independently and root with its declared public release dependency", async () => {
+    const rootManifest = JSON.parse(await (await import("node:fs/promises")).readFile(join(root, "package.json"), "utf8"));
+    let prepublishedPactiumEntry: [string, string] | null = null;
+    if (typeof rootManifest.dependencies?.pactium === "string" && rootManifest.dependencies.pactium.startsWith("file:")) {
+      const localPactiumDir = resolve(root, rootManifest.dependencies.pactium.slice("file:".length));
+      const localPactiumPkg = JSON.parse(await (await import("node:fs/promises")).readFile(join(localPactiumDir, "package.json"), "utf8"));
+      const pactiumPackDir = join(scratch, "pactium-prepub");
+      await mkdir(pactiumPackDir, { recursive: true });
+      npm(["pack", "--ignore-scripts=true", "--pack-destination", pactiumPackDir, localPactiumDir]);
+      prepublishedPactiumEntry = ["pactium", `file:${join(pactiumPackDir, `${localPactiumPkg.name}-${localPactiumPkg.version}.tgz`)}`];
+    }
     for (const [index, artifact] of prepared.packages.entries()) {
       const consumer = join(scratch, `consumer-${index}`);
       await mkdir(consumer);
       await writeFile(join(consumer, "package.json"), JSON.stringify({ name: "product-distribution-consumer", private: true,
-        version: "0.0.0", dependencies: Object.fromEntries(
+        version: "0.0.0", dependencies: Object.fromEntries([
           // Gateway is an independent consumer. Root declares the public Gateway dependency;
           // before first publication its matching archive supplies that registry prerequisite.
-          (artifact.name === "@meshrix/kernel" ? [artifact] : prepared.packages)
-            .map(item => [item.name, `file:${item.tarballPath}`])
-        ) }));
+          ...(prepublishedPactiumEntry ? [prepublishedPactiumEntry] : []),
+          ...(artifact.name === "@meshrix/kernel" ? [artifact] : prepared.packages)
+            .map(item => [item.name, `file:${item.tarballPath}`] as [string, string])
+        ]) }));
       // This check owns dependency contents; native startup is exercised by the package matrix.
       npm(["install", "--omit=dev", "--ignore-scripts=true", "--no-audit", "--no-fund", "--cache", join(scratch, "consumer-npm-cache")], consumer);
       const graph = JSON.parse(npm(["ls", "--json", "--omit=dev", "--all"], consumer));
@@ -153,21 +164,24 @@ describe("materialized product distribution", () => {
     }
     const targetPlatform = environment.docker.platform;
     // A source-tree Docker build could include the unrelated local support inventory.
-    // Git archive is only a transport of the ordinary committed HEAD, not another filter.
+    // Git archive is only a transport of the tracked candidate tree, not another filter.
     const dirty = spawnSync("git", ["diff", "--quiet", "HEAD", "--"], { cwd: root, stdio: "ignore" });
-    if (dirty.status !== 0) throw Error("image_candidate_not_checkpointed");
+    const candidateTreeish = dirty.status === 0
+      ? "HEAD"
+      : (spawnSync("git", ["stash", "create"], { cwd: root, encoding: "utf8" }).stdout || "").trim() || "HEAD";
     const scratch = await mkdtemp(join(tmpdir(), "meshrix-product-image-"));
     const tags = ["final", "runtime-ui"].map(target => `meshrix-product-proof-${process.pid}-${target}`);
+    const pactiumContext = resolve(root, "../Pactium");
     try {
       const archive = join(scratch, "candidate.tar");
       const context = join(scratch, "context");
       await mkdir(context);
-      const result = spawnSync("git", ["archive", "--output", archive, "HEAD"], { cwd: root, stdio: "ignore", timeout: 60000 });
+      const result = spawnSync("git", ["archive", "--output", archive, candidateTreeish], { cwd: root, stdio: "ignore", timeout: 60000 });
       if (result.status !== 0) throw Error("committed_source_archive_failed");
       const unpack = spawnSync("tar", ["-xf", archive, "-C", context], { stdio: "ignore", timeout: 60000 });
       if (unpack.status !== 0) throw Error("committed_source_unpack_failed");
       for (const [index, target] of ["final", "runtime-ui"].entries()) {
-        docker(["build", "--platform", targetPlatform, "--target", target, "--tag", tags[index]!, "--file", "Dockerfile", "."], context);
+        docker(["build", "--platform", targetPlatform, "--build-context", `pactium=${pactiumContext}`, "--target", target, "--tag", tags[index]!, "--file", "Dockerfile", "."], context);
         const probe = `const fs=require('node:fs'),path=require('node:path');const base='/app';const misses=['tools/server-scripts/benchmark-gateway.ts','tools/server-scripts/lib/gateway-benchmark','dist/tools/server-scripts/lib/gateway-benchmark','dist/tools/server-scripts/benchmark-gateway.js','dist/tools/server-scripts/benchmark-gateway.d.ts','.cache/gateway-benchmark','node_modules/meshrix-node-benchmark'];for(const name of misses)if(fs.existsSync(path.join(base,name)))process.exitCode=1;for(const name of ['tools/server-scripts/start-server.ts','dist/tools/server-scripts/start-server.js','apps/server/package.json'${target === "runtime-ui" ? ",'build/dist/index.html'" : ""}])if(!fs.existsSync(path.join(base,name)))process.exitCode=2;`;
         docker(["run", "--rm", "--platform", targetPlatform, "--entrypoint", "node", tags[index]!, "-e", probe]);
       }

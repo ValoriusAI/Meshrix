@@ -852,7 +852,7 @@ Publisher entry in the package's npm settings:
 1. Sign in to [npmjs.com](https://www.npmjs.com/) and open the package's
    **Settings → Trusted Publisher** section.
 2. Choose **GitHub Actions**, then enter organization/user
-   `Meshrix-Platform`, repository `Meshrix.js`, workflow filename `release.yml`,
+   `ValoriusAI`, repository `Meshrix.js`, workflow filename `release.yml`,
    and environment `release-candidate`.
 3. Allow `npm publish`, which the release workflow uses. Do not enable the
    separate dist-tag permission; the workflow assigns the publish tag as part

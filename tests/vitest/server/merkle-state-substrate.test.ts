@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import {
   createPactiumStateSubstrate,
 } from "#meshrix/foundation/checkpoint/tree/merkle-state-substrate";
-import { createMeshrixPactiumRuntime } from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
+import {
+  createMeshrixPactiumRuntime,
+  createNodeSqliteStoragePort
+} from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
 import { createPluginTransparencyLedger } from "../../../packages/foundation/src/proof/proof-substrate/transparency-ledger.ts";
 const canned1 = "docs/a.txt";
 const canned2 = "docs/b.txt";
@@ -519,7 +522,6 @@ describe("merkle state substrate", () : any => {
 
   it("rejects durable state commits on non-transactional Pactium storage", async () : Promise<any> => {
     const userDataPath: any = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-merkle-state-json-gate-"));
-    const { createNodeSqliteStoragePort } = await import("pactium/storage/node-sqlite");
     const baseStorage: any = createNodeSqliteStoragePort({ dataDir: userDataPath });
     const nonTransactionalStorage: Record<string, any> = {
       ...baseStorage,

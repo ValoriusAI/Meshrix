@@ -18,7 +18,7 @@ The repository is in pre-release state until the release gate is completed. Secu
 
 Do not report vulnerabilities through public issues.
 
-Submit reports through the repository's [private vulnerability reporting form](https://github.com/Meshrix-Platform/Meshrix.js/security/advisories/new). Include enough technical evidence for triage:
+Submit reports through the repository's [private vulnerability reporting form](https://github.com/ValoriusAI/Meshrix.js/security/advisories/new). Include enough technical evidence for triage:
 
 - affected component or operation;
 - reproduction steps;

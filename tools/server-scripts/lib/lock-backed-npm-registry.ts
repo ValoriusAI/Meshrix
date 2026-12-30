@@ -190,40 +190,44 @@ async function extraTarballMetadata(tarballPath?: any) : Promise<any> {
 
 export async function createLockBackedNpmRegistry({
   lockPath,
+  additionalLockPaths = [],
   cacheRoot,
   extraTarballs = [],
   host = "127.0.0.1",
   port = 0,
   advertisedOrigin = ""
 }: Record<string, any>) : Promise<any> {
-  const lock: any = JSON.parse(await fs.readFile(lockPath, "utf8"));
   const packages: any = new Map<any, any>();
   const tarballs: any = new Map<any, any>();
-  for (const [packagePath, meta] of (Object.entries(lock.packages || {}) as [string, any][])) {
-    const resolved: any = String(meta?.resolved || "");
-    const integrity: any = String(meta?.integrity || "");
-    if (!resolved || !integrity) continue;
-    const name: any = String(meta.name || packageNameFromLockPath(packagePath));
-    const version: any = String(meta.version || "");
-    assert.ok(name && version, "npm_package_lock_metadata_incomplete");
-    assert.ok(/^https?:/u.test(resolved), "npm_package_lock_registry_untrusted");
-    const resolvedUrl: any = new URL(resolved);
-    assert.equal(resolvedUrl.origin, "https://registry.npmjs.org", "npm_package_lock_registry_untrusted");
-    const cached: any = cacheArtifactPath(cacheRoot, integrity);
-    let verified: any;
-    try {
-      verified = await verifyCachedArtifact(cached.path, cached.expectedDigest);
-    } catch (error: any) {
-      if (meta.optional === true && error?.code === "ENOENT") continue;
-      throw error;
+  for (const candidateLockPath of [lockPath, ...(Array.isArray(additionalLockPaths) ? additionalLockPaths : [])]) {
+    if (!candidateLockPath) continue;
+    const lock: any = JSON.parse(await fs.readFile(candidateLockPath, "utf8"));
+    for (const [packagePath, meta] of (Object.entries(lock.packages || {}) as [string, any][])) {
+      const resolved: any = String(meta?.resolved || "");
+      const integrity: any = String(meta?.integrity || "");
+      if (!resolved || !integrity) continue;
+      const name: any = String(meta.name || packageNameFromLockPath(packagePath));
+      const version: any = String(meta.version || "");
+      assert.ok(name && version, "npm_package_lock_metadata_incomplete");
+      assert.ok(/^https?:/u.test(resolved), "npm_package_lock_registry_untrusted");
+      const resolvedUrl: any = new URL(resolved);
+      assert.equal(resolvedUrl.origin, "https://registry.npmjs.org", "npm_package_lock_registry_untrusted");
+      const cached: any = cacheArtifactPath(cacheRoot, integrity);
+      let verified: any;
+      try {
+        verified = await verifyCachedArtifact(cached.path, cached.expectedDigest);
+      } catch (error: any) {
+        if (meta.optional === true && error?.code === "ENOENT") continue;
+        throw error;
+      }
+      const artifact: Record<string, any> = {
+        key: cached.key,
+        path: cached.path,
+        size: verified.size,
+        sha1: verified.sha1
+      };
+      registerLockPackage(packages, tarballs, name, version, meta, artifact);
     }
-    const artifact: Record<string, any> = {
-      key: cached.key,
-      path: cached.path,
-      size: verified.size,
-      sha1: verified.sha1
-    };
-    registerLockPackage(packages, tarballs, name, version, meta, artifact);
   }
   for (const extra of Array.isArray(extraTarballs) ? extraTarballs : []) {
     const name: any = String(extra?.name || "");

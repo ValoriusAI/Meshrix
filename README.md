@@ -39,7 +39,7 @@ The package includes the Console, `meshrix`, `meshrix-server`, `meshrix-mcp`, an
 
 To try the current source before publication:
 
-[Download and extract the source](https://github.com/Meshrix-Platform/Meshrix.js/archive/refs/heads/nightly.zip) (pre-release). With Node.js 24 and npm installed, run from the project directory:
+[Download and extract the source](https://github.com/ValoriusAI/Meshrix.js/archive/refs/heads/nightly.zip) (pre-release). With Node.js 24 and npm installed, run from the project directory:
 
 ```bash
 node tools/start.mjs
@@ -55,4 +55,4 @@ Open the web console at **http://127.0.0.1:7228**.
 
 ---
 
-[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/Meshrix-Platform/Meshrix.js/issues) · [Security](SECURITY.md) · [Apache-2.0 License](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/ValoriusAI/Meshrix.js/issues) · [Security](SECURITY.md) · [Apache-2.0 License](LICENSE)

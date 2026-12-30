@@ -365,7 +365,6 @@ async function assertPactiumImportBoundary() : Promise<any> {
     "packages/foundation/src/checkpoint/tree/pactium-runtime.ts",
     "packages/foundation/src/checkpoint/tree/types.ts",
     "packages/foundation/src/checkpoint/tree/weighted-cache-substrate.ts",
-    "packages/foundation/src/proof/proof-substrate/collaboration-proof-profiles.ts",
     "packages/foundation/src/proof/proof-substrate/index.ts",
     "packages/foundation/src/proof/proof-substrate/register.ts",
     "packages/foundation/src/proof/proof-substrate/transparency-ledger.ts"

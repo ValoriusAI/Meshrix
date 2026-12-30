@@ -689,7 +689,31 @@ export function lockfilePlaywrightChromiumExecutable(rootDir: string): string {
     const hostRequire = createRequire(path.join(rootDir, "package.json"));
     const { chromium } = hostRequire("@playwright/test");
     const executable = chromium.executablePath();
-    return typeof executable === "string" && existsSync(executable) ? executable : "";
+    if (typeof executable === "string" && existsSync(executable)) return executable;
+    if (typeof executable === "string") {
+      const match = /chromium-(\d+)/u.exec(executable);
+      if (match) {
+        const rev = match[1];
+        const prefixEnd = executable.indexOf(`chromium-${rev}`);
+        if (prefixEnd > 0) {
+          const browsersDir = executable.slice(0, prefixEnd);
+          const archSuffix = process.arch === "arm64" ? "arm64" : "x64";
+          const platformPart = process.platform === "darwin"
+            ? `mac-${archSuffix}`
+            : process.platform === "win32"
+              ? "win64"
+              : `linux64`;
+          const candidates = [
+            path.join(browsersDir, `chromium_headless_shell-${rev}`, `chrome-headless-shell-${platformPart}`, process.platform === "win32" ? "chrome-headless-shell.exe" : "chrome-headless-shell"),
+            path.join(browsersDir, `chromium_headless_shell-${rev}`, "chrome-linux", "headless_shell")
+          ];
+          for (const candidate of candidates) {
+            if (existsSync(candidate)) return candidate;
+          }
+        }
+      }
+    }
+    return "";
   } catch {
     return "";
   }
@@ -784,11 +808,32 @@ async function runNativeTarget({
     const userConfig = path.join(workRoot, "native-registry.npmrc");
     await fs.writeFile(userConfig, "", "utf8");
     const cacheRoot = await resolveNpmCacheRoot(userConfig);
+    const rootManifest = JSON.parse(await fs.readFile(path.join(repoRoot, "package.json"), "utf8"));
+    const additionalLockPaths: string[] = [];
+    const extraTarballs = packedArtifacts.map((artifact: any) => ({
+      name: String(artifact.name), version: String(artifact.version), tarballPath: artifact.tarballPath
+    }));
+    if (typeof rootManifest.dependencies?.pactium === "string" && rootManifest.dependencies.pactium.startsWith("file:")) {
+      const localPactiumDir = path.resolve(repoRoot, rootManifest.dependencies.pactium.slice("file:".length));
+      const localPactiumPkg = JSON.parse(await fs.readFile(path.join(localPactiumDir, "package.json"), "utf8"));
+      const localPactiumLock = path.join(localPactiumDir, "package-lock.json");
+      if (existsSync(localPactiumLock)) additionalLockPaths.push(localPactiumLock);
+      const pactiumPackDir = path.join(workRoot, "pactium-prepub");
+      await fs.mkdir(pactiumPackDir, { recursive: true });
+      await execFileAsync(npmCommand(), npmArgs(["pack", "--ignore-scripts", "--pack-destination", pactiumPackDir, localPactiumDir]), {
+        cwd: workRoot, encoding: "utf8", maxBuffer: MAX_COMMAND_OUTPUT_BYTES, windowsHide: true
+      });
+      extraTarballs.push({
+        name: String(localPactiumPkg.name),
+        version: String(localPactiumPkg.version),
+        tarballPath: path.join(pactiumPackDir, `${localPactiumPkg.name}-${localPactiumPkg.version}.tgz`)
+      });
+    }
     registry = await createLockBackedNpmRegistry({
-      lockPath: path.join(repoRoot, "package-lock.json"), cacheRoot,
-      extraTarballs: packedArtifacts.map((artifact: any) => ({
-        name: String(artifact.name), version: String(artifact.version), tarballPath: artifact.tarballPath
-      }))
+      lockPath: path.join(repoRoot, "package-lock.json"),
+      additionalLockPaths,
+      cacheRoot,
+      extraTarballs
     });
     result = await runConsumerProcess({
       repoRoot, workRoot, target, registry: registry.registry, planPath: consumerPlanPath,

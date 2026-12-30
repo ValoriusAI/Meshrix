@@ -274,11 +274,6 @@
       "types": "./dist/observability/trace-context.d.ts",
       "default": "./dist/observability/trace-context.js"
     },
-    "./proof/proof-substrate/collaboration-proof-profiles": {
-      "source": "./src/proof/proof-substrate/collaboration-proof-profiles.ts",
-      "types": "./dist/proof/proof-substrate/collaboration-proof-profiles.d.ts",
-      "default": "./dist/proof/proof-substrate/collaboration-proof-profiles.js"
-    },
     "./proof/proof-substrate/index": {
       "source": "./src/proof/proof-substrate/index.ts",
       "types": "./dist/proof/proof-substrate/index.d.ts",

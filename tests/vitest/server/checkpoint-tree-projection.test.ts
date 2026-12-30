@@ -2,7 +2,6 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { createNodeSqliteStoragePort } from "pactium/storage/node-sqlite";
 
 import {
   checkpointTreeId,
@@ -18,7 +17,10 @@ import {
   startCheckpointTree,
   upsertCheckpointNode
 } from "#meshrix/foundation/checkpoint/tree/checkpoint-tree-projection";
-import { createMeshrixPactiumRuntime } from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
+import {
+  createMeshrixPactiumRuntime,
+  createNodeSqliteStoragePort
+} from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
 
 async function withTempUserData(testCase?: any) : Promise<any> {
   const userDataPath: any = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-checkpoint-tree-projection-extra-"));

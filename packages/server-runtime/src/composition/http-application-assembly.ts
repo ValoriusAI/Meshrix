@@ -34,7 +34,6 @@ import {
 import { openManagedEndpointStore } from "../managed-endpoints/store.ts";
 import { createManagedEndpointService, managedActorFromSession } from "../managed-endpoints/domain.ts";
 import { createManagedTaskAuthorityPort } from "../managed-endpoints/authority.ts";
-import { createGovernedPlanService } from "../plans/governed-plan-service.ts";
 
 const API_KEY_AUDIENCE_MAX_RISK: Readonly<Record<string, string>> = Object.freeze({
   low: "read_only",
@@ -143,7 +142,6 @@ export function createHttpApplicationAssemblyCloser({
   operationPermissionPlatform,
   managedEndpointService,
   managedEndpointStore,
-  governedPlanService,
   compositionRoot
 }: Record<string, any>) : any {
   let closePromise: any = null;
@@ -158,7 +156,6 @@ export function createHttpApplicationAssemblyCloser({
           ownerFailures.push(true);
         }
       };
-      await closeOwner(() => governedPlanService?.close());
       await closeOwner(() => managedEndpointService?.close());
       await closeOwner(() => managedEndpointStore?.close());
       // The supervisor retains adapter ownership until invocations and close
@@ -595,15 +592,6 @@ export async function createHttpApplicationAssembly({
     managedEndpointService,
     actorFromSession: managedActorFromSession
   });
-  const governedPlanService: any = createGovernedPlanService({
-    userDataPath,
-    pactiumRuntime: dataStructureSubstrate.pactiumRuntime,
-    runtimeOptions: runtime.runtimeOptions,
-    runtimeLogger
-  });
-  registerStartupCleanup({
-    close: () : any => governedPlanService.close()
-  });
   const controllers: Record<string, any> = {
     jobs: jobsController,
     system: systemController,
@@ -807,7 +795,6 @@ export async function createHttpApplicationAssembly({
       toolSkillManagementProvider,
       platformMcpGatewayAdapter: platformMcpGateway.adapter,
       upstreamGatewayRegistryForMcp: consoleOperationProviders.upstreamGatewayRegistry,
-      governedPlanService,
       ipRateLimiter
     });
   }
@@ -850,7 +837,6 @@ export async function createHttpApplicationAssembly({
     operationPermissionPlatform,
     managedEndpointService,
     managedEndpointStore,
-    governedPlanService,
     compositionRoot
   });
 
@@ -864,7 +850,6 @@ export async function createHttpApplicationAssembly({
     featureRuntime,
     getDiscoveryState: () : any => discoveryState,
     getListenUrl: () : any => listenUrl,
-    governedPlanService,
     initialOwner,
     initialCredentialsPath,
     isFeatureActive,

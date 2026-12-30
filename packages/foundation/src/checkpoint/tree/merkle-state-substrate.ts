@@ -4,7 +4,6 @@ import {
   canonicalDecode,
   canonicalEncode,
   cidForCanonical,
-  createContentAddressedStore,
   PACTIUM_PACKAGE_VERSION,
   PACTIUM_PROOF_TYPES,
   PACTIUM_PROTOCOL,
@@ -16,16 +15,16 @@ import {
 } from "pactium";
 import type {
   PactiumCanonicalValue,
-  PactiumRecord,
-  PactiumStoragePort
+  PactiumRecord
 } from "pactium";
 import { serverToken } from "#meshrix/client-strings";
 import { queueStateMutation } from "../../storage/state-coordinator.ts";
 import {
+  createContentAddressedStore,
   normalizeMeshrixPactiumRuntime,
   resolveMeshrixPactiumDataDir
 } from "./pactium-runtime.ts";
-import type { MeshrixPactiumRuntime } from "./types.ts";
+import type { MeshrixPactiumRuntime, PactiumStoragePort } from "./types.ts";
 import { isRecord, recordArray } from "./types.ts";
 
 interface CodedError extends Error { code: string; status?: number }
@@ -699,9 +698,11 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
     return `event-log-segment:${partitionId}:${segmentIndex}`;
   }
 
+  // Local segmented hash-chained state-event log (replaces legacy createAppendOnlyEventLog).
   // Caller-owned locking: compound state commits already hold the storage write
   // lock, so this segmented hash-chained state-event log does not take nested locks.
-  const protocolEventLog: ProtocolEventLog = Object.freeze({
+  function createAppendOnlyEventLog(): ProtocolEventLog {
+    return Object.freeze({
     async appendEvent(input: PactiumRecord = {}): Promise<ProtocolEvent> {
       await storage.initialize();
       const partitionId = text(input.partitionId || input.scope, "default");
@@ -807,7 +808,9 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
       }
       return { ok: true, partitionId: normalizedPartition, eventCount: count, tailHash: prevEventHash };
     }
-  });
+    });
+  }
+  const protocolEventLog: ProtocolEventLog = createAppendOnlyEventLog();
 
   async function appendEventUnlocked(input: PactiumRecord = {}) {
     // Meshrix.js-normalize before Pactium so event payload digests / eventHash

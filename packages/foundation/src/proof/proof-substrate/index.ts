@@ -16,7 +16,6 @@ import {
 import {
   canonicalDecode,
   cidForBytes,
-  createRepairPlanner,
   createVerificationFailure,
   normalizeCanonicalValue,
   PACTIUM_PACKAGE_VERSION,
@@ -29,20 +28,23 @@ import {
   verifyProofEnvelope
 } from "pactium";
 import type {
-  PactiumCore,
   PactiumProofBundle,
   PactiumProofEnvelope,
   PactiumRecord,
-  PactiumStoragePort,
   PactiumVerificationFailure,
   PactiumVerificationResult
 } from "pactium";
 import { serverToken } from "#meshrix/client-strings";
 import {
+  createRepairPlanner,
   normalizeMeshrixPactiumRuntime,
   resolveMeshrixPactiumDataDir
 } from "../../checkpoint/tree/pactium-runtime.ts";
-import type { MeshrixPactiumRuntime } from "../../checkpoint/tree/types.ts";
+import type {
+  MeshrixPactiumRuntime,
+  PactiumCore,
+  PactiumStoragePort
+} from "../../checkpoint/tree/types.ts";
 
 type ProofField = string | number | boolean | null | ProofField[] | ProofRecord | OperationDispatchProjection;
 
@@ -1553,21 +1555,33 @@ function createMeshrixAspect({
           : options.verifierManifest || asObject(asObject(envelope.ledgerHead).verifierManifest, null)
             ? PACTIUM_TRUST_POLICIES.selfCarriedManifest
             : PACTIUM_TRUST_POLICIES.structural);
-    const coreResult: PactiumVerificationResult = options.coreEnvelopeResult || await verifyProofEnvelope(envelope, ({
-      storage: { getBlock: (cid: string) => core.resolveBlock(cid) },
-      bundle: options.bundle || null,
+    const coreResult: PactiumVerificationResult = options.coreEnvelopeResult || await verifyProofEnvelope(envelope, {
+      blocks: {
+        async getBlock(cid: string) {
+          const portable = bundleResolver?.get(cid);
+          if (portable) {
+            return {
+              cid: portable.cid,
+              bytes: new Uint8Array(portable.bytes),
+              byteLength: portable.byteLength,
+              value: canonicalDecode(portable.bytes)
+            };
+          }
+          return core.resolveBlock(cid);
+        }
+      },
       supportedCriticalExtensions: [...MESHRIX_SUPPORTED_CRITICAL_EXTENSIONS],
-      proofVerifiers: options.proofVerifiers || {},
+      ...(options.proofVerifiers
+        ? { proofVerifiers: options.proofVerifiers as Record<string, (proof: PactiumRecord, context?: PactiumRecord) => boolean> }
+        : {}),
       requireAllProofs: options.requireAllProofs !== false,
       verifierManifest: options.verifierManifest || null,
       trustedManifest: options.trustedManifest || null,
       ledgerHeadSignatures: options.ledgerHeadSignatures || [],
       trustPolicy: effectiveTrustPolicy,
-      requireFullStateMutationProofs: options.requireFullStateMutationProofs === true,
-      maxProofLeafEntries: Number(options.maxProofLeafEntries || 0),
       maxProofBytes: Number(options.maxProofBytes || 0),
       failOnProofSizeWarning: options.failOnProofSizeWarning === true
-    } as PactiumRecord));
+    });
     const failures: PactiumVerificationFailure[] = [...coreResult.failures];
     const extensions = asProofExtensions(envelope.extensions);
     const extensionIndex = indexExtensionsByName(extensions);

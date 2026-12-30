@@ -1,4 +1,82 @@
-import type { PactiumCore, PactiumIndexEngine, PactiumRecord, PactiumStoragePort } from "pactium";
+import type {
+  PactiumBlockRecord,
+  PactiumBlockStore,
+  PactiumIndexEngine,
+  PactiumLedgerHead,
+  PactiumProofBundle,
+  PactiumProofEnvelope,
+  PactiumRecord,
+  PactiumVerificationResult
+} from "pactium";
+
+export interface PactiumStoredBlockRecord extends PactiumBlockRecord {
+  readonly codec: string;
+  readonly kind: string;
+  readonly payloadHash: string;
+  readonly payloadBase64: string;
+  readonly metadata: PactiumRecord;
+  readonly existed: boolean;
+}
+
+export interface PactiumPutBlockOptions {
+  readonly refs?: readonly string[] | undefined;
+  readonly codec?: string | undefined;
+  readonly kind?: string | undefined;
+  readonly metadata?: PactiumRecord | undefined;
+}
+
+export interface PactiumStoragePort extends PactiumBlockStore {
+  readonly dataDir: string;
+  readonly inMemory: boolean;
+  readonly storageBackend: string;
+  readonly selectedStorageBackend: string;
+  readonly atomicTransactions: boolean;
+  initialize(): Promise<void>;
+  close(): Promise<void>;
+  clearCache?(): void;
+  withWriteLock?<T>(task: () => Promise<T>, options?: PactiumRecord): Promise<T>;
+  withTransaction?<T>(task: () => Promise<T>): Promise<T>;
+  putBlock(value: unknown, options?: PactiumPutBlockOptions): Promise<PactiumStoredBlockRecord>;
+  getBlock(cid: string): Promise<PactiumStoredBlockRecord | null>;
+  hasBlock(cid: string): Promise<boolean>;
+  putProtocolObject<T = unknown>(scope: string, key: string, value: T): Promise<T>;
+  getProtocolObject<T = unknown>(scope: string, key: string, fallback?: unknown): Promise<T>;
+  deleteProtocolObject?(scope: string, key: string): Promise<boolean>;
+  listProtocolObjects?(scope: string): Promise<Array<{ key: string; value: unknown }>>;
+}
+
+export interface PactiumCore {
+  readonly protocol: string;
+  readonly schema: string;
+  readonly packageVersion: string;
+  beginOperationIntent(input: PactiumRecord): Promise<PactiumProofEnvelope>;
+  appendOperationOutcome(input: PactiumRecord): Promise<PactiumProofEnvelope>;
+  recordOperationReceipt(
+    input: PactiumRecord
+  ): Promise<Omit<PactiumProofEnvelope, "disposition"> & { receiptId?: string; disposition?: "recorded" | "replayed" | "unchanged" }>;
+  recordOperation(input: PactiumRecord): Promise<PactiumProofEnvelope>;
+  recordOperations(operations: readonly PactiumRecord[]): Promise<{
+    readonly protocol: string;
+    readonly envelopes: readonly PactiumProofEnvelope[];
+  }>;
+  lookupOpenIntent(intentId: string): Promise<PactiumRecord>;
+  lookupOutcome(intentId: string): Promise<PactiumRecord>;
+  lookupReceipt(receiptId: string): Promise<PactiumRecord>;
+  getWorkspaceProjection(workspaceId?: string): Promise<PactiumRecord>;
+  proveWorkspaceMembership(input?: PactiumRecord): Promise<PactiumRecord>;
+  exportProofBundle(envelopeId: string, options?: PactiumRecord): Promise<PactiumProofBundle>;
+  verifyEnvelope(envelope: PactiumProofEnvelope, options?: PactiumRecord): Promise<PactiumVerificationResult>;
+  createExtension(extension: PactiumRecord): Promise<PactiumRecord>;
+  storeEnvelope(envelope: PactiumProofEnvelope): Promise<void>;
+  planRecovery(input?: PactiumRecord): Promise<PactiumRecord>;
+  doctor(): Promise<PactiumRecord>;
+  readLedgerHead(): Promise<PactiumLedgerHead>;
+  readLedgerLeaf(index: number): Promise<PactiumRecord | null>;
+  readProtocolObject<T = unknown>(scope: string, key: string, fallback?: unknown): Promise<T>;
+  resolveBlock(cid: string): Promise<PactiumStoredBlockRecord | null>;
+  withMutationTransaction<T>(task: () => Promise<T>): Promise<T>;
+  close?(): Promise<void>;
+}
 
 export type CheckpointNodeStatus = "pending" | "running" | "paused" | "completed" | "failed" | "skipped";
 export type CheckpointTreeStatus = "running" | "completed" | "failed" | "paused" | "cancelled";

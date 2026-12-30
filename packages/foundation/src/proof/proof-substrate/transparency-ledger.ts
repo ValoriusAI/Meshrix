@@ -2,14 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   PACTIUM_PROTOCOL,
-  createLedgerTransparencyLog,
-  createMemoryStoragePort,
   emptyTreeHash,
   verifyLedgerConsistencyProof,
   verifyLedgerInclusionProof
 } from "pactium";
-import { createNodeSqliteStoragePort } from "pactium/storage/node-sqlite";
 import type { PactiumLedgerHead, PactiumRecord } from "pactium";
+import {
+  createLedgerTransparencyLog,
+  createMemoryStoragePort,
+  createNodeSqliteStoragePort
+} from "../../checkpoint/tree/pactium-runtime.ts";
 
 export const PLUGIN_TRANSPARENCY_LEDGER_PROVIDER = "pactium.plugin-transparency-ledger";
 

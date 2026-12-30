@@ -350,6 +350,7 @@ describe("release workflow supply-chain boundary", () : any => {
       .toThrow("official npm registry origin");
 
     const vendoredFixture: any = structuredClone(lockfile);
+    delete vendoredFixture.packages["node_modules/pactium"].link;
     vendoredFixture.packages["node_modules/pactium"].resolved = "file:vendor/other-package.tgz";
     vendoredFixture.packages[""].dependencies.pactium = "file:vendor/other-package.tgz";
     expect(() : any => buildSupplyChainArtifacts(`${JSON.stringify(vendoredFixture)}\n`))

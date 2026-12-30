@@ -44,7 +44,6 @@ import {
 } from "#meshrix/protocols/http/controllers/upstream-payload-transit-controller";
 import { handleStaticFallback } from "./http-server-static-handlers.ts";
 import { handlePluginConsoleRequest } from "./http-server-plugin-console-sandbox.ts";
-import { createGovernedPlansRequestGuard, handleGovernedPlansRequest } from "./http-server-plans.ts";
 import {
   applySecurityHeaders,
   metricTransportForRoute,
@@ -86,17 +85,7 @@ function classifiedRequestFailureReason(error?: any) : string {
   return `${origin}_${kind}`;
 }
 
-const GOVERNED_PLANS_MAX_BODY_BYTES = 1_048_576; // 1 MiB
-
 function requestBodyLimitForRoute(method?: any, pathname?: any) : any {
-  if (
-    pathname === "/api/plans" ||
-    pathname.startsWith("/api/plans/") ||
-    pathname === "/api/v1/plans" ||
-    pathname.startsWith("/api/v1/plans/")
-  ) {
-    return GOVERNED_PLANS_MAX_BODY_BYTES;
-  }
   if (
     ["POST", "PUT", "DELETE"].includes(method) &&
     /^\/api\/gateway\/v1\/services(?:\/[^/]+(?:\/(?:disable|republish))?)?$/u.test(pathname)
@@ -542,16 +531,12 @@ export function createHttpServerRequestHandler({
   toolSkillManagementProvider,
   platformMcpGatewayAdapter,
   upstreamGatewayRegistryForMcp,
-  governedPlanService = null,
   ipRateLimiter,
   requestBodyAdmissionController = null
 }: Record<string, any>) : any {
   if (rateLimits?.login && typeof consoleAuth?.configureLoginAdmission === "function") {
     consoleAuth.configureLoginAdmission({ limit: rateLimits.login.limit, windowMs: rateLimits.windowMs });
   }
-  const governedPlansGuard = createGovernedPlansRequestGuard({
-    windowMs: rateLimits?.windowMs
-  });
   const requestBodyAdmission: any = requestBodyAdmissionController ||
     createRequestBodyAdmissionController();
   const rateLimitLogState: any = new Map<any, any>();
@@ -978,20 +963,6 @@ export function createHttpServerRequestHandler({
             concurrencyScope: operationConcurrencyScope,
             signal: requestAbortController.signal,
             logger: runtimeLogger
-          })) {
-            return;
-          }
-
-          if (await handleGovernedPlansRequest({
-            request,
-            response,
-            requestBody,
-            method,
-            url,
-            consoleAuth,
-            operationPermissionPlatform: getOperationPermissionPlatform(),
-            governedPlanService,
-            plansGuard: governedPlansGuard
           })) {
             return;
           }

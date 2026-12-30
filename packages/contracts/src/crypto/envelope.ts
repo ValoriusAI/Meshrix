@@ -395,6 +395,14 @@ function prevalidateMeshrixPolicy(
       };
     }
   }
+  const signatures = envelope.signatures;
+  if (!Array.isArray(signatures) || signatures.length < MIN_ENVELOPE_SIGNATURES || signatures.length > 4) {
+    return {
+      ok: false,
+      code: "signatures_count_out_of_bounds",
+      reason: "Meshrix envelope signatures count must be between 1 and 4."
+    };
+  }
   return null;
 }
 

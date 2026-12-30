@@ -61,9 +61,8 @@ than discovered from a client-brand catalog.
 | Downstream client integration | `meshrix.js` contains the first-party adapter components for its declared target catalog. Each runs only for an explicit target action through the bounded JSON-stdio contract; client applications remain independent external products. |
 | Optional parsers, providers, datastores, and service adapters | Optional integrations are disabled or absent by default. Each enabled implementation has its own contract, configuration, and verification evidence. |
 
-The root package and Foundation declare `pactium@0.8.4` as a runtime
-dependency, and `package-lock.json` pins the resolved package. The separate
-`vendor/pactium-0.8.0.tgz` source archive is not that runtime dependency; its
-license and inclusion in a release artifact must be assessed independently.
+Foundation declares `pactium@1.0.0` (the pure zero-I/O protocol and proof
+library) as a runtime dependency, and `package-lock.json` pins the resolved
+package. Persistence, transport, and execution remain owned by Meshrix.js.
 The project's Apache-2.0 declaration does not determine the license
 obligations of third-party artifacts in a distribution.

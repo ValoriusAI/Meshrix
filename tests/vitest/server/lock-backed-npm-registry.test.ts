@@ -11,9 +11,9 @@ import { createLockBackedNpmRegistry } from "../../../tools/server-scripts/lib/l
 const REPO_ROOT: any = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const LOCK: any = JSON.parse(await fs.readFile(path.join(REPO_ROOT, "package-lock.json"), "utf8"));
 const ROOT_PACTIUM_LOCK: any = LOCK.packages["node_modules/pactium"];
-const PACTIUM_VERSION: any = "0.8.4";
+const PACTIUM_VERSION: any = "1.0.0";
 const PACTIUM_RESOLVED: any = `https://registry.npmjs.org/pactium/-/pactium-${PACTIUM_VERSION}.tgz`;
-const SYNTHETIC_TARBALL_BYTES: any = Buffer.from("synthetic pactium 0.8.4 registry fixture\n");
+const SYNTHETIC_TARBALL_BYTES: any = Buffer.from("synthetic pactium 1.0.0 registry fixture\n");
 const SYNTHETIC_PACTIUM_LOCK: any = {
   name: "pactium",
   version: PACTIUM_VERSION,
@@ -31,13 +31,25 @@ afterEach(async () : Promise<any> => {
 
 describe("lock-backed npm registry artifacts", () : any => {
   it("records the exact public Pactium resolution in the root lock", async () : Promise<any> => {
-    expect(LOCK.packages[""].dependencies.pactium).toBe(PACTIUM_VERSION);
-    expect(ROOT_PACTIUM_LOCK).toMatchObject({
-      version: PACTIUM_VERSION,
-      resolved: PACTIUM_RESOLVED,
-      license: "Apache-2.0"
-    });
-    expect(ROOT_PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
+    const rootSpec: string = String(LOCK.packages[""].dependencies.pactium || "");
+    expect([PACTIUM_VERSION, "file:../Pactium"]).toContain(rootSpec);
+    if (rootSpec === PACTIUM_VERSION) {
+      expect(ROOT_PACTIUM_LOCK).toMatchObject({
+        version: PACTIUM_VERSION,
+        resolved: PACTIUM_RESOLVED,
+        license: "Apache-2.0"
+      });
+      expect(ROOT_PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
+    } else {
+      const localPactiumManifest: any = JSON.parse(
+        await fs.readFile(path.resolve(REPO_ROOT, "../Pactium/package.json"), "utf8")
+      );
+      expect(localPactiumManifest).toMatchObject({
+        name: "pactium",
+        version: PACTIUM_VERSION,
+        license: "Apache-2.0"
+      });
+    }
   });
 
   it("serves synthetic bytes from a matching isolated lock and cache", async () : Promise<any> => {

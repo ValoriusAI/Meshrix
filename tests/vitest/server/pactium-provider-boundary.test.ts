@@ -6,14 +6,21 @@ import { promisify } from "node:util";
 import {
   PACTIUM_PROTOCOL,
   PACTIUM_SCHEMA_VERSION,
-  createMemoryStoragePort
+  canonicalEncode,
+  cidForBytes,
+  ledgerLeafHash
 } from "pactium";
 import { describe, expect, it } from "vitest";
 import { createDataStructureSubstrate } from "#meshrix/foundation/checkpoint/tree/data-structure-substrate";
 import {
   PACTIUM_MANIFEST_FILE,
-  createMeshrixPactiumRuntime
+  PACTIUM_SQLITE_FILE,
+  createLedgerTransparencyLog,
+  createMemoryStoragePort,
+  createMeshrixPactiumRuntime,
+  createNodeSqliteStoragePort
 } from "#meshrix/foundation/checkpoint/tree/pactium-runtime";
+import { openSqliteDatabase } from "#meshrix/foundation/storage/sqlite-database";
 import {
   checkpointTreeId,
   loadCheckpointTree,
@@ -268,6 +275,154 @@ describe("Pactium provider boundary", () : any => {
         if (descriptorCount !== null) expect(descriptorCount).toBe(0);
       } finally {
         restoreEnvironmentValue("MESHRIX_PACTIUM_STORAGE_BACKEND", previousBackend);
+      }
+    });
+  });
+
+  it("upgrades legacy pactium SQLite blocks, objects, and ledger state key cleanly", async () : Promise<any> => {
+    await withTempDataDir(async (userDataPath?: any) : Promise<any> => {
+      const dbPath = path.join(userDataPath, PACTIUM_SQLITE_FILE);
+      const legacyDb = openSqliteDatabase(dbPath);
+      const legacyPayload = canonicalEncode({ hello: "legacy-block" });
+      const legacyCid = cidForBytes(legacyPayload);
+      const leafPayload = { factType: "legacy.fact", seq: 1 };
+      const leafHash = ledgerLeafHash(leafPayload);
+      try {
+        legacyDb.exec(`
+          CREATE TABLE pactium_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+          CREATE TABLE pactium_blocks (
+            cid TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            codec TEXT NOT NULL,
+            refs_json TEXT NOT NULL,
+            byte_length INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            is_raw INTEGER NOT NULL,
+            payload BLOB NOT NULL
+          );
+          CREATE TABLE pactium_objects (
+            scope TEXT NOT NULL,
+            key TEXT NOT NULL,
+            value_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            PRIMARY KEY (scope, key)
+          );
+        `);
+        legacyDb.prepare("INSERT INTO pactium_meta (key, value) VALUES (?, ?)").run("protocol", PACTIUM_PROTOCOL);
+        legacyDb.prepare("INSERT INTO pactium_meta (key, value) VALUES (?, ?)").run("schema", PACTIUM_SCHEMA_VERSION);
+        legacyDb
+          .prepare(
+            "INSERT INTO pactium_blocks (cid, kind, codec, refs_json, byte_length, created_at, is_raw, payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+          )
+          .run(legacyCid, "canonical", "pactium-jcs", "[]", legacyPayload.byteLength, "2026-01-01T00:00:00.000Z", 0, Buffer.from(legacyPayload));
+        legacyDb
+          .prepare("INSERT INTO pactium_objects (scope, key, value_json, updated_at) VALUES (?, ?, ?, ?)")
+          .run("ledger:legacy-log:entry", "0", JSON.stringify({ index: 0, eventId: "ev_0", leafHash, leaf: leafPayload }), "2026-01-01T00:00:00.000Z");
+        legacyDb
+          .prepare("INSERT INTO pactium_objects (scope, key, value_json, updated_at) VALUES (?, ?, ?, ?)")
+          .run(
+            "ledger:legacy-log:meta",
+            "state",
+            JSON.stringify({ size: 1, rootHash: leafHash, compactRange: { size: 1, hashes: [leafHash] } }),
+            "2026-01-01T00:00:00.000Z"
+          );
+      } finally {
+        legacyDb.close();
+      }
+
+      const storage = createNodeSqliteStoragePort({ dataDir: userDataPath });
+      try {
+        await storage.initialize();
+        const block = await storage.getBlock(legacyCid);
+        expect(block?.cid).toBe(legacyCid);
+        expect(block?.value).toEqual({ hello: "legacy-block" });
+
+        const log = createLedgerTransparencyLog({ storage, ledgerId: "legacy-log" });
+        const headBefore = await log.head();
+        expect(headBefore.size).toBe(1);
+        expect(headBefore.rootHash).toBe(leafHash);
+
+        const appended = await log.append({ factType: "upgraded.fact", seq: 2 });
+        expect(appended.entry.index).toBe(1);
+        expect(appended.head.size).toBe(2);
+      } finally {
+        await storage.close();
+      }
+    });
+  });
+
+  it("serializes parallel nested transactions and concurrent writes in memory and SQLite ports", async () : Promise<any> => {
+    const mem = createMemoryStoragePort();
+    try {
+      await mem.putProtocolObject("s", "base", { v: 1 });
+      const rollingTx = mem.withTransaction(async () => {
+        await mem.putProtocolObject("s", "in-tx", { v: 2 });
+        await new Promise((r) => setTimeout(r, 15));
+        throw new Error("rollback_mem");
+      });
+      const concurrentDirect = mem.putProtocolObject("s", "outside", { v: 99 });
+      await expect(rollingTx).rejects.toThrow("rollback_mem");
+      await concurrentDirect;
+      expect(await mem.getProtocolObject("s", "in-tx", null)).toBeNull();
+      expect(await mem.getProtocolObject("s", "outside", null)).toEqual({ v: 99 });
+
+      await mem.withTransaction(async () => {
+        await Promise.all([
+          mem.withTransaction(async () => {
+            await mem.putProtocolObject("s", "c1", { ok: true });
+            await new Promise((r) => setTimeout(r, 10));
+          }),
+          mem.withTransaction(async () => {
+            await mem.putProtocolObject("s", "c2", { ok: true });
+          })
+        ]);
+      });
+      expect(await mem.getProtocolObject("s", "c1", null)).toEqual({ ok: true });
+      expect(await mem.getProtocolObject("s", "c2", null)).toEqual({ ok: true });
+    } finally {
+      await mem.close();
+    }
+
+    await withTempDataDir(async (userDataPath?: any) : Promise<any> => {
+      const sqlite = createNodeSqliteStoragePort({ dataDir: userDataPath });
+      try {
+        await sqlite.initialize();
+        await sqlite.withTransaction(async () => {
+          const results = await Promise.allSettled([
+            sqlite.withTransaction(async () => {
+              await sqlite.putProtocolObject("s", "sp1", { ok: 1 });
+              await new Promise((r) => setTimeout(r, 15));
+              throw new Error("sp1_abort");
+            }),
+            sqlite.withTransaction(async () => {
+              await sqlite.putProtocolObject("s", "sp2", { ok: 2 });
+            })
+          ]);
+          expect(results[0]?.status).toBe("rejected");
+          expect(results[1]?.status).toBe("fulfilled");
+        });
+        expect(await sqlite.getProtocolObject("s", "sp1", null)).toBeNull();
+        expect(await sqlite.getProtocolObject("s", "sp2", null)).toEqual({ ok: 2 });
+      } finally {
+        await sqlite.close();
+      }
+    });
+  });
+
+  it("serializes concurrent transparency ledger appends without lost updates", async () : Promise<any> => {
+    await withTempDataDir(async (userDataPath?: any) : Promise<any> => {
+      const storage = createNodeSqliteStoragePort({ dataDir: userDataPath });
+      try {
+        const log = createLedgerTransparencyLog({ storage, ledgerId: "concurrent-log" });
+        const appended = await Promise.all(
+          Array.from({ length: 6 }, (_, i) => log.append({ factType: "concurrent", seq: i }))
+        );
+        const indexes = appended.map((r) => Number(r.entry.index)).sort((a, b) => a - b);
+        expect(indexes).toEqual([0, 1, 2, 3, 4, 5]);
+        const head = await log.head();
+        expect(head.size).toBe(6);
+      } finally {
+        await storage.close();
       }
     });
   });

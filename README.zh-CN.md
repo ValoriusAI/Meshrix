@@ -39,7 +39,7 @@ meshrix-server --with-ui --data-dir <server-data-dir>
 
 首发前，可以试用当前源码：
 
-[下载并解压源码](https://github.com/Meshrix-Platform/Meshrix.js/archive/refs/heads/nightly.zip)（pre-release），安装 Node.js 24 和 npm，在项目目录运行：
+[下载并解压源码](https://github.com/ValoriusAI/Meshrix.js/archive/refs/heads/nightly.zip)（pre-release），安装 Node.js 24 和 npm，在项目目录运行：
 
 ```bash
 node tools/start.mjs
@@ -55,4 +55,4 @@ node tools/start.mjs
 
 ---
 
-[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/Meshrix-Platform/Meshrix.js/issues) · [安全](SECURITY.md) · [Apache-2.0 许可证](LICENSE)
+[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/ValoriusAI/Meshrix.js/issues) · [安全](SECURITY.md) · [Apache-2.0 许可证](LICENSE)
