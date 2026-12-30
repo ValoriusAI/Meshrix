@@ -29,6 +29,29 @@ import {
   runArchitectureGraph
 } from "../../tools/verifiers/architecture-graph.ts";
 
+type ImportSpecifierKind = "relative" | "package" | "package-import";
+
+type ArchitectureEdgeContract = {
+  readonly from: string;
+  readonly to: string;
+  readonly specifier: string;
+  readonly kind: ImportSpecifierKind;
+  readonly fromLayer: string;
+  readonly toLayer: string;
+};
+
+type DependencyLayerContract = {
+  readonly id: string;
+  readonly name: string;
+  readonly directory: string;
+  readonly allowedDependsOn: readonly string[];
+  readonly forbiddenDependsOn: readonly string[];
+};
+
+type RuleFindingContract = {
+  readonly rule: string;
+};
+
 function runtimeEdge(from?: any, to?: any, classification: any = "runtime") : any {
   return { from, to, specifier: to, classification };
 }
@@ -414,7 +437,152 @@ async function test() : Promise<any> {
   assert.ok(protocols, "missing protocols layer");
   assert.ok(protocols.allowedDependsOn.includes("contracts"));
   assert.ok(protocols.allowedDependsOn.includes("foundation"));
-  assert.ok(protocols.forbiddenDependsOn.includes("server-runtime"));
+  const forbiddenProtocolLayers = [
+    "server-runtime",
+    "agents",
+    "capabilities",
+    "gateway",
+    "ui-console",
+    "apps",
+    "plugins"
+  ] as const;
+  for (const layerId of forbiddenProtocolLayers) {
+    assert.ok(
+      protocols.forbiddenDependsOn.includes(layerId),
+      `protocols must explicitly forbid ${layerId}`
+    );
+  }
+
+  const protocolProductionFiles = [
+    "packages/protocols/mcp/modern-downstream/index.ts",
+    "packages/protocols/mcp/modern-downstream/standard-http.ts",
+    "packages/protocols/mcp/modern-upstream/index.ts",
+    "packages/protocols/http/api-facade.ts",
+    "packages/protocols/http/controllers/system-controller.ts"
+  ] as const;
+  for (const file of protocolProductionFiles) {
+    assert.equal(
+      isProductionConsumerPath(file),
+      true,
+      `${file} must be enforced as a production protocol consumer`
+    );
+  }
+
+  const normalizedLayers: DependencyLayerContract[] = normalizeLayers();
+  const protocolRelativeEscapeFrom = "packages/protocols/mcp/notifications.ts";
+  const protocolRelativePackageEscapeTargets = [
+    {
+      toLayer: "server-runtime",
+      to: "packages/server-runtime/src/composition/mcp-notification-bus-binding.ts",
+      specifier: "../../server-runtime/src/composition/mcp-notification-bus-binding.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-server-runtime"
+    },
+    {
+      toLayer: "agents",
+      to: "packages/agents/src/workspace-governance/index.ts",
+      specifier: "../../agents/src/workspace-governance/index.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-agents"
+    },
+    {
+      toLayer: "capabilities",
+      to: "packages/capabilities/src/operation-permission-core/index.ts",
+      specifier: "../../capabilities/src/operation-permission-core/index.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-capabilities"
+    },
+    {
+      toLayer: "gateway",
+      to: "packages/kernel/src/index.ts",
+      specifier: "../../kernel/src/index.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-gateway"
+    },
+    {
+      toLayer: "ui-console",
+      to: "packages/ui-console/src/browser-window.ts",
+      specifier: "../../ui-console/src/browser-window.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-ui-console"
+    },
+    {
+      toLayer: "foundation",
+      to: "packages/foundation/src/config/server-env.ts",
+      specifier: "../../foundation/src/config/server-env.ts",
+      expectedLayerRule: null
+    },
+    {
+      toLayer: "contracts",
+      to: "packages/contracts/src/endpoint-policy.ts",
+      specifier: "../../contracts/src/endpoint-policy.ts",
+      expectedLayerRule: null
+    }
+  ] as const;
+  for (const target of protocolRelativePackageEscapeTargets) {
+    const edge: ArchitectureEdgeContract = {
+      from: protocolRelativeEscapeFrom,
+      to: target.to,
+      specifier: target.specifier,
+      kind: "relative",
+      fromLayer: "protocols",
+      toLayer: target.toLayer
+    };
+    const facadeViolations: RuleFindingContract[] = findFacadeBoundaryViolations({
+      edges: [edge],
+      enforcedFiles: new Set([edge.from]),
+      publicTargets: []
+    });
+    assert.deepEqual(
+      facadeViolations.map((violation) => violation.rule),
+      ["production-package-relative-import"],
+      `relative escape from protocols to ${target.toLayer} must violate the production package facade`
+    );
+    const layerViolation: RuleFindingContract | null = layerDependencyViolation(edge, normalizedLayers);
+    assert.equal(
+      layerViolation?.rule ?? null,
+      target.expectedLayerRule,
+      `layer dependency contract for protocols -> ${target.toLayer} must stay pinned`
+    );
+  }
+
+  const protocolNonPackageForbiddenEscapeTargets = [
+    {
+      toLayer: "apps",
+      to: "apps/server/runtime/http-server.ts",
+      specifier: "../../../apps/server/runtime/http-server.ts",
+      expectedLayerRule: "protocols-must-not-depend-on-apps"
+    },
+    {
+      toLayer: "plugins",
+      to: "plugins/external-gateway/runtime.mjs",
+      specifier: "../../../plugins/external-gateway/runtime.mjs",
+      expectedLayerRule: "protocols-must-not-depend-on-plugins"
+    }
+  ] as const;
+  for (const target of protocolNonPackageForbiddenEscapeTargets) {
+    const edge: ArchitectureEdgeContract = {
+      from: protocolRelativeEscapeFrom,
+      to: target.to,
+      specifier: target.specifier,
+      kind: "relative",
+      fromLayer: "protocols",
+      toLayer: target.toLayer
+    };
+    const layerViolation: RuleFindingContract | null = layerDependencyViolation(edge, normalizedLayers);
+    assert.equal(
+      layerViolation?.rule ?? null,
+      target.expectedLayerRule,
+      `protocols must not gain a layer dependency on ${target.toLayer}`
+    );
+  }
+
+  const graphEdges: ArchitectureEdgeContract[] = graph.edges;
+  assert.deepEqual(
+    graphEdges.filter((edge) => (
+      edge.fromLayer === "protocols" &&
+      edge.kind === "relative" &&
+      componentOf(edge.from) !== componentOf(edge.to)
+    )),
+    [],
+    "live protocol sources must not contain cross-package relative import escapes"
+  );
+
   for (const [section, dependencies] of Object.entries(protocolManifest)) {
     if (!["dependencies", "optionalDependencies", "peerDependencies", "devDependencies"].includes(section)) continue;
     for (const name of Object.keys(dependencies)) {
