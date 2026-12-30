@@ -11,6 +11,8 @@
  */
 
 import assert from "node:assert/strict";
+import protocolManifest from "../../packages/protocols/package.json" with { type: "json" };
+import dependencyRules from "../../tools/registry/dependency-rules.registry.json" with { type: "json" };
 
 import {
   classifyImportEntries,
@@ -408,6 +410,21 @@ async function test() : Promise<any> {
     )),
     "plugin console adapters must consume public packages instead of console app implementation paths"
   );
+  const protocols = dependencyRules.layers.find(layer => layer.id === "protocols");
+  assert.ok(protocols, "missing protocols layer");
+  assert.ok(protocols.allowedDependsOn.includes("contracts"));
+  assert.ok(protocols.allowedDependsOn.includes("foundation"));
+  assert.ok(protocols.forbiddenDependsOn.includes("server-runtime"));
+  for (const [section, dependencies] of Object.entries(protocolManifest)) {
+    if (!["dependencies", "optionalDependencies", "peerDependencies", "devDependencies"].includes(section)) continue;
+    for (const name of Object.keys(dependencies)) {
+      if (name.startsWith("@meshrix/")) {
+        assert.ok(protocols.allowedDependsOn.includes(name.slice("@meshrix/".length)),
+          `unexpected protocol dependency in ${section}: ${name}`);
+      }
+    }
+  }
+
   const pluginPublicPackageConstraint: any = graph.constraints.find((constraint?: any) : any => (
     constraint.rule === "plugin-production-relative-imports-use-public-packages"
   ));

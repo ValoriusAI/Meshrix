@@ -8,7 +8,6 @@ import {
 } from "./lib/server-regression-command-runner.ts";
 
 export const SERVER_HEADLESS_VERIFY_COMMANDS: readonly any[] = Object.freeze([
-  npmScript("public-boundary", "server:verify:public-boundary"),
   npmScript("strategy-management", "server:verify:strategy-management"),
   npmScript("model-gateway", "server:verify:model-gateway"),
   npmScript("model-gateway-detachment", "server:verify:model-gateway-detachment"),

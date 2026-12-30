@@ -79,17 +79,20 @@ describe("stable audit checkpoint reducer", () => {
   });
 
   it("reduces one successful receipt per stage for one source revision", () => {
+    const reports = STABLE_AUDIT_PROFILES.map(stageReport);
+    const staged = reports.flatMap(stage => stage.selectedSuites);
     const report: any = reduceStableAuditReports({
       registry,
-      reports: STABLE_AUDIT_PROFILES.map(stageReport),
+      reports,
     });
     expect(report.profile).toBe("audit-public");
     expect(report.sourceRevision).toBe(revision);
+    expect([...report.selectedSuites].sort()).toEqual(staged.sort());
     expect(report.summary).toMatchObject({
       failed: 0,
       releaseReady: true,
       completedStageCount: STABLE_AUDIT_PROFILES.length,
-      selectedSuiteCount: 81,
+      selectedSuiteCount: staged.length,
     });
   });
 

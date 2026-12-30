@@ -278,7 +278,7 @@ function printHelp() : any {
 
 Usage:
   node tests/run.ts [--profile ${[...Object.keys(profileSuites), "changed"].filter((value?: any, index?: any, values?: any) : any => values.indexOf(value) === index).join("|")}]
-  node tests/run.ts --suite repo.public-boundary --suite registry.consistency
+  node tests/run.ts --suite security.secret-hygiene --suite registry.consistency
   node tests/run.ts --tag security --continue-on-failure
 
 Options:

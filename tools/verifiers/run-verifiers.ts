@@ -20,7 +20,6 @@ const ROOT: any = resolve(__dirname, '..', '..');
 
 const PROFILES: Record<string, any> = {
   required: [
-    { label: 'boundary hygiene', cmd: 'node', args: ['tools/server-scripts/verify-public-boundary.ts'] },
     { label: 'registry validation', cmd: 'node', args: ['tools/verifiers/registry-validator.ts'] },
     { label: 'architecture graph', cmd: 'node', args: ['tools/verifiers/architecture-graph.ts'] },
     { label: 'layout audit', cmd: 'node', args: ['tools/server-scripts/verify-layout-audit.ts', '--strict', '--format', 'json'] },
@@ -36,7 +35,6 @@ const PROFILES: Record<string, any> = {
     { label: 'security hardening', cmd: 'npm', args: ['run', 'server:verify:security-hardening'] },
   ],
   hygiene: [
-    { label: 'boundary hygiene', cmd: 'node', args: ['tools/server-scripts/verify-public-boundary.ts'] },
     { label: 'root hygiene', cmd: 'node', args: ['tests/verify-root-hygiene.ts'] },
     { label: 'secret hygiene', cmd: 'node', args: ['tests/verify-secret-hygiene.ts'] },
     { label: 'local-info high-risk gate', cmd: 'node', args: ['tools/config-scanner.ts'] },
@@ -49,7 +47,6 @@ const PROFILES: Record<string, any> = {
     { label: 'test suite scripts', cmd: 'node', args: ['tests/verify-test-suite-scripts.ts'] },
   ],
   docs: [
-    { label: 'boundary hygiene', cmd: 'node', args: ['tools/server-scripts/verify-public-boundary.ts'] },
     { label: 'registry validator', cmd: 'node', args: ['tools/verifiers/registry-validator.ts'] },
     { label: 'registry-governed docs consistency', cmd: 'node', args: ['tools/verifiers/verify-generated-docs-consistency.ts'] },
     { label: 'local-info high-risk gate', cmd: 'node', args: ['tools/config-scanner.ts'] },

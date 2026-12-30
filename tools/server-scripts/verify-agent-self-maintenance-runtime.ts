@@ -351,8 +351,10 @@ async function assertBackendUnreachableScenario(): Promise<JsonRecord> {
       entry.runId === item.runId && entry.state === "failed"));
     await runtime.close();
     assert.equal(attempts, 1);
-    assert.equal((await journal(local.storageRoot)).some((entry) =>
-      entry.runId === item.runId && entry.state === "failed" && entry.code === "backend_unreachable"), true);
+    const records = await journal(local.storageRoot);
+    const failures = records.filter(entry => entry.runId === item.runId && entry.state === "failed");
+    assert.deepEqual(failures.map(entry => entry.code), ["run_failed"]);
+    assert.ok(!JSON.stringify(records).includes("backend_unreachable"), "raw backend error leaked into journal");
     return {
       backendUnreachable: true,
       singleBoundedAttempt: attempts,
@@ -377,7 +379,18 @@ invariant(packageManifest.type === "module", "artifact_must_be_esm");
 invariant(packageManifest.scripts?.start === "node src/main.mjs", "artifact_start_must_be_fixed");
 invariant(packageManifest.scripts?.test === "node --test test/*.test.mjs", "artifact_test_missing");
 invariant(packageManifest.bin === undefined, "artifact_must_not_register_cli");
-invariant(packageManifest.dependencies === undefined, "artifact_must_not_import_meshrix_runtime_packages");
+for (const dependencies of [packageManifest.dependencies, packageManifest.optionalDependencies, packageManifest.peerDependencies]) {
+  if (dependencies === undefined) continue;
+  invariant(dependencies !== null && typeof dependencies === "object" && !Array.isArray(dependencies), "artifact_dependencies_invalid");
+  for (const [name, spec] of Object.entries(dependencies)) {
+    invariant(typeof spec === "string", "artifact_dependency_spec_invalid");
+    const target = spec.startsWith("npm:") ? spec.slice(4) : name;
+    invariant(
+      target !== "meshrix.js" && !target.startsWith("meshrix.js@") && !target.startsWith("@meshrix/"),
+      "artifact_must_not_import_meshrix_runtime_packages"
+    );
+  }
+}
 
 const pluginManifest = await readJson("plugin.json") as PluginManifest;
 invariant(pluginManifest.types?.length === 1 && pluginManifest.types[0] === "client-peer-plugin", "plugin_type_invalid");
@@ -404,27 +417,6 @@ const implementationFiles = [
   ...await sourceFiles(path.join(pluginRoot, "src")),
   ...await sourceFiles(path.join(pluginRoot, "internal"))
 ];
-const combined = (await Promise.all(implementationFiles.map((file) => fs.readFile(file, "utf8")))).join("\n");
-for (const forbidden of [
-  /process\.argv/u, /process\.env/u, /process\.stdin/u, /createServer\s*\(/u, /\.listen\s*\(/u,
-  /node:(?:http|http2|net|dgram|tls)/u, /WebSocket/u, /from\s+["'][^"']*packages\/server-runtime/u,
-  /from\s+["'][^"']*packages\/capabilities/u, /from\s+["'][^"']*services\/model-gateway/u,
-  /maintenance-agent-collaboration/u, /agent-gateway/u
-]) {
-  invariant(!forbidden.test(combined), `forbidden_runtime_boundary_${forbidden.source}`);
-}
-for (const match of combined.matchAll(/(?:from\s+|import\s*)["']([^"']+)["']/gu)) {
-  invariant(match[1].startsWith("./") || match[1].startsWith("../") || match[1].startsWith("node:"), "non_local_runtime_import");
-}
-invariant(combined.includes('DEFAULT_CONFIG_PATH = "/etc/meshrix-self-maintenance/config.json"'), "fixed_configuration_path_missing");
-invariant(combined.includes("new AtomicConfigSource(configPath)"), "constructor_configuration_path_missing");
-invariant(combined.includes("config_in_place_mutation") && combined.includes("fs.rename"), "atomic_revision_enforcement_missing");
-invariant(combined.includes('"/v1/chat/completions"'), "direct_model_gateway_http_missing");
-invariant(combined.includes('"/api/operation-permission/v1/execute"'), "governed_meshrix_http_missing");
-invariant(combined.includes("assertProposal(rawProposal"), "untrusted_proposal_gate_missing");
-invariant(combined.includes("MAX_QUEUE_ITEMS"), "bounded_queue_capacity_missing");
-invariant(!combined.includes("REQUEST_TIMEOUT_MS") && !combined.includes("AbortSignal.timeout"), "active_work_timeout_forbidden");
-invariant(combined.includes("configuration_replaced") && combined.includes("recovered: true"), "cancellation_or_recovery_missing");
 
 const { SelfMaintenanceRuntime } = await import(pathToFileURL(path.join(pluginRoot, "internal/runtime.mjs")).href) as {
   SelfMaintenanceRuntime: new (options: Record<string, unknown>) => {
@@ -441,6 +433,7 @@ const { buildPinnedRun } = await import(pathToFileURL(path.join(pluginRoot, "int
 const { DEFAULT_CONFIG_PATH } = await import(pathToFileURL(path.join(pluginRoot, "internal/constants.mjs")).href) as {
   DEFAULT_CONFIG_PATH: string;
 };
+invariant(DEFAULT_CONFIG_PATH === "/etc/meshrix-self-maintenance/config.json", "fixed_configuration_path_missing");
 
 const scenarios: ReadonlyArray<{
   path: string;

@@ -128,8 +128,7 @@ describe("acceptance gate provenance substrate", () => {
 
   it("allows registered Core auxiliary reports while rejecting unrelated writes", () => {
     const reports = [
-      "build/reports/repo-organization.json",
-      "build/reports/protocol-boundary.json"
+      "build/reports/repo-organization.json"
     ];
     const registered = createCurrentRunReportDriftAudit({
       beforeSnapshot: {},

@@ -239,7 +239,7 @@ Plugin package admission binds each contribution to the verified plugin identity
 ## Verification
 
 ```bash
-npm run server:verify:protocol-boundary
+npm run server:verify:architecture-graph
 npm run vitest -- tests/vitest/server/plugin-mcp-outlet-visibility.test.ts
 npm run verify:plugin-bundle-protocol
 npm run verify:plugin-runtime

@@ -964,7 +964,6 @@ const RAW_SCRIPT_REGISTRY: Readonly<Record<string, any>> = Object.freeze({
       "package.json",
       "tools/server-scripts/verify-server-headless.ts",
       "tools/server-scripts/lib/server-regression-command-runner.ts",
-      "tools/server-scripts/verify-public-boundary.ts",
       "tools/server-scripts/verify-strategy-management.ts",
       "tools/server-scripts/verify-model-gateway-plugin.ts",
       "tools/server-scripts/verify-model-gateway-detachment.ts",
@@ -1125,19 +1124,6 @@ const RAW_SCRIPT_REGISTRY: Readonly<Record<string, any>> = Object.freeze({
       "packages/foundation/src/workflow/state-machine/verification/**",
       "tools/registry/state-machines/state-machine-integrity.registry.json"
     ], outputs: ["build/reports/state-machines/latest.json", "build/reports/state-machines/latest.md"],
-  },
-  "server:verify:protocol-boundary": {
-    scriptName: "server:verify:protocol-boundary", command: "npm run server:verify:protocol-boundary", category: "verifier", subsystem: "architecture",
-    owner: "platform", tier: "release", sideEffects: "build-output",
-    requiresFreshContainer: false, ciProfile: "release", expectedDurationClass: "fast",
-    inputs: [
-      "tools/server-scripts/verify-protocol-boundary.ts",
-      "packages/protocols/**",
-      "apps/server/runtime/http-server-routes.ts",
-      "packages/server-runtime/src/composition/mcp-identity-provider.ts",
-      "packages/server-runtime/src/composition/mcp-notification-bus-binding.ts",
-      "packages/server-runtime/src/composition/discovery-config.ts"
-    ], outputs: ["build/reports/protocol-boundary.json"],
   },
   "server:deployment-index": {
     scriptName: "server:deployment-index", command: "npm run server:deployment-index", category: "maintenance", subsystem: "deployment",

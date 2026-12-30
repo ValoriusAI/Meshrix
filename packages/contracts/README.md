@@ -9,6 +9,9 @@ The contracts package defines Meshrix.js's shared operation, event, receipt, mod
 - Breaking contract changes must update generated artifacts, protocol projections, and acceptance evidence together.
 - Post-quantum `ML-DSA-87` pure-TypeScript signature verification (backed by `pactium`) and RFC 8785 JCS extensible multi-signature envelopes live under `@meshrix/contracts/crypto`, and signed multi-stage endpoint execution policy, dispatch, checkpoint/reconcile, and bounded `<= 128 KiB` text-patch contracts live under `@meshrix/contracts/endpoint-policy`.
 
+The root package supplies `pactium@1.0.0` for the crypto and endpoint policy
+exports. Consumers of the gateway contracts alone can install without Pactium.
+
 ## Verification
 
 ```bash

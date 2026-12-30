@@ -225,5 +225,10 @@
   "peerDependencies": {
     "pactium": "1.0.0"
   },
+  "peerDependenciesMeta": {
+    "pactium": {
+      "optional": true
+    }
+  },
   "private": true
 }

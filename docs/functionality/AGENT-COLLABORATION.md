@@ -21,7 +21,7 @@ install, verify, or uninstall action.
 ## Verification
 
 ```bash
-npm run server:verify:protocol-boundary
+npm run server:verify:architecture-graph
 npm test -- --suite domains.manifest
 npm test
 ```

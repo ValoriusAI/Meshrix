@@ -808,32 +808,10 @@ async function runNativeTarget({
     const userConfig = path.join(workRoot, "native-registry.npmrc");
     await fs.writeFile(userConfig, "", "utf8");
     const cacheRoot = await resolveNpmCacheRoot(userConfig);
-    const rootManifest = JSON.parse(await fs.readFile(path.join(repoRoot, "package.json"), "utf8"));
-    const additionalLockPaths: string[] = [];
-    const extraTarballs = packedArtifacts.map((artifact: any) => ({
-      name: String(artifact.name), version: String(artifact.version), tarballPath: artifact.tarballPath
-    }));
-    if (typeof rootManifest.dependencies?.pactium === "string" && rootManifest.dependencies.pactium.startsWith("file:")) {
-      const localPactiumDir = path.resolve(repoRoot, rootManifest.dependencies.pactium.slice("file:".length));
-      const localPactiumPkg = JSON.parse(await fs.readFile(path.join(localPactiumDir, "package.json"), "utf8"));
-      const localPactiumLock = path.join(localPactiumDir, "package-lock.json");
-      if (existsSync(localPactiumLock)) additionalLockPaths.push(localPactiumLock);
-      const pactiumPackDir = path.join(workRoot, "pactium-prepub");
-      await fs.mkdir(pactiumPackDir, { recursive: true });
-      await execFileAsync(npmCommand(), npmArgs(["pack", "--ignore-scripts", "--pack-destination", pactiumPackDir, localPactiumDir]), {
-        cwd: workRoot, encoding: "utf8", maxBuffer: MAX_COMMAND_OUTPUT_BYTES, windowsHide: true
-      });
-      extraTarballs.push({
-        name: String(localPactiumPkg.name),
-        version: String(localPactiumPkg.version),
-        tarballPath: path.join(pactiumPackDir, `${localPactiumPkg.name}-${localPactiumPkg.version}.tgz`)
-      });
-    }
     registry = await createLockBackedNpmRegistry({
       lockPath: path.join(repoRoot, "package-lock.json"),
-      additionalLockPaths,
       cacheRoot,
-      extraTarballs
+      extraTarballs: packedArtifacts
     });
     result = await runConsumerProcess({
       repoRoot, workRoot, target, registry: registry.registry, planPath: consumerPlanPath,

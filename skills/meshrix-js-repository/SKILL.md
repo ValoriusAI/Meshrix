@@ -271,7 +271,7 @@ Own transport, negotiation, normalization, and protocol-local ports only. Reach 
 
 ### Testing
 
-- Run `npm run server:verify:protocol-boundary` after protocol import or port changes.
+- Run `npm run server:verify:architecture-graph` after protocol import or port changes.
 - Run MCP outlet visibility and Operation Permission suites when adapter authorization changes.
 
 ## MCP Gateway Connector Runtime (packages/protocols/mcp/adapter/gateway-installer)

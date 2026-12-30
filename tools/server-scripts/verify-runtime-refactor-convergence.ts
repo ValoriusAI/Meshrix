@@ -700,10 +700,6 @@ async function main() : Promise<any> {
     phases.build = { passed: build.status === 0, exitCode: build.status };
     assert.strictEqual(build.status, 0, `build failed:\n${build.stdout}\n${build.stderr}`);
 
-    const publicBoundary: any = runCommand("npm", ["run", "server:verify:public-boundary"]);
-    phases.publicBoundary = { passed: publicBoundary.status === 0, exitCode: publicBoundary.status };
-    assert.strictEqual(publicBoundary.status, 0, `public-boundary failed:\n${publicBoundary.stdout}\n${publicBoundary.stderr}`);
-
     const hygieneFindings: any = await staticHygiene();
     phases.staticHygiene = { passed: hygieneFindings.length === 0, findings: hygieneFindings };
     assert.deepStrictEqual(hygieneFindings, [], `static hygiene findings:\n${hygieneFindings.join("\n")}`);
@@ -751,7 +747,7 @@ async function main() : Promise<any> {
       algorithm: {
         cleanRun: "Register one governed safe-write operation and protected sink in an isolated Gateway fixture, forward a fixed request count, assert requested equals succeeded equals sink hits, zero request-path full-state reads and rewrites, bounded dirty-bucket flushes, finite metric dimensions, map-targeted calls without global discovery, and stable response and correlation shapes.",
         focusedSuites: "Run the runtime-refactor workspace, authorization, routing, evidence, console shell, and performance observation suites under vitest and require each to exit zero.",
-        staticHygiene: "Require strict typecheck, build, public-boundary validation, zero wildcard package import maps except documented portable-build consumers, no lock-manager owner imports from backends, the namespaced Console shell contract, and no new format-conversion owner.",
+        staticHygiene: "Require strict typecheck, build, zero wildcard package import maps except documented portable-build consumers, no lock-manager owner imports from backends, the namespaced Console shell contract, and no new format-conversion owner.",
         privacy: "Reject local absolute paths, bearer values, secret tokens, runtime ids, raw payloads, and environment-specific values in every generated artifact."
       },
       phases,

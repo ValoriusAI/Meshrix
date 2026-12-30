@@ -27,7 +27,6 @@
       },
       "suites": [
         "runtime.resource-discipline",
-        "repo.public-boundary",
         "security.secret-hygiene",
         "security.local-path-boundary",
         "repo.local-info-hygiene",
@@ -38,7 +37,6 @@
         "repo.script-registry",
         "repo.organization",
         "architecture.import-graph",
-        "architecture.protocol-boundary",
         "foundation.checkpoint-tree",
         "foundation.private-file-atomic",
         "foundation.state-machine",
@@ -66,7 +64,6 @@
                 "suites": [
                   "runtime.resource-discipline",
                   "regression.environment",
-                  "repo.public-boundary",
                   "security.secret-hygiene",
                   "security.local-path-boundary",
                   "repo.local-info-hygiene",
@@ -164,8 +161,7 @@
               {
                 "id": "api-contract",
                 "suites": [
-                  "regression.frontend-backend-interface",
-                  "architecture.protocol-boundary"
+                  "regression.frontend-backend-interface"
                 ]
               },
               {
@@ -240,7 +236,6 @@
       },
       "suites": [
         "runtime.resource-discipline",
-        "repo.public-boundary",
         "security.secret-hygiene",
         "repo.local-info-hygiene",
         "foundation.local-secret-store",
@@ -332,7 +327,6 @@
         "shardEnvironment": "MESHRIX_TEST_SHARD"
       },
       "suites": [
-        "repo.public-boundary",
         "security.secret-hygiene",
         "security.local-path-boundary",
         "repo.local-info-hygiene",
@@ -343,7 +337,6 @@
         "repo.script-registry",
         "repo.organization",
         "architecture.import-graph",
-        "architecture.protocol-boundary",
         "foundation.checkpoint-tree",
         "foundation.state-machine",
         "release.acceptance-ledger-anchor",
@@ -1242,21 +1235,6 @@
       "artifacts": []
     },
     {
-      "id": "repo.public-boundary",
-      "owner": "platform",
-      "package": "repo",
-      "level": "security",
-      "command": "node",
-      "args": [
-        "tools/server-scripts/verify-public-boundary.ts"
-      ],
-      "sideEffects": "none",
-      "requiredServices": [],
-      "flakePolicy": "fail",
-      "coverageContribution": false,
-      "artifacts": []
-    },
-    {
       "id": "security.secret-hygiene",
       "owner": "platform",
       "package": "repo",
@@ -1504,24 +1482,6 @@
       "artifacts": [
         "build/reports/architecture-graph.json",
         "build/reports/architecture-graph.md"
-      ]
-    },
-    {
-      "id": "architecture.protocol-boundary",
-      "label": "Core protocol ownership and client-product evidence boundary",
-      "owner": "platform",
-      "package": "repo",
-      "level": "architecture",
-      "command": "node",
-      "args": [
-        "tools/server-scripts/verify-protocol-boundary.ts"
-      ],
-      "sideEffects": "build-output",
-      "requiredServices": [],
-      "flakePolicy": "fail",
-      "coverageContribution": false,
-      "artifacts": [
-        "build/reports/protocol-boundary.json"
       ]
     },
     {

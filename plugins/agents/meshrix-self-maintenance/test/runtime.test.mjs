@@ -683,7 +683,7 @@ test("in-place mutation fails closed for new admission", async (t) => {
     }] }) } }] });
   } });
   await runtime.start();
-  await waitFor(() => calls === 2);
+  await waitFor(async () => (await journal(local.storageRoot)).some((entry) => entry.state === "completed"));
   await fs.writeFile(local.configPath, JSON.stringify(config("rev-in-place")));
   await waitFor(async () => (await journal(local.storageRoot)).some((entry) => entry.code === "config_in_place_mutation"));
   await runtime.close();

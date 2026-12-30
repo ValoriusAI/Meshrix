@@ -459,37 +459,6 @@
    ]
   },
   {
-   "artifactId": "meshrix.architecture.protocol-boundary-report",
-   "kind": "platform",
-   "description": "Governed version registry entry for meshrix.architecture.protocol-boundary-report.",
-   "activeVersion": "v0.0.1:architecture:protocol-boundary-report-1",
-   "versions": [
-    {
-     "version": "v0.0.1:architecture:protocol-boundary-report-1",
-     "ref": "meshrix.architecture.protocol-boundary-report@v0.0.1:architecture:protocol-boundary-report-1",
-     "lifecycle": "active",
-     "compatibility": {
-      "newBindingsAllowed": true,
-      "historicalResolutionAllowed": true,
-      "notes": "Current scanned governed version."
-     },
-     "artifactRefs": [],
-     "evidenceRefs": [
-      {
-       "evidenceId": "v0-0-1-architecture-protocol-boundary-report-1-source-1",
-       "kind": "other",
-       "uri": "tools/server-scripts/lib/required-report-validator.ts"
-      },
-      {
-       "evidenceId": "v0-0-1-architecture-protocol-boundary-report-1-source-2",
-       "kind": "verifier",
-       "uri": "tools/server-scripts/verify-protocol-boundary.ts"
-      }
-     ]
-    }
-   ]
-  },
-  {
    "artifactId": "meshrix.artifact-transit.metadata",
    "kind": "schema",
    "description": "Private owner-bound artifact transit metadata schema.",

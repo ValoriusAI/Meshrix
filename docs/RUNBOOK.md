@@ -1166,7 +1166,7 @@ npm run platform:audit:report
 
 The functional acceptance state machine owns the mandatory command DAG and
 aggregate report. Its foundation task runs the Core public test profile once;
-that profile owns the public-boundary, secret-hygiene, local-info, registry,
+that profile owns the architecture graph, secret-hygiene, local-info, registry,
 root-hygiene, and script-registry child reports. The remaining functional
 layers refresh plugin-package admission and runtime evidence, protocol-only
 upstream fixture transit, neutral downstream peer conformance, gateway

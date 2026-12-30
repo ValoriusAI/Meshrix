@@ -21,6 +21,11 @@ async function exists(relativePath?: any) : Promise<any> {
   }
 }
 
+const ignoreEntries = new Set((await fs.readFile(path.join(repoRoot, ".gitignore"), "utf8")).split(/\r?\n/u));
+for (const entry of ["/meshrix-data/", "/build/", "/cache/", "/docs/plans/", "/docs/reports/"]) {
+  assert.ok(ignoreEntries.has(entry), `missing required .gitignore entry: ${entry}`);
+}
+
 for (const entry of ROOT_HYGIENE_REQUIRED_ENTRIES) {
   assert.equal(await exists(entry), true, `missing required root entry: ${entry}`);
 }

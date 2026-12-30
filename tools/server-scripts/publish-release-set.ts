@@ -542,14 +542,6 @@ async function prepareLeafPackageDirectory(
   const bundleNames: any[] = [...bundleDependencyNames(packageRecord.manifest)];
   const stagingDirectory: any = path.join(commandDirectory, `leaf-${packageRecord.name.replace(/[^a-z0-9-]+/giu, "-")}`);
   await copyNpmPackageFiles(packageRecord, stagingDirectory, commandDirectory, runner, { excludeNodeModules: true });
-  const stagedManifestPath: any = path.join(stagingDirectory, "package.json");
-  const stagedManifest: any = JSON.parse(await fs.readFile(stagedManifestPath, "utf8"));
-  if (typeof stagedManifest?.dependencies?.pactium === "string" && stagedManifest.dependencies.pactium.startsWith("file:")) {
-    const localPactiumDir: any = path.resolve(packageRecord.absoluteDirectory, stagedManifest.dependencies.pactium.slice("file:".length));
-    const localPactiumManifest: any = JSON.parse(await fs.readFile(path.join(localPactiumDir, "package.json"), "utf8"));
-    stagedManifest.dependencies.pactium = assertReleaseVersion(localPactiumManifest.version);
-    await fs.writeFile(stagedManifestPath, `${JSON.stringify(stagedManifest, null, 2)}\n`, "utf8");
-  }
   for (const bundleName of bundleNames) {
     const bundleRecord: any = privateByName.get(bundleName);
     if (!bundleRecord || bundleRecord.manifest?.private !== true) {

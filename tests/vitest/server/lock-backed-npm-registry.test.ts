@@ -31,25 +31,13 @@ afterEach(async () : Promise<any> => {
 
 describe("lock-backed npm registry artifacts", () : any => {
   it("records the exact public Pactium resolution in the root lock", async () : Promise<any> => {
-    const rootSpec: string = String(LOCK.packages[""].dependencies.pactium || "");
-    expect([PACTIUM_VERSION, "file:../Pactium"]).toContain(rootSpec);
-    if (rootSpec === PACTIUM_VERSION) {
-      expect(ROOT_PACTIUM_LOCK).toMatchObject({
-        version: PACTIUM_VERSION,
-        resolved: PACTIUM_RESOLVED,
-        license: "Apache-2.0"
-      });
-      expect(ROOT_PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
-    } else {
-      const localPactiumManifest: any = JSON.parse(
-        await fs.readFile(path.resolve(REPO_ROOT, "../Pactium/package.json"), "utf8")
-      );
-      expect(localPactiumManifest).toMatchObject({
-        name: "pactium",
-        version: PACTIUM_VERSION,
-        license: "Apache-2.0"
-      });
-    }
+    expect(LOCK.packages[""].dependencies.pactium).toBe(PACTIUM_VERSION);
+    expect(ROOT_PACTIUM_LOCK).toMatchObject({
+      version: PACTIUM_VERSION,
+      resolved: PACTIUM_RESOLVED,
+      license: "Apache-2.0"
+    });
+    expect(ROOT_PACTIUM_LOCK.integrity).toMatch(/^sha512-[A-Za-z0-9+/]+=*$/u);
   });
 
   it("serves synthetic bytes from a matching isolated lock and cache", async () : Promise<any> => {

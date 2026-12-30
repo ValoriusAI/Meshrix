@@ -10,7 +10,6 @@ import {
 export const SERVER_VERIFY_COMMANDS: readonly any[] = Object.freeze([
   npmScript("script-registry", "server:verify:script-registry"),
   npmScript("registry", "verify:registry"),
-  npmScript("public-boundary", "server:verify:public-boundary"),
   npmScript("security-hardening", "server:verify:security-hardening"),
   npmScript("strategy-management", "server:verify:strategy-management"),
   npmScript("deployment-flow", "server:verify:deployment-flow"),

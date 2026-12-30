@@ -52,6 +52,6 @@ If injecting a transport, it must enforce the same rules and honor cancellation.
 ## Verification
 
 ```bash
-npm run server:verify:protocol-boundary
+npm run server:verify:architecture-graph
 npm run vitest -- tests/vitest/server/plugin-mcp-outlet-visibility.test.ts
 ```

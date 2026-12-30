@@ -1,8 +1,15 @@
 import fs from "node:fs";
+import { Server } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SelfMaintenanceRuntime } from "../../plugins/agents/meshrix-self-maintenance/internal/runtime.mjs";
+import {
+  DirectModelGatewayClient,
+  GovernedMeshrixOperationClient
+} from "../../plugins/agents/meshrix-self-maintenance/internal/http-clients.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const pluginRoot = path.join(repositoryRoot, "plugins/agents/meshrix-self-maintenance");
@@ -12,27 +19,54 @@ function read(relativePath: string): string {
 }
 
 describe("Agent self-maintenance directionality", () => {
-  it("accepts only atomic local configuration and exposes no inbound control surface", () => {
+  it("exposes no inbound control surface and stays inert without local configuration", async () => {
     const schema = JSON.parse(read("contracts/local-config.schema.json"));
     const manifest = JSON.parse(read("plugin.json"));
-    const runtimeSource = read("internal/runtime.mjs");
-    const clientSource = read("internal/http-clients.mjs");
 
     expect(schema.additionalProperties).toBe(false);
-    expect(Object.keys(schema.properties)).not.toEqual(
-      expect.arrayContaining(["listener", "server", "socket", "port", "controlChannel"]),
-    );
+    for (const key of ["listener", "server", "socket", "port", "controlChannel"]) {
+      expect(schema.properties).not.toHaveProperty(key);
+    }
     expect(manifest.types).toEqual(["client-peer-plugin"]);
     expect(manifest.integration).toMatchObject({ operations: [], toolsets: [], mountNames: [] });
-    expect(runtimeSource).toContain("new AtomicConfigSource(configPath)");
-    expect(`${runtimeSource}\n${clientSource}`).not.toMatch(/createServer\s*\(|\.listen\s*\(|WebSocket/u);
+    const storageRoot = fs.mkdtempSync(path.join(tmpdir(), "meshrix-maintenance-"));
+    const listen = vi.spyOn(Server.prototype, "listen").mockImplementation(() => {
+      throw new Error("unexpected inbound listener");
+    });
+    try {
+      const fetchImpl = vi.fn();
+      const runtime = new SelfMaintenanceRuntime({
+        storageRoot, configPath: path.join(storageRoot, "missing.json"), fetchImpl
+      });
+      try {
+        await runtime.start();
+      } finally {
+        await runtime.close();
+      }
+      expect(listen).not.toHaveBeenCalled();
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      listen.mockRestore();
+      fs.rmSync(storageRoot, { recursive: true, force: true });
+    }
   });
 
-  it("calls the standalone model service directly and Meshrix only through governed execution", () => {
-    const clientSource = read("internal/http-clients.mjs");
-
-    expect(clientSource).toContain('"/v1/chat/completions"');
-    expect(clientSource).toContain('"/api/operation-permission/v1/execute"');
-    expect(clientSource).not.toMatch(/runtime\.enabledPlugins|gatewayChannels|plugin contribution/iu);
+  it("calls the standalone model service directly and Meshrix only through governed execution", async () => {
+    const fetchImpl = vi.fn<(url: string, init: { method: string; headers: Record<string, string> }) => Promise<Response>>()
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "{}" } }] }))
+      .mockResolvedValueOnce(Response.json({ result: { ok: true } }));
+    const credentialStore = { resolve: async (ref: string) => ({ token: ref }) };
+    const model = new DirectModelGatewayClient({
+      endpoint: "https://model.invalid", credentialStore, credentialRef: "model", fetchImpl
+    });
+    const meshrix = new GovernedMeshrixOperationClient({
+      endpoint: "https://meshrix.invalid", credentialStore, credentialRef: "meshrix", fetchImpl
+    });
+    await model.propose({ runId: "run", strategyKind: "maintenance", operationIds: ["system.health"] });
+    await meshrix.execute({ operationId: "system.health", input: {} }, "run");
+    expect(fetchImpl.mock.calls.map(([url, init]) => [url, init.method, init.headers.authorization])).toEqual([
+      ["https://model.invalid/v1/chat/completions", "POST", "Bearer model"],
+      ["https://meshrix.invalid/api/operation-permission/v1/execute", "POST", "Bearer meshrix"]
+    ]);
   });
 });
