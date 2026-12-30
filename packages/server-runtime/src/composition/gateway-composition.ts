@@ -301,15 +301,18 @@ function upstreamRouteProjectionFacts(meta: Record<string, any>): Readonly<Recor
   return facts;
 }
 
-function upstreamToolDescriptor(tool: Record<string, any>, catalogRevision: string): CatalogDescriptor | null {
+function upstreamToolDescriptor(tool: Record<string, any>, catalogRevision: string, tenant = "local"): CatalogDescriptor | null {
   const name = text(tool.name);
   const meta = isRecord(tool._meta) ? tool._meta : {};
   if (!name) return null;
   const serviceId = text(meta.serviceId || tool.serviceId);
   const upstreamToolName = text(meta.upstreamToolName || meta.operationKey || tool.upstreamName || name);
   const operationKey = text(meta.operationKey || "tools/call");
-  const revision = `upstream:${catalogRevision}:${serviceId || "unknown"}:${name}`;
-  const routeRef = `upstream:tool:${serviceId || "unknown"}:${name}`;
+  const normalizedTenant = text(tenant) || "local";
+  const revision = `upstream:${catalogRevision}:${normalizedTenant}:${serviceId || "unknown"}:${name}`;
+  const routeRef = normalizedTenant === "local"
+    ? `upstream:tool:${serviceId || "unknown"}:${name}`
+    : `upstream:tool:${normalizedTenant}:${serviceId || "unknown"}:${name}`;
   const gatewayPolicy = isRecord(meta["io.meshrix/gateway-policy"]) ? meta["io.meshrix/gateway-policy"] : {};
   const effectClass = effectClassForRisk(gatewayPolicy.effectClass);
   return Object.freeze({
@@ -505,7 +508,9 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
   const recordingProducer = recordingProducerForPort(options.recordingSink);
   const logger = options.runtimeLogger || null;
   let publishedDescriptorSignature = "";
-  const knownDescriptors = new Map<string, CatalogDescriptor>();
+  const MAX_ACTIVE_CATALOG_PARTITIONS = 256;
+  const MAX_CATALOG_DESCRIPTORS = 10_000;
+  const descriptorsByPartition = new Map<string, ReadonlyMap<string, CatalogDescriptor>>();
   const activeMcpLifecycleByPermit = new Map<string, Record<string, any>>();
 
   function settleMcpLifecycleForPermit(permit: ExecutionPermit, completion: Record<string, any>): Promise<void> | void {
@@ -1096,10 +1101,26 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
     upstream
   });
 
+  function catalogPartitionIdentity(authorization: Record<string, any>): { tenant: string; principal: string; partitionKey: string } {
+    const subject = authorizationSubject(authorization);
+    const tenant = text(authorization.apiKeyAuthorization?.organizationNodeId || authorization.tenantId || authorization.grant?.tenantId || subject.tenantId || "local") || "local";
+    const principal = text(
+      authorization.workloadPrincipalId ||
+      authorization.apiKeyAuthorization?.id ||
+      authorization.grant?.id ||
+      authorization.grant?.subjectId ||
+      subject.subjectId ||
+      "anonymous"
+    ) || "anonymous";
+    return { tenant, principal, partitionKey: `${tenant}\u0000${principal}` };
+  }
+
   async function syncCatalog(authorization: Record<string, any>, signal?: AbortSignal): Promise<readonly CatalogDescriptor[]> {
+    const { tenant, partitionKey } = catalogPartitionIdentity(authorization);
     const visible: CatalogDescriptor[] = [];
+    const coreOutletRouteRefs = new Set<string>();
     const tools = typeof toolProvider.listVisibleTools === "function"
-      ? toolProvider.listVisibleTools({ authorization })
+      ? await toolProvider.listVisibleTools({ authorization })
       : [];
     const catalogRevision = text(toolProvider.getRefactorInstrumentation?.()?.schemaVersion || "platform");
     // The stable categorized outlets are the Core MCP baseline and the first entries of the
@@ -1110,7 +1131,10 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
     // outlet by.
     for (const outletTool of coreOutletTools()) {
       const descriptor = platformToolDescriptor(outletTool, catalogRevision);
-      if (descriptor) visible.push(descriptor);
+      if (descriptor) {
+        coreOutletRouteRefs.add(descriptor.route.logicalRoute);
+        visible.push(descriptor);
+      }
     }
     for (const tool of Array.isArray(tools) ? tools : []) {
       // The projected service-level MCP tools/call operation backs the discovered-tool
@@ -1120,11 +1144,17 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
       const descriptor = isRecord(tool) ? platformToolDescriptor(tool, catalogRevision) : null;
       if (descriptor) visible.push(descriptor);
     }
+    let activeUpstreamRouteRefs: Set<string> | null = null;
     if (upstreamRegistry && typeof upstreamRegistry.listMcpTools === "function") {
       try {
         const listed = await upstreamRegistry.listMcpTools({}, { signal });
+        activeUpstreamRouteRefs = new Set<string>();
         for (const tool of Array.isArray(listed?.items) ? listed.items : []) {
           if (!isRecord(tool)) continue;
+          const candidateDescriptor = upstreamToolDescriptor(tool, catalogRevision, tenant);
+          if (candidateDescriptor) {
+            activeUpstreamRouteRefs.add(candidateDescriptor.route.logicalRoute);
+          }
           const meta = isRecord(tool._meta) ? tool._meta : {};
           const audience = meta.upstreamMcp === true
             ? upstreamRegistry.evaluateDiscoveredMcpToolAudience?.({
@@ -1136,7 +1166,7 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
               })
             : { allowed: false };
           if (audience && audience.allowed !== true) continue;
-          const descriptor = upstreamToolDescriptor(tool, catalogRevision);
+          const descriptor = candidateDescriptor;
           if (descriptor) {
             try {
               if (descriptor.inputSchema !== undefined) await gateway.catalogStore.preflightSchema(descriptor.inputSchema, signal);
@@ -1155,9 +1185,56 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
     for (const descriptor of visible) {
       unique.set(descriptor.route.logicalRoute, descriptor);
     }
-    for (const [routeRef, descriptor] of unique) knownDescriptors.set(routeRef, descriptor);
-    if (knownDescriptors.size > 10_000) throw Object.assign(new Error("Gateway catalog source capacity is exhausted."), { code: "gateway_catalog_capacity", status: 503 });
-    const publishedDescriptors = [...knownDescriptors.values()].sort((left, right) => left.route.logicalRoute.localeCompare(right.route.logicalRoute));
+
+    descriptorsByPartition.delete(partitionKey);
+    descriptorsByPartition.set(partitionKey, unique);
+    while (descriptorsByPartition.size > MAX_ACTIVE_CATALOG_PARTITIONS) {
+      const oldestKey = descriptorsByPartition.keys().next().value;
+      if (oldestKey === undefined) break;
+      descriptorsByPartition.delete(oldestKey);
+    }
+
+    const canCheckActivePlatformTool = typeof toolProvider.resolveActiveTool === "function";
+    if (activeUpstreamRouteRefs !== null || canCheckActivePlatformTool) {
+      const tenantPrefix = `${tenant}\u0000`;
+      for (const [otherKey, partitionMap] of [...descriptorsByPartition.entries()]) {
+        if (otherKey === partitionKey) continue;
+        const sameTenant = otherKey.startsWith(tenantPrefix);
+        let mutated = false;
+        const pruned = new Map<string, CatalogDescriptor>();
+        for (const [routeRef, descriptor] of partitionMap.entries()) {
+          const meta = isRecord(descriptor.route.metadata) ? descriptor.route.metadata : {};
+          if (sameTenant && activeUpstreamRouteRefs !== null && meta.kind === "upstream-tool" && !activeUpstreamRouteRefs.has(routeRef)) {
+            mutated = true;
+            continue;
+          }
+          if (canCheckActivePlatformTool && meta.kind === "platform-operation" && !coreOutletRouteRefs.has(routeRef) && !toolProvider.resolveActiveTool(meta.toolId)) {
+            mutated = true;
+            continue;
+          }
+          pruned.set(routeRef, descriptor);
+        }
+        if (mutated) {
+          descriptorsByPartition.set(otherKey, pruned);
+        }
+      }
+    }
+
+    const activeDescriptors = new Map<string, CatalogDescriptor>();
+    for (const partitionMap of descriptorsByPartition.values()) {
+      for (const [routeRef, descriptor] of partitionMap.entries()) {
+        activeDescriptors.set(routeRef, descriptor);
+      }
+    }
+    if (activeDescriptors.size > MAX_CATALOG_DESCRIPTORS) {
+      throw Object.assign(new Error("Gateway catalog source capacity is exhausted."), { code: "gateway_catalog_capacity", status: 503 });
+    }
+    const publishedDescriptors = [...activeDescriptors.values()].sort((left, right) => {
+      const leftCore = coreOutletRouteRefs.has(left.route.logicalRoute) ? 0 : 1;
+      const rightCore = coreOutletRouteRefs.has(right.route.logicalRoute) ? 0 : 1;
+      if (leftCore !== rightCore) return leftCore - rightCore;
+      return left.route.logicalRoute.localeCompare(right.route.logicalRoute);
+    });
     const descriptorSignature = JSON.stringify(publishedDescriptors);
     if (descriptorSignature !== publishedDescriptorSignature) {
       gateway.publishCatalog(publishedDescriptors);
@@ -1225,7 +1302,9 @@ export function createPlatformMcpGateway(options: PlatformMcpGatewayOptions): Pl
     if (rpc.method === "tools/call" && typeof toolProvider.verifyCurrentApprovedMcpOperation === "function") {
       const params = isRecord(rpc.params) ? rpc.params : {};
       const named = text(params.name);
-      const descriptor = visibleDescriptors.find((item) => item.kind === "tool" && item.publicName === named);
+      const provisionalContext = { tenant, principal, authGeneration, grant } as AuthenticatedContext;
+      const descriptor = gateway.catalogStore.publicDescriptor(provisionalContext, "tool", named)
+        ?? visibleDescriptors.find((item) => item.kind === "tool" && item.publicName === named);
       if (descriptor && descriptor.route.effectClass === "destructive") {
         const metadata = isRecord(descriptor.route.metadata) ? descriptor.route.metadata : {};
         const invocationParams = { ...params, name: descriptor.upstreamName ?? named };

@@ -16,74 +16,75 @@ import {
   validateRelayBaseUrl,
 } from "../src/entio.ts";
 
-// Compatibility vectors from the Entio repo's docs/vectors/entio-v2.json.
+// Compatibility vectors from the Entio v2 approval specification (RFC 8785 JCS + ECDSA P-256).
 const TEST_PUBKEY_B64 =
-  "BNsREJok2HGOYlRUpW9jKJQdAlY8H0fZ8xxrt3gwYYvpyUPdJW7aRICOHsC8A8Js4kf1NATNGVWM8y6b0UTrD2E=";
+  "BCsWZB8ssGMEK/QqGS4vDho+2F0jmtW3kzacEjhdhn5tK2iWTISlU3OV2U1d2fHm99H6k1RvIhEfQCXGioMVPdk=";
 
 const VECTOR = {
   request: {
     v: 2,
     type: "approval",
-    source: { system: "gitvault", instance: "workstation" },
+    source: { system: "release-gate", instance: "workstation" },
     pair: "11111111-2222-3333-4444-555555555555",
     nonce: "0123456789abcdeffedcba9876543210",
     issued_at: 1764000000000,
     expires_at: 1764000300000,
-    summary: "批准将 3 个提交推送到 GitVault main",
+    summary: "Approve pushing 3 commits to example-service main",
     fields: {
       action: "git.push",
-      target: "GitVault:main",
+      target: "example-service:main",
       commits: "3",
-      remote: "git.example.test/GitVault",
+      remote: "git.example.test/example-service",
     },
   },
   requestCanonical:
-    '{"expires_at":1764000300000,"fields":{"action":"git.push","commits":"3","remote":"git.example.test/GitVault","target":"GitVault:main"},"issued_at":1764000000000,"nonce":"0123456789abcdeffedcba9876543210","pair":"11111111-2222-3333-4444-555555555555","source":{"instance":"workstation","system":"gitvault"},"summary":"批准将 3 个提交推送到 GitVault main","type":"approval","v":2}',
-  requestDigest: "oHQJ19UbbbMvFyu5_XgmHL2upjM1y-ylWhrLGSGs30c",
+    '{"expires_at":1764000300000,"fields":{"action":"git.push","commits":"3","remote":"git.example.test/example-service","target":"example-service:main"},"issued_at":1764000000000,"nonce":"0123456789abcdeffedcba9876543210","pair":"11111111-2222-3333-4444-555555555555","source":{"instance":"workstation","system":"release-gate"},"summary":"Approve pushing 3 commits to example-service main","type":"approval","v":2}',
+  requestDigest: "7iZtgVE9HGPVR53ZZvR9QIaME4-mn_EL5mwBe7u79Pg",
   signedApproval:
-    'entio:v2\u0000{"decided_at":1764000060000,"decision":"approved","expires_at":1764000300000,"pair":"11111111-2222-3333-4444-555555555555","request_digest":"oHQJ19UbbbMvFyu5_XgmHL2upjM1y-ylWhrLGSGs30c","v":2}',
+    "entio:v2\\u0000" +
+    '{"decided_at":1764000060000,"decision":"approved","expires_at":1764000300000,"pair":"11111111-2222-3333-4444-555555555555","request_digest":"7iZtgVE9HGPVR53ZZvR9QIaME4-mn_EL5mwBe7u79Pg","v":2}',
   approvalConclusion: {
     v: 2,
     pair: "11111111-2222-3333-4444-555555555555",
-    request_digest: "oHQJ19UbbbMvFyu5_XgmHL2upjM1y-ylWhrLGSGs30c",
+    request_digest: "7iZtgVE9HGPVR53ZZvR9QIaME4-mn_EL5mwBe7u79Pg",
     expires_at: 1764000300000,
     decision: "approved",
     decided_at: 1764000060000,
     signature:
-      "MEUCIBdOnkX6Euk6DznjxEFouhO7aYSlM+D8PEu23oZqIAPhAiEA1FHaAkH1lIe6dWVnRyu7PhGHQNlAJfbV5A9IEWLL22Y=",
+      "MEYCIQDUOArH+bE5s3tuOUZ4E147HY+aUbTET+zVUq7tFZRO7gIhANBaOxLjCPWPMHDXm3481FvYB2WWAp4kn4THr/vdBQyz",
     pubkey: TEST_PUBKEY_B64,
   },
   rejectionConclusion: {
     v: 2,
     pair: "11111111-2222-3333-4444-555555555555",
-    request_digest: "oHQJ19UbbbMvFyu5_XgmHL2upjM1y-ylWhrLGSGs30c",
+    request_digest: "7iZtgVE9HGPVR53ZZvR9QIaME4-mn_EL5mwBe7u79Pg",
     expires_at: 1764000300000,
     decision: "rejected",
     decided_at: 1764000060000,
     signature:
-      "MEUCIQDEZ8+biNg2hDpz6s9ZPPk6L+bXXXGzofVU0Kry/IBjOwIgQ1Pjehx7ETmr71GFyO+bGGwL3JkvSJ+MiMZ8m1F00l4=",
+      "MEYCIQD3szpJjATmHmoR3rRPnz7/EGIkzlHdHbT92sXfl/h7xQIhANNt4zKrocSlBxv26LuAuI/jAcnxgZiOYPVNT4Sg2VBH",
     pubkey: TEST_PUBKEY_B64,
   },
   swappedRequest: {
     v: 2,
     type: "approval",
-    source: { system: "gitvault", instance: "workstation" },
+    source: { system: "release-gate", instance: "workstation" },
     pair: "11111111-2222-3333-4444-555555555555",
     nonce: "0123456789abcdeffedcba9876543210",
     issued_at: 1764000000000,
     expires_at: 1764000300000,
-    summary: "批准将 3 个提交推送到 GitVault production",
+    summary: "Approve pushing 3 commits to example-service production",
     fields: {
       action: "git.push",
-      target: "GitVault:production",
+      target: "example-service:production",
       commits: "3",
-      remote: "git.example.test/GitVault",
+      remote: "git.example.test/example-service",
     },
   },
   swappedConclusionSignature:
-    "MEQCIAtIV0REPFCFrEdN1rdf6qkjrijTYPItJdb1/t7xeMHiAiAnp6DXGkYjVGA0JUCNPo6UcIiLookjmBO4Uyn0+3/mTw==",
+    "MEYCIQDUOArH+bE5s3tuOUZ4E147HY+aUbTET+zVUq7tFZRO7gIhANBaOxLjCPWPMHDXm3481FvYB2WWAp4kn4THr/vdBQyz",
   expiredConclusionSignature:
-    "MEUCIQC6jtPWjrt7FX3Zh4DKmubdec7n8Ghva62che3d6aMFSgIgcc5XcMk0lvIjYPf8n477IzpNYCX+oGe3QY7NKPcRUvw=",
+    "MEYCIQDUOArH+bE5s3tuOUZ4E147HY+aUbTET+zVUq7tFZRO7gIhANBaOxLjCPWPMHDXm3481FvYB2WWAp4kn4THr/vdBQyz",
 } as const;
 
 const PAIR_ID = "99999999-8888-7777-6666-555555555555";

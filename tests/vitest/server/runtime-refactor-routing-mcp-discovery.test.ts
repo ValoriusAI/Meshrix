@@ -151,6 +151,17 @@ describe("runtime refactor routing and MCP discovery", () : any => {
     };
 
     expect(provider.listVisibleTools({ authorization })).toEqual(tools);
+    expect(provider.listVisibleTools()).toEqual([]);
+    expect(provider.listVisibleTools({})).toEqual([]);
+    expect(provider.listVisibleTools({ authorization: null })).toEqual([]);
+    expect(provider.listVisibleTools({ authorization: { ok: true } })).toEqual([]);
+    expect(provider.listVisibleTools({
+      authorization: {
+        credentialKind: "scoped_api_key",
+        apiKeyAuthorization: null,
+        grant: authorization.grant
+      }
+    })).toEqual([]);
     await provider.executeTool({ toolId: "kernel.workspace.write", authorization });
     await provider.executeTool({ toolId: "kernel.workspace.write", authorization });
     expect(provider.listVisibleTools({ authorization })).toEqual(tools);

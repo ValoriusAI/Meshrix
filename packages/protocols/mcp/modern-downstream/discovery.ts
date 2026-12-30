@@ -157,7 +157,7 @@ function mcpPublicTargetConfigTemplate(_target?: any, { baseUrl = "", vmBaseUrl 
   };
 }
 
-const nativeReferenceArgs = " --token-env MESHRIX_MCP_TOKEN --server-name lico";
+const nativeReferenceArgs = " --token-env MESHRIX_MCP_TOKEN --server-name meshrix";
 
 function mcpClientTargetGuides({ baseUrl = "", vmBaseUrl = "" }: Record<string, any> = {}) : any {
   const urlArgs: any = commandUrlArgs(baseUrl);

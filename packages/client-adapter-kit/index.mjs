@@ -9,7 +9,7 @@ export * from "./shared.mjs";
 export * from "./native-registration.mjs";
 export const ADAPTER_PROTOCOL = "v0.0.1:meshrix:client-adapter-json-stdio-1";
 export const ADAPTER_DESCRIPTOR_SCHEMA = "v0.0.1:meshrix:client-adapter-descriptor-1";
-export const MCP_SERVER_NAME = "lico";
+export const MCP_SERVER_NAME = "meshrix";
 const MAX_INPUT_BYTES = 256 * 1024;
 const SECRET_KEY = /^(?:token|accessToken|refreshToken|apiKey|secret|password|privateKey)$/iu;
 

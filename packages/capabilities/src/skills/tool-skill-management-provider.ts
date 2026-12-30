@@ -470,15 +470,30 @@ export function createToolSkillManagementProvider({
   }
 
   function listVisibleTools({ authorization = null }: Record<string, any> = {}) : any {
-    const snapshot: any = visibleToolSnapshot();
-    const grant: any = authorization?.grant || null;
-    const apiKeyAuthorization: any = authorization?.credentialKind === "scoped_api_key"
+    if (!authorization || typeof authorization !== "object" || Array.isArray(authorization)) {
+      return [];
+    }
+    const isScopedApiKey: boolean = authorization.credentialKind === "scoped_api_key";
+    const apiKeyAuthorization: any = isScopedApiKey &&
+      authorization.apiKeyAuthorization &&
+      typeof authorization.apiKeyAuthorization === "object" &&
+      !Array.isArray(authorization.apiKeyAuthorization)
       ? authorization.apiKeyAuthorization
       : null;
+    const grant: any = !isScopedApiKey &&
+      authorization.grant &&
+      typeof authorization.grant === "object" &&
+      !Array.isArray(authorization.grant)
+      ? authorization.grant
+      : null;
+    if (!apiKeyAuthorization && !grant) {
+      return [];
+    }
+    const snapshot: any = visibleToolSnapshot();
     return snapshot.activeTools
-      .filter((tool?: any) : any => apiKeyAuthorization
-        ? apiKeyCanSeeTool(tool, apiKeyAuthorization)
-        : !grant || grantCanSeeTool(tool, grant))
+      .filter((tool?: any) : any => isScopedApiKey
+        ? Boolean(apiKeyAuthorization) && apiKeyCanSeeTool(tool, apiKeyAuthorization)
+        : Boolean(grant) && grantCanSeeTool(tool, grant))
       .filter((tool?: any) : any => tool.upstreamProjectedOperation !== true ||
         evaluateToolAudience?.({
           authorization,

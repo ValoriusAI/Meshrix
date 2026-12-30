@@ -10,7 +10,7 @@ adapter fetch or cache. Client applications remain external products.
 The ordinary install path writes a native remote MCP endpoint and an explicitly
 selected protected environment reference. It does not require a local Meshrix
 client, stdio proxy, shared credential daemon, or installed extension at runtime.
-`--server-name` selects the registration identity (default `lico`);
+`--server-name` selects the registration identity (default `meshrix`);
 `--token-env` selects its credential reference. Different endpoints or references
 must use distinct names rather than overwriting an existing authorization context.
 The same explicitly selected authorization may be referenced by several clients.

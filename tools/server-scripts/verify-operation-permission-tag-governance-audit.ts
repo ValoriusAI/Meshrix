@@ -34,12 +34,6 @@ function uniqueStrings(values: any = []) : any {
 }
 
 async function mcpCapabilityOperations(catalog?: any) : Promise<any> {
-  const wire: any = mcpModernHttpRequest({
-    jsonrpc: "2.0",
-    id: "operation-permission-tag-governance-audit",
-    method: "tools/list",
-    params: { limit: catalog.tools.length }
-  });
   const provider: Record<string, any> = {
     async authorizeMcpClientRequest() : Promise<any> {
       return {
@@ -71,24 +65,43 @@ async function mcpCapabilityOperations(catalog?: any) : Promise<any> {
   const platform = createPlatformMcpGateway({ toolSkillManagementProvider: provider });
   await platform.gateway.start();
   try {
-    const result: any = await platform.adapter.handle({
-      method: "POST",
-      headers: wire.headers,
-      body: wire.message,
-      rawRequest: {
+    const tools: any[] = [];
+    let cursor: string | undefined;
+    let pageCount = 0;
+    do {
+      if (pageCount >= 64) {
+        throw new Error("MCP tools/list audit pagination exceeded 64 pages.");
+      }
+      pageCount += 1;
+      const wire: any = mcpModernHttpRequest({
+        jsonrpc: "2.0",
+        id: `operation-permission-tag-governance-audit-${pageCount}`,
+        method: "tools/list",
+        params: { limit: 100, ...(cursor ? { cursor } : {}) }
+      });
+      const result: any = await platform.adapter.handle({
         method: "POST",
-        headers: { ...wire.headers, "user-agent": "operation-permission-tag-governance-audit" },
-        socket: { remoteAddress: "127.0.0.1" }
-      },
-      requestBody: Buffer.from(wire.body, "utf8"),
-      url: new URL("http://127.0.0.1/mcp")
-    } as any);
-    const payload: any = result.body;
-    if (result.status !== 200 || payload?.error) {
-      const rpcCode: any = String(payload?.error?.data?.code || payload?.error?.code || "unknown");
-      throw new Error(`MCP tools/list audit call failed (HTTP ${result.status}, RPC ${rpcCode}).`);
-    }
-    const tools: any[] = Array.isArray(payload?.result?.tools) ? payload.result.tools : [];
+        headers: wire.headers,
+        body: wire.message,
+        rawRequest: {
+          method: "POST",
+          headers: { ...wire.headers, "user-agent": "operation-permission-tag-governance-audit" },
+          socket: { remoteAddress: "127.0.0.1" }
+        },
+        requestBody: Buffer.from(wire.body, "utf8"),
+        url: new URL("http://127.0.0.1/mcp")
+      } as any);
+      const payload: any = result.body;
+      if (result.status !== 200 || payload?.error) {
+        const rpcCode: any = String(payload?.error?.data?.code || payload?.error?.code || "unknown");
+        throw new Error(`MCP tools/list audit call failed (HTTP ${result.status}, RPC ${rpcCode}).`);
+      }
+      const pageTools: any[] = Array.isArray(payload?.result?.tools) ? payload.result.tools : [];
+      tools.push(...pageTools);
+      cursor = typeof payload?.result?.nextCursor === "string" && payload.result.nextCursor.length > 0
+        ? payload.result.nextCursor
+        : undefined;
+    } while (cursor);
     return tools.map((tool?: any) => ({
       name: tool.name,
       inputSchema: tool.inputSchema,

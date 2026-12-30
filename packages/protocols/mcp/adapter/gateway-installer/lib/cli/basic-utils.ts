@@ -40,7 +40,7 @@ export function usage() : any {
     "  --scan-ports LIST             Local ports to scan without a configured hub. Default: 7228-7237.",
     "  --token-stdin                 Protected stdin for diagnostics/proxy/fetch; no native install custody handoff.",
     "  --token-env NAME              Native client environment reference; default input name: MESHRIX_MCP_TOKEN.",
-    "  --server-name NAME            Native registration identity. Default: lico; use another name for another authorization.",
+    "  --server-name NAME            Native registration identity. Default: meshrix; use another name for another authorization.",
     "  --no-verify                   Skip the installer's service probe (not a native-client connectivity test).",
     "  --json                        Emit JSON.",
     "  --pretty                      Pretty-print JSON output.",

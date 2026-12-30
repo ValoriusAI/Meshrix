@@ -18,7 +18,7 @@ describe("public MCP install command metadata", () => {
     expect(npmMcpCommand("install", listenUrl)).toBe(`${baseCommand} install --url '${listenUrl}'`);
     expect(discovery.localDiscovery.entrypoint.command)
       .toBe(`${baseCommand} discover-local --url '${listenUrl}' --json`);
-    const referenceArgs = " --token-env MESHRIX_MCP_TOKEN --server-name lico";
+    const referenceArgs = " --token-env MESHRIX_MCP_TOKEN --server-name meshrix";
     expect(discovery.installer).toMatchObject({
       installCommand: `${baseCommand} install --url '${listenUrl}'${referenceArgs}`,
       autoInstallCommand: `${baseCommand} install --target auto --url '${listenUrl}'${referenceArgs} --json`,

@@ -30,7 +30,7 @@ registration.
 ## 2. Reused Entio formats
 
 This design reuses the Entio v2 approval contract verbatim — the same format
-GitVault, Probator and the account service use — instead of inventing a
+local CLI release gates, policy verifiers, and the account service use — instead of inventing a
 gateway-specific signature. The source documents are the Entio repo's
 `docs/approval-v2.md` (request/conclusion formats and the §5.1 requester
 checklist), `verify/` (the shared requester-side verification library

@@ -418,7 +418,7 @@ describe("MCP installer API Key-only input", () : any => {
     expect(command).toContain("--server-name 'work'");
     expect(command).toContain("--token-env 'MESHRIX_MCP_TOKEN'");
     expect(command).not.toContain("--token-stdin");
-    expect(commandGuidanceContext({}).serverName).toBe("lico");
+    expect(commandGuidanceContext({}).serverName).toBe("meshrix");
     const guidance = installGuidanceMetadata();
     expect(guidance.priorityTargets).not.toContain("kimi");
     expect(guidance.priorityTargets).not.toContain("antigravity");
