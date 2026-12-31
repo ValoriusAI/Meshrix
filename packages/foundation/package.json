@@ -1,6 +1,6 @@
 {
   "name": "@meshrix/foundation",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Meshrix pure infrastructure primitives — security, policy, config, storage, proof, checkpoint, workflow, observability, module-system",
   "license": "Apache-2.0",
   "engines": {
@@ -623,7 +623,7 @@
   },
   "private": true,
   "peerDependencies": {
-    "@meshrix/contracts": "0.5.0",
+    "@meshrix/contracts": "0.5.1",
     "better-sqlite3": "^12.9.0",
     "pactium": "1.0.0",
     "pg": "^8.22.0",

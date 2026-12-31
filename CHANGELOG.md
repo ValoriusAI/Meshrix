@@ -6,6 +6,10 @@ All notable changes to Meshrix are recorded here.
 
 No unreleased changes.
 
+## [0.5.1] - 2026-12-31
+
+- Synchronized package and lockfile metadata for this release.
+
 ## [0.5.0] - 2026-12-19
 
 - Added `@meshrix/contracts/crypto` with a pure safe RustCrypto `MlDsa87`
