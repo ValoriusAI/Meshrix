@@ -11,7 +11,7 @@ Checkpoints prove that the journey crossed meaningful states. They are not indep
 ## 2. Core objects
 
 - **Route**: the stable persona, intent, origin, destination, and ordered checkpoints.
-- **Surface**: a declared user-facing product boundary and its qualified driver profile. Meshrix.js Console uses a real-browser `web-component` Surface by default.
+- **Surface**: a declared user-facing product boundary and its qualified driver profile. Meshrix Console uses a real-browser `web-component` Surface by default.
 - **Surface Driver**: the provider-neutral tool boundary that resolves declared components, emits real user-interface input, and returns bounded observations.
 - **Candidate**: the product build, runtime configuration, and deployment combination under validation. Use an explicit label; content hashing is unnecessary.
 - **Attempt**: one Rider's complete departure against one Route version and one Candidate.
@@ -31,7 +31,7 @@ The Orchestrator holds global state. It compiles the Route, performs preflight, 
 
 - Start one fresh Rider for each Attempt and use exactly one Rider during that Attempt.
 - Give it only the Route Packet, Surface Driver tools, starting observation, and current Attempt identity.
-- Operate Meshrix.js Console through the qualified Web Surface Driver and the normal user-visible path. The Rider may be any Agent capable of calling that driver; built-in Computer Use is not required.
+- Operate Meshrix Console through the qualified Web Surface Driver and the normal user-visible path. The Rider may be any Agent capable of calling that driver; built-in Computer Use is not required.
 - Allow the natural sequence of UI actions needed to reach the next checkpoint, but no side exploration.
 - At a checkpoint, record the declared Surface, resolved component, visible result, and evidence without diagnosing source code.
 - Use DOM or accessibility inspection only to resolve and observe product-owned components. Never mutate DOM or application state, call internal APIs or component methods, force actionability, write the database, or substitute a mock surface.
@@ -41,7 +41,7 @@ The Orchestrator holds global state. It compiles the Route, performs preflight, 
 - Bind each Route Surface to a qualified driver profile before the Attempt starts.
 - Resolve one declared stable component target and verify uniqueness and visibility. For an input action, also verify actionability, emit the normal input event, and re-observe fresh visible state.
 - Return structured facts to the Rider; do not make journey or source-code judgments.
-- Use [web-surface-driver.md](web-surface-driver.md) for the default Meshrix.js Console contract.
+- Use [web-surface-driver.md](web-surface-driver.md) for the default Meshrix Console contract.
 - A native driver, including Computer Use, is allowed only for an explicitly declared non-web segment such as a system file dialog or native external client.
 
 ### Mechanic Agent
@@ -88,8 +88,8 @@ For every Web Console road segment, declare the Surface, target component, opera
 Preflight decides whether the Attempt may start. It is not journey evidence:
 
 - Candidate, Route version, and a non-sensitive environment label are registered.
-- Every declared Surface is bound to a qualified driver profile; the Meshrix.js Console binding controls a real browser at the declared origin.
-- The real Meshrix.js page, real client, real dependency, and privacy-safe sample are ready.
+- Every declared Surface is bound to a qualified driver profile; the Meshrix Console binding controls a real browser at the declared origin.
+- The real Meshrix page, real client, real dependency, and privacy-safe sample are ready.
 - The visible starting state matches the Route.
 - Credential and authorization handoff points are declared.
 - Side-effecting actions and their repeat behavior are declared.

@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-copilot
-description: Locate GitHub Copilot CLI configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate GitHub Copilot CLI configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Vendor configuration uses `$COPILOT_HOME/settings.json` (JSONC), with `COPILOT_HOME` defaulting to `$HOME/.copilot`. The vendor directory inventory names `session-store.db` for cross-session data.
-- That named database is a vendor fact. It does not establish a Meshrix.js SQLite reader, table mapping, ACP conversation lane, or editor-history integration.
+- That named database is a vendor fact. It does not establish a Meshrix SQLite reader, table mapping, ACP conversation lane, or editor-history integration.
 
 Source: [vendor reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 This target has no entry in the current packaged MCP adapter catalog at
 `packages/protocols/mcp/adapter/gateway-installer/mcp-release-targets.ts`.

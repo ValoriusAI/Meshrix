@@ -35,7 +35,7 @@ describe("MCP stdio initialization", () => {
       result: {
         protocolVersion: "2025-11-25",
         capabilities: { tools: { listChanged: true } },
-        serverInfo: { name: "meshrix.js", version: expect.any(String) }
+        serverInfo: { name: "meshrix", version: expect.any(String) }
       }
     }]);
   });

@@ -48,7 +48,7 @@ export function mcpVersionInfo() : any {
     serverVersion: MCP_SERVER_VERSION,
     stableToolName: MCP_STABLE_TOOL_NAME,
     categorizedOutlets: [MCP_DISCOVERY_TOOL_NAME, MCP_GATEWAY_TOOL_NAME],
-    capabilitiesSummary: "Meshrix.js MCP gateway layer. Plugin outlets are advertised only when their contributions are active and visible.",
+    capabilitiesSummary: "Meshrix MCP gateway layer. Plugin outlets are advertised only when their contributions are active and visible.",
     capabilityFamilies: {},
     listChanged: true,
     upgradeNotification: "notifications/tools/list_changed",
@@ -209,8 +209,8 @@ export function buildMeshrixMcpDiscovery({ listenUrl = "", discoveryState = null
   const supportedTargets: any = mcpPublicSupportedTargetDetails();
   return {
     schemaVersion: "v0.0.1:schema:definition-1",
-    name: "Meshrix.js",
-    description: "Meshrix.js MCP gateway layer. Provides Discovery, Gateway, and enabled plugin outlets.",
+    name: "Meshrix",
+    description: "Meshrix MCP gateway layer. Provides Discovery, Gateway, and enabled plugin outlets.",
     interfaceVersion: MCP_INTERFACE_VERSION,
     toolsetVersion: MCP_TOOLSET_VERSION,
     serverVersion: MCP_SERVER_VERSION,
@@ -312,7 +312,7 @@ export function buildMeshrixMcpDiscovery({ listenUrl = "", discoveryState = null
     auth: {
       type: "meshrix_api_key",
       acceptedHeaders: ["X-Meshrix.js-Api-Key"],
-      tokenSource: "Meshrix.js scoped API Key",
+      tokenSource: "Meshrix scoped API Key",
       delegatedChild: { grantType: "delegated-mcp-child", acceptedHeaders: ["Authorization: Bearer <token>"] }
     },
     identity: discoveryState?.mcpIdentity
@@ -351,7 +351,7 @@ export function mcpHandshake({ request = null, requestBody, listenUrl = "", disc
       status: 503,
       body: {
         ok: false,
-        error: "Meshrix.js MCP identity is not available."
+        error: "Meshrix MCP identity is not available."
       }
     };
   }
@@ -390,7 +390,7 @@ export function mcpHandshake({ request = null, requestBody, listenUrl = "", disc
   };
 }
 
-export function mcpDiscoverResult({ listenUrl = "", discoveryState = null, serverInfo = { name: "Meshrix.js", version: MCP_SERVER_VERSION }, supportedVersions = [MCP_PROTOCOL_VERSION], events = false }: Record<string, any> = {}) : any {
+export function mcpDiscoverResult({ listenUrl = "", discoveryState = null, serverInfo = { name: "Meshrix", version: MCP_SERVER_VERSION }, supportedVersions = [MCP_PROTOCOL_VERSION], events = false }: Record<string, any> = {}) : any {
   const runtime: any = mcpRuntimeMetadata({ listenUrl, discoveryState });
   const cache: any = mcpCacheFields({
     ttlMs: MCP_DISCOVER_CACHE_TTL_MS,

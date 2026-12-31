@@ -155,7 +155,7 @@ describe("npm artifact installability source", () : any => {
           {
             name: "@meshrix/kernel", version: "0.0.1", filename: "meshrix-gateway-0.0.1.tgz", integrity: "sha512-YWJjZA=="
           },
-          { name: "meshrix.js", version: "0.0.1", filename: "meshrix.js-0.0.1.tgz", integrity: "sha512-YWJjZA==" }
+          { name: "meshrix", version: "0.0.1", filename: "meshrix-0.0.1.tgz", integrity: "sha512-YWJjZA==" }
         ]
       },
       tests: [
@@ -220,7 +220,7 @@ describe("npm artifact installability source", () : any => {
     let registry: any;
     try {
       const artifact = await createSyntheticArtifact(root, {
-        name: "meshrix.js", version: "0.0.1",
+        name: "meshrix", version: "0.0.1",
         dependencies: { "@meshrix/contracts": "0.0.1" },
         bundledPackages: { "@meshrix/contracts": "0.0.1" },
         index: "module.exports = require('@meshrix/contracts');\n"
@@ -228,14 +228,14 @@ describe("npm artifact installability source", () : any => {
       const lockPath = path.join(root, "lock.json");
       await fs.writeFile(lockPath, JSON.stringify({ packages: {} }));
       registry = await createLockBackedNpmRegistry({ lockPath, cacheRoot: path.join(root, "cache"), extraTarballs: [
-        { name: "meshrix.js", version: "0.0.1", tarballPath: artifact.tarballPath }
+        { name: "meshrix", version: "0.0.1", tarballPath: artifact.tarballPath }
       ] });
       expect((await fetch(new URL("@meshrix%2Fcontracts", registry.registry))).status).toBe(404);
       const consumer = path.join(root, "consumer");
-      await prepareInstallabilityConsumer({ consumerDirectory: consumer, packageRecord: { name: "meshrix.js", version: "0.0.1" } });
+      await prepareInstallabilityConsumer({ consumerDirectory: consumer, packageRecord: { name: "meshrix", version: "0.0.1" } });
       const env = npmEnvironment(root, registry.registry);
       await runNpm(["install", "--no-audit", "--no-fund", "--registry", registry.registry], consumer, env);
-      const result = await execFileAsync(process.execPath, ["-e", "process.stdout.write(String(require('meshrix.js').bundled))"], { cwd: consumer, env });
+      const result = await execFileAsync(process.execPath, ["-e", "process.stdout.write(String(require('meshrix').bundled))"], { cwd: consumer, env });
       expect(result.stdout).toBe("true");
     } finally { await registry?.close(); await fs.rm(root, { recursive: true, force: true }); }
   }, 300000);
@@ -304,7 +304,7 @@ describe("npm artifact installability source", () : any => {
       await fs.mkdir(foundation, { recursive: true });
       await fs.mkdir(runtime, { recursive: true });
       await fs.writeFile(path.join(root, "package.json"), JSON.stringify({
-        name: "meshrix.js", type: "module", bundleDependencies: ["@meshrix/foundation", "@meshrix/server-runtime"],
+        name: "meshrix", type: "module", bundleDependencies: ["@meshrix/foundation", "@meshrix/server-runtime"],
         imports: { [alias]: { source: "./unused-source.ts", default: registry } }
       }));
       await fs.writeFile(path.join(foundation, "package.json"), JSON.stringify({
@@ -386,8 +386,8 @@ describe("npm artifact installability source", () : any => {
     expect(failure.launchDiagnostic).not.toContain(secret);
     expect(failure.launchDiagnostic).not.toContain("pid=123");
     assertNoLeak(failure);
-    expect(normalizedConsumerFailures({ failures: [{ ...failure, failureStage: "ui_browser", failurePackageIndex: 0 }] }, ["meshrix.js"])[0])
-      .toMatchObject({ launchDiagnostic: failure.launchDiagnostic, packageName: "meshrix.js" });
+    expect(normalizedConsumerFailures({ failures: [{ ...failure, failureStage: "ui_browser", failurePackageIndex: 0 }] }, ["meshrix"])[0])
+      .toMatchObject({ launchDiagnostic: failure.launchDiagnostic, packageName: "meshrix" });
     expect(consumerFailureSummary(new Error("browserType.launch: " + "x".repeat(5000))).launchDiagnostic.length).toBeLessThanOrEqual(2400);
   });
 
@@ -442,7 +442,7 @@ describe("npm artifact installability source", () : any => {
     const gatewayCliManifest: any = JSON.parse(await fs.readFile(
       path.join(REPO_ROOT, "apps/mcp-gateway-installer/package.json"), "utf8"
     ));
-    const publicNames: any = new Set<string>(["@meshrix/kernel", "@meshrix/lite", "meshrix.js"]);
+    const publicNames: any = new Set<string>(["@meshrix/kernel", "@meshrix/lite", "meshrix"]);
     const releaseSet: any = {
       version: rootPackage.version,
       packages: [
@@ -519,7 +519,7 @@ describe("npm artifact installability source", () : any => {
       bundledPackageCountByProduct: {
         "@meshrix/kernel": kernelManifest.bundleDependencies.length,
         "@meshrix/lite": gatewayCliManifest.bundleDependencies.length,
-        "meshrix.js": rootPackage.bundleDependencies.length
+        "meshrix": rootPackage.bundleDependencies.length
       }
     });
     expect(bundledPackageNamesInArtifact([
@@ -584,12 +584,12 @@ describe("npm artifact installability source", () : any => {
         expect.arrayContaining(["package.json", "index.js", "LICENSE"])
       );
       const undeclaredRootArtifact: any = await createSyntheticArtifact(root, {
-        name: "meshrix.js",
+        name: "meshrix",
         version: "0.0.1",
         index: "module.exports = require('@meshrix/contracts');\n"
       });
       const declaredRootArtifact: any = await createSyntheticArtifact(root, {
-        name: "meshrix.js",
+        name: "meshrix",
         version: "0.0.2",
         dependencies: { "@meshrix/contracts": "0.0.1" },
         index: "module.exports = require('@meshrix/contracts');\n",
@@ -614,9 +614,9 @@ describe("npm artifact installability source", () : any => {
       await fs.writeFile(cachedArtifactPath, declaredRootArtifact.bytes);
       await fs.writeFile(fixtureLockPath, `${JSON.stringify({
         packages: {
-          "node_modules/meshrix.js": {
+          "node_modules/meshrix": {
             ...declaredRootArtifact.lockEntry,
-            resolved: "https://registry.npmjs.org/meshrix.js/-/meshrix.js-0.0.2.tgz",
+            resolved: "https://registry.npmjs.org/meshrix/-/meshrix-0.0.2.tgz",
             hasInstallScript: true,
             dependencies: { "@meshrix/contracts": "0.0.1" }
           }
@@ -646,12 +646,12 @@ describe("npm artifact installability source", () : any => {
         version: "0.0.1",
         dist: { integrity: internalArtifact.lockEntry.integrity }
       });
-      const installableRootMetadata: any = await fetch(new URL("meshrix.js/0.0.2", registry.registry));
+      const installableRootMetadata: any = await fetch(new URL("meshrix/0.0.2", registry.registry));
       expect(await installableRootMetadata.json()).toMatchObject({ hasInstallScript: true });
       const undeclaredConsumer: any = path.join(root, "consumer-undeclared");
       await prepareInstallabilityConsumer({
         consumerDirectory: undeclaredConsumer,
-        packageRecord: { name: "meshrix.js", version: "0.0.1" }
+        packageRecord: { name: "meshrix", version: "0.0.1" }
       });
       await runNpm(
         ["install", "--no-audit", "--no-fund", "--registry", registry.registry],
@@ -659,7 +659,7 @@ describe("npm artifact installability source", () : any => {
         environment
       );
       await expect(runNpm(
-        ["exec", "--offline", "--", "node", "-e", "require('meshrix.js')"],
+        ["exec", "--offline", "--", "node", "-e", "require('meshrix')"],
         undeclaredConsumer,
         environment
       )).rejects.toThrow("synthetic_npm_command_failed_");
@@ -669,8 +669,8 @@ describe("npm artifact installability source", () : any => {
       const declaredConsumer: any = path.join(root, "consumer-declared");
       await prepareInstallabilityConsumer({
         consumerDirectory: declaredConsumer,
-        packageRecord: { name: "meshrix.js", version: "0.0.2" },
-        allowScripts: { "meshrix.js": true }
+        packageRecord: { name: "meshrix", version: "0.0.2" },
+        allowScripts: { "meshrix": true }
       });
       await runNpm(
         ["install", "--no-audit", "--no-fund", "--registry", registry.registry],
@@ -682,16 +682,16 @@ describe("npm artifact installability source", () : any => {
       ));
       expect(installedPactium.version).toBe("0.0.1");
       expect(await runNpm(
-        ["exec", "--offline", "--", "node", "-e", "process.stdout.write(require('meshrix.js').contractVersion)"],
+        ["exec", "--offline", "--", "node", "-e", "process.stdout.write(require('meshrix').contractVersion)"],
         declaredConsumer,
         environment
       )).toMatchObject({ stdout: "0.0.1" });
       expect(await fs.readFile(
-        path.join(declaredConsumer, "node_modules/meshrix.js/postinstall-ran"),
+        path.join(declaredConsumer, "node_modules/meshrix/postinstall-ran"),
         "utf8"
       )).toBe("yes");
-      expect(JSON.parse(await fs.readFile(path.join(declaredConsumer, "node_modules/meshrix.js/package.json"), "utf8")))
-        .toMatchObject({ name: "meshrix.js", version: "0.0.2", dependencies: { "@meshrix/contracts": "0.0.1" } });
+      expect(JSON.parse(await fs.readFile(path.join(declaredConsumer, "node_modules/meshrix/package.json"), "utf8")))
+        .toMatchObject({ name: "meshrix", version: "0.0.2", dependencies: { "@meshrix/contracts": "0.0.1" } });
     } finally {
       await registry?.close();
       await fs.rm(root, { recursive: true, force: true });

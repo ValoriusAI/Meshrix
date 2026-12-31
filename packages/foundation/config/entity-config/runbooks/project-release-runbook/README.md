@@ -1,7 +1,7 @@
-# Meshrix.js Project Release Runbook
+# Meshrix Project Release Runbook
 
 Use the repository-owned `.github/workflows/release.yml` to publish the three npm
-packages, `meshrix.js`, `@meshrix/kernel` and `@meshrix/lite`. The workflow accepts a `v*` tag
+packages, `meshrix`, `@meshrix/kernel` and `@meshrix/lite`. The workflow accepts a `v*` tag
 push or a manual run with an existing tag selected.
 
 ## Prepare and release
@@ -26,8 +26,8 @@ separate from npm publication.
 Each package's **Settings → Trusted Publisher** carries a **GitHub Actions**
 publisher with:
 
-- Organization or user: `Meshrix-Platform`
-- Repository: `Meshrix.js`
+- Organization or user: `ValoriusAI`
+- Repository: `Meshrix`
 - Workflow filename: `release.yml`
 - Environment: `release-candidate`
 - Allowed action: `npm publish`

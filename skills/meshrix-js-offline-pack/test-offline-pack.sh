@@ -99,7 +99,7 @@ make_fake_export() {
   printf 'export {};\n' >"$destination/app/dist/tools/server-scripts/start-server.js"
   printf 'export {};\n' >"$destination/app/dist/source.ts"
   printf '{}\n' >"$destination/app/dist/source.js.map"
-  printf '<!doctype html><html><title>Meshrix.js</title></html>\n' >"$destination/app/build/dist/index.html"
+  printf '<!doctype html><html><title>Meshrix</title></html>\n' >"$destination/app/build/dist/index.html"
   printf '{"name":"meshrix-js","type":"module"}\n' >"$destination/app/package.json"
   printf 'license\n' >"$destination/app/LICENSE"
   printf '{"name":"@meshrix/foundation","type":"module"}\n' >"$destination/app/packages/foundation/package.json"
@@ -576,7 +576,7 @@ const [file, version, platform] = process.argv.slice(2);
 const value = JSON.parse(fs.readFileSync(file, "utf8"));
 const keys = ["product","version","platform","target","defaultPort","surfaces","startEntrypoint"];
 if (Object.keys(value).join(",") !== keys.join(",")) process.exit(1);
-if (value.product !== "Meshrix.js" || value.version !== version || value.platform !== platform || value.target !== "runtime-ui" || value.defaultPort !== 7228 || value.startEntrypoint !== "./start") process.exit(1);
+if (value.product !== "Meshrix" || value.version !== version || value.platform !== platform || value.target !== "runtime-ui" || value.defaultPort !== 7228 || value.startEntrypoint !== "./start") process.exit(1);
 if (JSON.stringify(value.surfaces) !== JSON.stringify({console:"/",api:"/api/",health:"/api/healthz"})) process.exit(1);
 NODE
   scan_existing_tree "$bundle"

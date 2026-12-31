@@ -43,7 +43,7 @@ function text(value?: unknown): string {
   return String(value ?? "").trim();
 }
 
-function keyProviderError(code = "local_secret_key_unavailable", message = "Meshrix.js local secret key is unavailable."): Error & { code: string } {
+function keyProviderError(code = "local_secret_key_unavailable", message = "Meshrix local secret key is unavailable."): Error & { code: string } {
   const error = new Error(message) as Error & { code: string };
   error.code = code;
   return error;
@@ -64,7 +64,7 @@ function parseMasterKey(bytes: Buffer): Buffer {
   if (!HEX_KEY_PATTERN.test(encoded)) {
     throw keyProviderError(
       "local_secret_key_invalid",
-      "Meshrix.js local secret master key is invalid.",
+      "Meshrix local secret master key is invalid.",
     );
   }
   return Buffer.from(encoded, "hex");
@@ -74,7 +74,7 @@ function keyFact(key: Buffer, custody: string): Readonly<LocalSecretKeyFact> {
   if (!Buffer.isBuffer(key) || key.length !== MASTER_KEY_BYTES) {
     throw keyProviderError(
       "local_secret_key_invalid",
-      "Meshrix.js local secret master key is invalid.",
+      "Meshrix local secret master key is invalid.",
     );
   }
   return Object.freeze({
@@ -90,7 +90,7 @@ async function validateExternalKeyFile({ dataDir = "", keyFile = "" }: KeyProvid
   if (!configuredPath || !path.isAbsolute(configuredPath)) {
     throw keyProviderError(
       "local_secret_key_unavailable",
-      "Meshrix.js local secret master key file is not configured.",
+      "Meshrix local secret master key file is not configured.",
     );
   }
   const [keyStat, keyRealPath, dataRealPath] = await Promise.all([
@@ -106,13 +106,13 @@ async function validateExternalKeyFile({ dataDir = "", keyFile = "" }: KeyProvid
   ) {
     throw keyProviderError(
       "local_secret_key_unavailable",
-      "Meshrix.js local secret master key file is unavailable.",
+      "Meshrix local secret master key file is unavailable.",
     );
   }
   if (pathIsWithin(dataRealPath, keyRealPath)) {
     throw keyProviderError(
       "local_secret_key_custody_invalid",
-      "Meshrix.js local secret master key must be kept outside governed data.",
+      "Meshrix local secret master key must be kept outside governed data.",
     );
   }
   return keyRealPath;
@@ -157,7 +157,7 @@ export function createFileLocalSecretKeyProvider({
         if ((error as { code?: string })?.code?.startsWith("local_secret_key_")) throw error;
         throw keyProviderError(
           "local_secret_key_unavailable",
-          "Meshrix.js local secret master key file is unavailable.",
+          "Meshrix local secret master key file is unavailable.",
         );
       } finally {
         bytes?.fill(0);
@@ -188,7 +188,7 @@ export function createMemoryLocalSecretKeyProvider({
     retained.fill(0);
     throw keyProviderError(
       "local_secret_key_invalid",
-      "Meshrix.js local secret master key is invalid.",
+      "Meshrix local secret master key is invalid.",
     );
   }
   const keyId = `sha256:${crypto.createHash("sha256").update(retained).digest("hex")}`;
@@ -199,7 +199,7 @@ export function createMemoryLocalSecretKeyProvider({
       if (closed) {
         throw keyProviderError(
           "local_secret_key_unavailable",
-          "Meshrix.js local secret master key is unavailable.",
+          "Meshrix local secret master key is unavailable.",
         );
       }
       return Object.freeze({
@@ -228,7 +228,7 @@ export function resolveLocalSecretKeyProvider({ dataDir = "", keyProvider = null
     if (typeof keyProvider.loadKey !== "function") {
       throw keyProviderError(
         "local_secret_key_provider_invalid",
-        "Meshrix.js local secret key provider is invalid.",
+        "Meshrix local secret key provider is invalid.",
       );
     }
     return keyProvider;
@@ -257,7 +257,7 @@ export async function assertLocalSecretKeyReady({
     ) {
       throw keyProviderError(
         "local_secret_key_invalid",
-        "Meshrix.js local secret master key is invalid.",
+        "Meshrix local secret master key is invalid.",
       );
     }
     return Object.freeze({

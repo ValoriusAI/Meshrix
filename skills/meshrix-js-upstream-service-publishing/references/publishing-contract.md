@@ -15,7 +15,7 @@
 
 ## Purpose and actors
 
-Use this contract to publish an upstream REST, JSON-RPC, or remote HTTP MCP service through Meshrix.js so authorized protocol peers can discover and invoke its operations through the governed server path.
+Use this contract to publish an upstream REST, JSON-RPC, or remote HTTP MCP service through Meshrix so authorized protocol peers can discover and invoke its operations through the governed server path.
 
 Actors:
 
@@ -344,7 +344,7 @@ the health route and every operation with operation key, method and path,
 approval behavior, request/upload representation and limits,
 response/download representation and limits, byte-range support, scopes, risk,
 and timeout. Each row states that the interface shape is forwarded through the
-governed Meshrix.js gateway. An artifact response is not presented as an invented
+governed Meshrix gateway. An artifact response is not presented as an invented
 standalone download endpoint. A missing, blank, duplicate, stale, or
 digest-mismatched catalog fails the report.
 
@@ -417,7 +417,7 @@ the CSS viewport, device scale factor, and physical pixel dimensions. Validate
 the PNG IHDR dimensions against those facts before accepting or embedding the
 image. Do not resize or upscale an earlier 1× capture to meet the 2× contract.
 
-Before it may be generated, run an isolated real external service, the Meshrix.js API and
+Before it may be generated, run an isolated real external service, the Meshrix API and
 Web Console, and the operator-owned connector compatibility matrix organized by
 **MCP protocol version**, not by agent product. Resolve the supported protocol
 versions from the canonical protocol definition; each matrix row is one
@@ -469,7 +469,7 @@ MCP call receives only the owner-bound
 streams the configured `artifact_multipart` request to the external service.
 The gate fails if it instead places file bytes in a Base64 JSON field. Report
 the external service file budget separately from the larger multipart
-request-envelope `maxBytes`; that envelope limit is not a global Meshrix.js upload
+request-envelope `maxBytes`; that envelope limit is not a global Meshrix upload
 limit. The connector grant uses only the dedicated
 `meshrix.uploads.write` / `uploads:write` safe-write authority for the upload
 data plane and must not acquire the repair-capable Jobs write surface.

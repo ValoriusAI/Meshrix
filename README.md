@@ -2,7 +2,7 @@
 
 <img src="assets/brand/logo.svg" alt="" width="64" />
 
-# Meshrix.js
+# Meshrix
 
 **An open-source TypeScript framework for governed HTTP and MCP services.**
 
@@ -29,17 +29,17 @@ Requires Node.js `>=22.19.0 <23 || >=24.3.0 <25`. The first npm release is still
 The supported npm installation after publication is:
 
 ```bash
-npm install --global meshrix.js
+npm install --global meshrix
 meshrix-server --with-ui --data-dir <server-data-dir>
 ```
 
-For npm 12, explicitly allow the native dependency: `npm install --global --allow-scripts=better-sqlite3 meshrix.js`. See [npm installation](docs/RUNBOOK.md#npm-installation) for project-scoped installs.
+For npm 12, explicitly allow the native dependency: `npm install --global --allow-scripts=better-sqlite3 meshrix`. See [npm installation](docs/RUNBOOK.md#npm-installation) for project-scoped installs.
 
 The package includes the Console, `meshrix`, `meshrix-server`, `meshrix-mcp`, and optional first-party client-adapter components. No separate connector package is required. Services and clients use the same origin; external access requires the TLS and trusted-proxy configuration in the [runbook](docs/RUNBOOK.md#container-startup).
 
 To try the current source before publication:
 
-[Download and extract the source](https://github.com/ValoriusAI/Meshrix.js/archive/refs/heads/nightly.zip) (pre-release). With Node.js 24 and npm installed, run from the project directory:
+[Download and extract the source](https://github.com/ValoriusAI/Meshrix/archive/refs/heads/nightly.zip) (pre-release). With Node.js 24 and npm installed, run from the project directory:
 
 ```bash
 node tools/start.mjs
@@ -55,4 +55,4 @@ Open the web console at **http://127.0.0.1:7228**.
 
 ---
 
-[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/ValoriusAI/Meshrix.js/issues) · [Security](SECURITY.md) · [Apache-2.0 License](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/ValoriusAI/Meshrix/issues) · [Security](SECURITY.md) · [Apache-2.0 License](LICENSE)

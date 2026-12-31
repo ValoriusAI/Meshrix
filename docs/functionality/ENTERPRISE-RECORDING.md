@@ -1,12 +1,12 @@
 # Enterprise Recording
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](../architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
 
 The enterprise recording profile is the self-hosted governance and recording
-surface of the Meshrix.js platform. The organization operates the gateway, the
+surface of the Meshrix platform. The organization operates the gateway, the
 server runtime and the local recording storage itself: recorded history stays
 inside organization-controlled storage, recording policy and retention are
 governed by the organization's own Console configurer roles, and no external

@@ -1,13 +1,13 @@
 ---
 name: meshrix-js-user-handbook
-description: Meshrix.js user handbook. Use when operating a published or offline instance, opening the Console, or connecting an external service or agent through the single public origin. Do not use this package to change the product, release definition, or published address contract.
+description: Meshrix user handbook. Use when operating a published or offline instance, opening the Console, or connecting an external service or agent through the single public origin. Do not use this package to change the product, release definition, or published address contract.
 audience: usage
 ---
 
-# Meshrix.js User Handbook
+# Meshrix User Handbook
 
 This package is the **user handbook**. It owns how operators and external
-systems use a published or offline Meshrix.js instance. The **developer
+systems use a published or offline Meshrix instance. The **developer
 handbook** is `$meshrix-js-developer-handbook`. Keep source ownership,
 operating procedures, and evidence claims separate. One authorized user task
 may contain sequential development and instance verification; load the owning
@@ -20,8 +20,8 @@ a second mixed handbook.
 
 - Start, stop, restart, or reuse a published, offline, or `--with-ui` instance
 - Open the Web Console and confirm the Server is on the same origin
-- Connect an external service into Meshrix.js
-- Connect an Agent, MCP client, or other governed client to Meshrix.js
+- Connect an external service into Meshrix
+- Connect an Agent, MCP client, or other governed client to Meshrix
 - Configure plugins or repair one running instance without changing source
 
 Do not use this package to change release definition, image target, packaging,
@@ -42,7 +42,7 @@ not copy command maps into this handbook.
 
 ## Connect an external service or client
 
-Connecting an external service into Meshrix.js, connecting an external agent
+Connecting an external service into Meshrix, connecting an external agent
 or client, and operating a healthy instance are owned by
 `$meshrix-js-instance-usage`; instance configuration and plugin repair by
 `$meshrix-js-instance-configuration`. Publishing an external service uses

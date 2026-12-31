@@ -3,7 +3,7 @@
 //
 // Re-runs the v0.1.0-alpha release-defining scenario deterministically on
 // every release: every detected supported local MCP client installs the
-// Meshrix.js MCP connector, publishes the containerized file-parser/format-convert upstream
+// Meshrix MCP connector, publishes the containerized file-parser/format-convert upstream
 // service, uploads a tracked Chinese UTF-8 fixture through the native
 // authenticated upload-session byte stream, converts it through the governed
 // gateway via an owner-bound upload: artifact reference, and downloads the resulting

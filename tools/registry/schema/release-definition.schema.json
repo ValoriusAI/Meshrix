@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.meshrix.example/schemas/release-definition.schema.json",
-  "title": "Meshrix.js Release Definition",
+  "title": "Meshrix Release Definition",
   "type": "object",
   "required": [
     "$schema",
@@ -23,7 +23,7 @@
       "minLength": 1
     },
     "product": {
-      "const": "Meshrix.js"
+      "const": "Meshrix"
     },
     "release": {
       "type": "object",

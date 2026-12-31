@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-protocol-gateway
-description: Maintain Meshrix.js downstream and upstream gateway behavior, including MCP ingress and egress, ACP relay carrying, external-service routing, identity propagation, filtering, audit, and protocol conformance. Use for gateway protocol or integration changes in the core repository.
+description: Maintain Meshrix downstream and upstream gateway behavior, including MCP ingress and egress, ACP relay carrying, external-service routing, identity propagation, filtering, audit, and protocol conformance. Use for gateway protocol or integration changes in the core repository.
 audience: development
 ---
 
-# Meshrix.js Protocol Gateway
+# Meshrix Protocol Gateway
 
 Buffered JSON, opaque streaming, multipart, MCP, asynchronous, and artifact
 transit may use different data-plane adapters, but they must enter the same
@@ -25,7 +25,7 @@ Reliable Exchange, profile negotiation, Transport Profiles, and all wire,
 lifecycle, and conformance semantics. external client owns endpoint private keys and
 secrets, local Provider selection and state, plaintext and history, peer trust,
 approval, local effects, and execution of one exact pinned Protocol Line.
-An external relay is untrusted and opaque. Meshrix.js gateway behavior must not claim
+An external relay is untrusted and opaque. Meshrix gateway behavior must not claim
 any of those authorities, negotiate on behalf of endpoints, translate Protocol
 Lines, or provide a dual-stack compatibility path.
 

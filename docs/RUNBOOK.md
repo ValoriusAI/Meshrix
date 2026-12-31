@@ -1,12 +1,12 @@
 # Runbook
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
 
 This runbook covers local startup, container startup, verification, and
-operational checks for the Meshrix.js source repository.
+operational checks for the Meshrix source repository.
 
 Select commands for the requested outcome and the evidence they produce.
 Treat each result as evidence for its stated scope only. Follow
@@ -39,7 +39,7 @@ This gate applies to:
   admitted project.
 
 A generic protocol adapter is not an adoption of every compatible product only
-when Meshrix.js does not bundle, download, require, select by default, or make a
+when Meshrix does not bundle, download, require, select by default, or make a
 licensing claim for the operator-supplied service.
 
 ### Authority and maturity baseline
@@ -63,8 +63,8 @@ A baseline dependency must satisfy every applicable condition:
    failure, recovery, backup or replay, observability, and capacity behavior
    relevant to the selected role;
 4. its standard protocol and data format permit replacement without moving
-   Meshrix.js governance or business authority into the dependency; and
-5. the exact artifact passes Meshrix.js conformance, failure injection,
+   Meshrix governance or business authority into the dependency; and
+5. the exact artifact passes Meshrix conformance, failure injection,
    migration, resource-bound, and operational-path verification.
 
 In addition, a default dependency needs at least one authority anchor:
@@ -196,12 +196,12 @@ copied here.
 
 ## npm Installation
 
-The three npm products are `meshrix.js` (the complete platform and bundled MCP
+The three npm products are `meshrix` (the complete platform and bundled MCP
 connector), `@meshrix/kernel` (the standalone governance engine) and
 `@meshrix/lite` (the standalone governed MCP gateway CLI). After publication:
 
 ```bash
-npm install --global meshrix.js
+npm install --global meshrix
 meshrix-server --with-ui --data-dir <server-data-dir>
 ```
 
@@ -209,12 +209,12 @@ meshrix-server --with-ui --data-dir <server-data-dir>
 allow only the native SQLite dependency:
 
 ```bash
-npm install --global --allow-scripts=better-sqlite3 meshrix.js
+npm install --global --allow-scripts=better-sqlite3 meshrix
 ```
 
 For a project-scoped npm 12 installation, put
 `"allowScripts": { "better-sqlite3": true }` in the consumer's `package.json`
-before installing `meshrix.js`. The Gateway package does not need native install
+before installing `meshrix`. The Gateway package does not need native install
 scripts. Do not enable all dependency scripts as an installation workaround.
 The source checkout declares its required native runtime, profiler build and
 optional filesystem watcher scripts in the root `allowScripts` policy. Keep
@@ -257,7 +257,7 @@ http://127.0.0.1:7228
 Before starting an ordinary local server, resolve the effective default data
 directory and inspect the default backend and frontend ports.
 
-- Reuse the default data directory when it already contains Meshrix.js runtime
+- Reuse the default data directory when it already contains Meshrix runtime
   state. Do not replace it with an isolated or temporary data directory.
 - Reuse a healthy server and console that already belong to the same local
   instance. Do not start a duplicate process pair.
@@ -316,7 +316,7 @@ npm run restart:compose
 The persistent master-key file is mounted read-only for UID/GID `10001`. Keep
 its parent directory private (`0700`); the file's `0444` mode lets that
 container identity read it without exposing it through other host directories.
-Keep the same key across every restart and restore. Meshrix.js now requires it
+Keep the same key across every restart and restore. Meshrix now requires it
 before startup because encrypted credentials and the operation-audit privacy
 projection depend on stable custody. Never replace it with a newly generated
 key after data has been created.
@@ -347,7 +347,7 @@ docker compose --profile format-convert up -d
 
 The service stays on the internal Compose network; the server reaches it as
 `http://format-convert:8080`. The token file is mounted read-only and is read
-by the converter at startup. Provision the same token into Meshrix.js Local
+by the converter at startup. Provision the same token into Meshrix Local
 Secret Store under the exact generated service, host, protocol, and revision
 binding before publishing the descriptor. The portable example uses the typed
 reference `secret://meshrix/file-parser/format-convert/request-auth`; its
@@ -357,7 +357,7 @@ the value into scoped Local Secret custody and publishes only its typed referenc
 It requires the external master-key provider, preserves current credentials during
 replacement, and revokes only unused loader-generated references. The original
 configuration remains plaintext and user-owned; restrict its permissions or use
-the typed-reference form to keep credential values outside it. Meshrix.js does not
+the typed-reference form to keep credential values outside it. Meshrix does not
 rewrite the input file or delete existing secret records.
 
 File-backed Compose credentials are not end-to-end encrypted. The converter
@@ -443,7 +443,7 @@ docker run -d \
 The same immutable activation is available through the production Compose
 overlay. `MESHRIX_IMAGE_NAME` must contain the digest reference.
 `MESHRIX_LOCAL_SECRET_MASTER_KEY_SOURCE` must be an absolute operator-custodied
-file outside Meshrix.js data and backup volumes. Recovery backups exclude this
+file outside Meshrix data and backup volumes. Recovery backups exclude this
 key and Local Secret Store custody. In-place replacement restore preserves the
 existing excluded custody; a clean-target restore must separately reinject the
 matching master key and the encrypted Local Secret Store registry/value files,
@@ -489,7 +489,7 @@ MESHRIX_TRUSTED_PROXIES="$trusted_proxy" \
   plan --candidate "$candidate" --offline
 ```
 
-Neither secret source is printed by the planner or stored in a Meshrix.js report.
+Neither secret source is printed by the planner or stored in a Meshrix report.
 The planner rejects shared paths or identical values. Do not replace the
 encryption key independently: current encrypted values intentionally fail with
 the wrong key. The Local Secret Store provides an all-active-value
@@ -580,7 +580,7 @@ Verification Workflow passes.
 
 ## TypeScript Source And Build Boundary
 
-Meshrix.js source is authored as TypeScript throughout the Node.js backend,
+Meshrix source is authored as TypeScript throughout the Node.js backend,
 repository tooling, tests, and Vue application. Local npm scripts enable the
 `source` export condition so workspace packages resolve their `.ts` entry
 points. Run source entry points through the owning npm script; when invoking a
@@ -846,13 +846,13 @@ prerequisite to resolve before tagging, not a reason to add a secret.
 
 ### Configure npm Trusted Publishing
 
-`meshrix.js`, `@meshrix/kernel` and `@meshrix/lite` each carry a Trusted
+`meshrix`, `@meshrix/kernel` and `@meshrix/lite` each carry a Trusted
 Publisher entry in the package's npm settings:
 
 1. Sign in to [npmjs.com](https://www.npmjs.com/) and open the package's
    **Settings → Trusted Publisher** section.
 2. Choose **GitHub Actions**, then enter organization/user
-   `ValoriusAI`, repository `Meshrix.js`, workflow filename `release.yml`,
+   `ValoriusAI`, repository `Meshrix`, workflow filename `release.yml`,
    and environment `release-candidate`.
 3. Allow `npm publish`, which the release workflow uses. Do not enable the
    separate dist-tag permission; the workflow assigns the publish tag as part
@@ -928,8 +928,8 @@ needs Docker, an operator-supplied format-convert image passed with
 `--plan`, `--keep-stack`, `--port`, `--adapter-source`, `--image-name`,
 `--json`. A pass proves only that this optional service-and-adapter composition
 works end to end. Because the supplied artifacts are outside the repository,
-the command is neither a Meshrix.js Functional Release Gate input
-nor a Meshrix.js publication dependency. Its absence or failure cannot change the
+the command is neither a Meshrix Functional Release Gate input
+nor a Meshrix publication dependency. Its absence or failure cannot change the
 Core `functional-complete` result.
 
 The optional journey can produce a navigable bilingual HTML report with live
@@ -946,7 +946,7 @@ npm run ci:local
 
 The default `engineering-public` profile runs the applicable Core build and
 engineering tests, prepares the
-`meshrix.js`, `@meshrix/kernel` and `@meshrix/lite` archives under `build/release/npm-set`, and
+`meshrix`, `@meshrix/kernel` and `@meshrix/lite` archives under `build/release/npm-set`, and
 installs and smoke-tests those archives in clean consumers on the native host.
 Hosted CI and Release install the lockfile-pinned Playwright Chromium browser
 and its system dependencies before verification. Container qualification is a
@@ -1124,7 +1124,7 @@ with only the owner-bound `upload:` reference, and writes the offline
 the exact safe startup command, the non-Base64 upload configuration, the
 external service file budget, and the separate multipart request-envelope
 limit before the UI-enabled runtime configuration, then
-embeds ten digest-bound screenshots from the real Meshrix.js Web Console:
+embeds ten digest-bound screenshots from the real Meshrix Web Console:
 authenticated publishing, basic configuration, operation configuration,
 published runtime health, tool catalog projection, pending Token authorization,
 completed Token authorization, pending operation approval, completed operation
@@ -1347,7 +1347,7 @@ umask 077
 openssl rand -hex 32 > /etc/meshrix/secrets/operation-proof-signer-secret
 ```
 
-Keep the file outside Meshrix.js data and backup volumes and distinct from the
+Keep the file outside Meshrix data and backup volumes and distinct from the
 Local Secret Store master key. Do not write the value into repository source,
 documentation, generated reports, or a Compose environment field.
 

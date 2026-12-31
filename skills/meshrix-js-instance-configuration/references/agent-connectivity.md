@@ -4,17 +4,17 @@
 
 | Data flow | Canonical owner |
 | --- | --- |
-| Host command or stdio service into Meshrix.js | `$meshrix-js-upstream-service-publishing` |
-| Meshrix.js MCP catalog into a local agent | `$meshrix-js-downstream-mcp-client-access` |
+| Host command or stdio service into Meshrix | `$meshrix-js-upstream-service-publishing` |
+| Meshrix MCP catalog into a local agent | `$meshrix-js-downstream-mcp-client-access` |
 | Shared workspace assets or skills between agents | `$meshrix-js-workspace-governed-sharing` and `$meshrix-js-skill-hub-lifecycle` |
 
 Do not copy a host credential into a container merely to make a host-owned
 command reachable. Keep the command and its credential custody on the host and
-publish only the governed stdio service through Meshrix.js. External agents
+publish only the governed stdio service through Meshrix. External agents
 and clients connect to `<server-url>`, not to a second backend port. See
 `$meshrix-js-instance-usage`.
 
-## Publish a service into Meshrix.js
+## Publish a service into Meshrix
 
 Publishing any upstream service — HTTP, JSON-RPC, MCP, or a host stdio
 command — is owned by `$meshrix-js-upstream-service-publishing`. Read that
@@ -36,7 +36,7 @@ request.
 
 Never copy a host credential into a container merely to make a host-owned
 command reachable. Keep the command and its credential custody on the host and
-publish only the governed service through Meshrix.js. External agents and
+publish only the governed service through Meshrix. External agents and
 clients connect to `<server-url>`, not to a second backend port. See
 `$meshrix-js-instance-usage`.
 
@@ -73,9 +73,9 @@ as the current persistence contract.
    lifecycle behavior. Keep the connector protocol, credential custody, and
    target selection rules target-neutral.
 3. Keep provider API Keys and native session data in the Agent's own custody.
-   Meshrix.js receives only connector metadata and its scoped MCP credential.
+   Meshrix receives only connector metadata and its scoped MCP credential.
 4. Resolve the selected first-party adapter component from the installed
-   `meshrix.js` package using Node's normal package resolution. Validate its
+   `meshrix` package using Node's normal package resolution. Validate its
    package name, root-release version, entrypoint, and descriptor before an
    explicit target action. No separate adapter download or cache is used.
 5. Fail a missing component, package identity or version mismatch, unsupported

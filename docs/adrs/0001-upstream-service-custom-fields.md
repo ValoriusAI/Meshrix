@@ -6,7 +6,7 @@ Date: 2026-08-24
 
 ## Context
 
-Meshrix.js publishes external services (HTTP, JSON-RPC, MCP) through the
+Meshrix publishes external services (HTTP, JSON-RPC, MCP) through the
 authenticated upstream publication path. The publishing contract historically
 rejected any field that looked executable — `command`, `args`, `env`,
 `headers`, and similar keys were globally banned by `rejectExecutableContent`
@@ -21,7 +21,7 @@ so a valid runtime capability was unpublishable.
 
 ## Decision
 
-Meshrix.js upstream service publishing **must support optional custom fields**
+Meshrix upstream service publishing **must support optional custom fields**
 where the field is declarative configuration rather than executable content.
 This is a standing capability target: all Agent work on upstream publishing
 must preserve and extend it.

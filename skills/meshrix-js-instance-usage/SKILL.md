@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-instance-usage
-description: User-handbook chapter for operating a published or offline Meshrix.js instance and connecting external services or agents through its single public origin. Use from $meshrix-js-user-handbook. Do not change the release artifact contract from this chapter.
+description: User-handbook chapter for operating a published or offline Meshrix instance and connecting external services or agents through its single public origin. Use from $meshrix-js-user-handbook. Do not change the release artifact contract from this chapter.
 audience: usage
 ---
 
-# Meshrix.js Instance Usage
+# Meshrix Instance Usage
 
 This chapter belongs to `$meshrix-js-user-handbook`. It owns how operators
 and external systems use a published or offline instance. The published
@@ -33,12 +33,12 @@ is the Server. Both are the same process.
 Source development may expose a separate Vite console port. Do not point
 external services, agents, or production reverse proxies at that port.
 
-## Connect an external service into Meshrix.js
+## Connect an external service into Meshrix
 
 Keep the external service on its own host, port, and credential custody.
-Publish it through the authenticated upstream path so Meshrix.js projects a
-governed catalog. Do not copy host credentials into the Meshrix.js container
-merely to make a command reachable, and do not publish a second Meshrix.js
+Publish it through the authenticated upstream path so Meshrix projects a
+governed catalog. Do not copy host credentials into the Meshrix container
+merely to make a command reachable, and do not publish a second Meshrix
 listen address for that service.
 
 Use `$meshrix-js-upstream-service-publishing` for the publishing transaction,
@@ -46,7 +46,7 @@ including host stdio services; its contract is the single authority for every
 upstream service type. `$meshrix-js-instance-configuration` routes the request
 through its Agent connectivity reference.
 
-## Connect an external agent or client to Meshrix.js
+## Connect an external agent or client to Meshrix
 
 A standard MCP client connects to `<server-url>/mcp` using a Console-issued
 scoped API Key and the declared downstream protocol profile. No client-product

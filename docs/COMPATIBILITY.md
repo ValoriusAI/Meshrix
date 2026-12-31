@@ -1,4 +1,4 @@
-# Meshrix.js Compatibility
+# Meshrix Compatibility
 
 This document records compatibility implemented by the current source tree.
 It does not create a support claim for a package, platform, or deployment
@@ -18,7 +18,7 @@ exact artifact rather than treating current source behavior as already released.
 | Storage | Self-contained local storage is the default. Optional stores or services are active only when explicitly configured and require evidence for the exact integration. |
 | Ingress | The runtime supports an administrator-managed TLS-terminating proxy under the documented trusted-forwarding contract. Forwarded headers do not establish identity or authorization. |
 | Plugin UI | Plugin browser content runs in an opaque-origin iframe and communicates through the versioned Host bridge. This boundary does not grant direct network access or same-origin privileges. |
-| npm products | The supported npm products are `meshrix.js`, `@meshrix/kernel` and `@meshrix/lite`. Root-installed first-party client adapters are private components bundled with `meshrix.js`. Package manifests and the release definition own product names and versions; a source checkout, local build, or local installation is not proof of registry publication or external platform support. |
+| npm products | The supported npm products are `meshrix`, `@meshrix/kernel` and `@meshrix/lite`. Root-installed first-party client adapters are private components bundled with `meshrix`. Package manifests and the release definition own product names and versions; a source checkout, local build, or local installation is not proof of registry publication or external platform support. |
 
 ## Native client registration
 
@@ -56,13 +56,13 @@ than discovered from a client-brand catalog.
 
 | Boundary | Ownership |
 | --- | --- |
-| HTTP, MCP, plugin package, pubsub, storage, checkpoint, and Console protocols | The owning Meshrix.js protocol documents and schemas define the implemented wire contract. |
+| HTTP, MCP, plugin package, pubsub, storage, checkpoint, and Console protocols | The owning Meshrix protocol documents and schemas define the implemented wire contract. |
 | Upstream service publishing | The server gateway and Operation Permission own publication and governed invocation. An upstream's own availability and protocol conformance are external conditions. |
-| Downstream client integration | `meshrix.js` contains the first-party adapter components for its declared target catalog. Each runs only for an explicit target action through the bounded JSON-stdio contract; client applications remain independent external products. |
+| Downstream client integration | `meshrix` contains the first-party adapter components for its declared target catalog. Each runs only for an explicit target action through the bounded JSON-stdio contract; client applications remain independent external products. |
 | Optional parsers, providers, datastores, and service adapters | Optional integrations are disabled or absent by default. Each enabled implementation has its own contract, configuration, and verification evidence. |
 
 Foundation declares `pactium@1.0.0` (the pure zero-I/O protocol and proof
 library) as a runtime dependency, and `package-lock.json` pins the resolved
-package. Persistence, transport, and execution remain owned by Meshrix.js.
+package. Persistence, transport, and execution remain owned by Meshrix.
 The project's Apache-2.0 declaration does not determine the license
 obligations of third-party artifacts in a distribution.

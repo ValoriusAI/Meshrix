@@ -1,7 +1,7 @@
 # 可选 Node 网关基准工具
 
 [English](gateway-benchmark.md)。独立私有工具在其自有仓库中维护，不属于
-Meshrix.js 产品工作区、根依赖、部署阶段或发布门槛。
+Meshrix 产品工作区、根依赖、部署阶段或发布门槛。
 
 ## 强制顺序：先确认 Meshrix 可用，再做基准与性能优化
 
@@ -29,7 +29,7 @@ Meshrix.js 产品工作区、根依赖、部署阶段或发布门槛。
 
 先在独立包目录运行
 `npm pack --json --ignore-scripts --pack-destination <本地工件目录>`；再在
-Meshrix.js 根目录明确安装
+Meshrix 根目录明确安装
 `npm install --prefix .cache/gateway-benchmark --save-dev --ignore-scripts --no-audit --no-fund
 <本地工件目录>/meshrix-node-benchmark-0.1.0.tgz`。该前缀被忽略，不修改产品
 根锁文件。`npm run gateway:benchmark -- --help` 不装载工具；默认运行只给

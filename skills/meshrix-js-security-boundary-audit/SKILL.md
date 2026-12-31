@@ -1,15 +1,15 @@
 ---
 name: meshrix-js-security-boundary-audit
-description: Audit Meshrix.js code, APIs, console flows, MCP and agent paths, plugins, uploads, storage, gateways, and runtime changes for exploitable trust-boundary failures, including runtime-data disclosure, authorization bypass or privilege escalation, injection or code execution, malicious files, SSRF, browser and protocol abuse, supply-chain compromise, prompt or tool poisoning, and resource exhaustion. Use when adding or reviewing an external interface, parser, upload, URL fetch, agent tool, protected operation, credential, side effect, or other security-sensitive change, and before accepting a suspected security fix.
+description: Audit Meshrix code, APIs, console flows, MCP and agent paths, plugins, uploads, storage, gateways, and runtime changes for exploitable trust-boundary failures, including runtime-data disclosure, authorization bypass or privilege escalation, injection or code execution, malicious files, SSRF, browser and protocol abuse, supply-chain compromise, prompt or tool poisoning, and resource exhaustion. Use when adding or reviewing an external interface, parser, upload, URL fetch, agent tool, protected operation, credential, side effect, or other security-sensitive change, and before accepting a suspected security fix.
 audience: development
 ---
 
-# Meshrix.js Security Boundary Audit
+# Meshrix Security Boundary Audit
 
 ## Establish the audit boundary
 
 1. Run `git status --short` and apply the returned repository skill together with `$meshrix-js-security-authorization`.
-2. Read the target repository's canonical security document completely. For Meshrix.js, read `docs/functionality/SECURITY-AUTHORIZATION.md`, especially `Mandatory Attack-Resistance Boundary`, plus the capability document that owns the changed surface.
+2. Read the target repository's canonical security document completely. For Meshrix, read `docs/functionality/SECURITY-AUTHORIZATION.md`, especially `Mandatory Attack-Resistance Boundary`, plus the capability document that owns the changed surface.
 3. Inspect `git status --short` before editing. Preserve unrelated and pre-existing worktree changes.
 4. Inspect the current security verifier and its selected tasks read-only before
    running checks. Use `$meshrix-js-regression-planner` to choose the relevant
@@ -35,7 +35,7 @@ Mark ownership and trust at every transition. Treat a missing, indirect, dynamic
 
 ## Apply the complete attack taxonomy
 
-Use the canonical Meshrix.js attack-resistance boundary as the minimum checklist. Classify every category as applicable, not applicable with a concrete reason, or unresolved. Do not use the checklist as an allowlist: combinations, alternate encodings, parser differences, races, and newly recognized attack forms remain in scope.
+Use the canonical Meshrix attack-resistance boundary as the minimum checklist. Classify every category as applicable, not applicable with a concrete reason, or unresolved. Do not use the checklist as an allowlist: combinations, alternate encodings, parser differences, races, and newly recognized attack forms remain in scope.
 
 Enforce these invariants throughout the review:
 
@@ -45,7 +45,7 @@ Enforce these invariants throughout the review:
 - Keep untrusted content as data. Never let it select code, a class, command, template, environment name, filesystem path, SQL fragment, redirect, network target, tool authority, or security policy.
 - Make the safe failure path explicit. Unknown, stale, partial, malformed, over-budget, cancelled, or dependency-failed state must not reach a protected sink.
 
-When current taxonomy confirmation is material, compare coverage against primary, official OWASP ASVS, Web Top 10, API Security Top 10, Agentic Application guidance, and CWE Top 25 sources. Use them to find missing classes, never as proof that a Meshrix.js path is safe.
+When current taxonomy confirmation is material, compare coverage against primary, official OWASP ASVS, Web Top 10, API Security Top 10, Agentic Application guidance, and CWE Top 25 sources. Use them to find missing classes, never as proof that a Meshrix path is safe.
 
 ## Review sources and sinks, not keywords alone
 

@@ -1,7 +1,7 @@
 {
   "name": "@meshrix/contracts",
   "version": "0.5.0",
-  "description": "Meshrix.js operation/api/event/receipt/schema/protocol contracts",
+  "description": "Meshrix operation/api/event/receipt/schema/protocol contracts",
   "license": "Apache-2.0",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"
@@ -215,12 +215,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js.git",
+    "url": "https://github.com/ValoriusAI/Meshrix.git",
     "directory": "packages/contracts"
   },
-  "homepage": "https://github.com/Meshrix-Platform/Meshrix.js#readme",
+  "homepage": "https://github.com/ValoriusAI/Meshrix#readme",
   "bugs": {
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js/issues"
+    "url": "https://github.com/ValoriusAI/Meshrix/issues"
   },
   "peerDependencies": {
     "pactium": "1.0.0"

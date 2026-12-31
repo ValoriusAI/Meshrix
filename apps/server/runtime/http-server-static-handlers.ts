@@ -46,7 +46,7 @@ export async function handleStaticFallback({
   if (url.pathname === "/" && !distPath) {
     sendJson(response, 200, {
       ok: true,
-      service: "Meshrix.js Server",
+      service: "Meshrix Server",
       serverId: discoveryState.serverId,
       activeServiceUrl: discoveryState.activeServiceUrl
     });

@@ -161,7 +161,7 @@ async function acquireMutationLock(dataDir = ""): Promise<LocalSecretMutationLoc
       await delay(15 + crypto.randomInt(35));
     }
   }
-  const error = new Error("Meshrix.js local secret store is busy; retry the operation.") as Error & { code: string };
+  const error = new Error("Meshrix local secret store is busy; retry the operation.") as Error & { code: string };
   error.code = "local_secret_store_busy";
   throw error;
 }
@@ -177,7 +177,7 @@ async function mutationLockOwned(lock: LocalSecretMutationLock): Promise<boolean
 
 export async function assertLocalSecretMutationLockOwned(lock: LocalSecretMutationLock): Promise<void> {
   if (await mutationLockOwned(lock)) return;
-  const error = new Error("Meshrix.js local secret mutation lock ownership was lost.") as Error & { code: string };
+  const error = new Error("Meshrix local secret mutation lock ownership was lost.") as Error & { code: string };
   error.code = "local_secret_store_lock_lost";
   throw error;
 }

@@ -10,11 +10,11 @@ function manifestInput(): Record<string, any> {
   return {
     channel: "stable",
     packageJson: {
-      name: "meshrix.js",
+      name: "meshrix",
       version: VERSION,
       engines: { node: ">=22.19.0 <23 || >=24.3.0 <25" }
     },
-    tarballName: `meshrix.js-${VERSION}.tgz`,
+    tarballName: `meshrix-${VERSION}.tgz`,
     npmIntegrity: `sha512-${Buffer.alloc(64).toString("base64")}`,
     checksum: "1".repeat(64),
     sizeBytes: 100,
@@ -45,13 +45,13 @@ describe("MCP release manifest", () => {
     expect(manifest.install.supportedTargetDetails.map(({ target }: Record<string, any>) => target))
       .toEqual(MCP_SUPPORTED_TARGETS);
     expect(manifest.connector).toMatchObject({
-      packageName: "meshrix.js",
-      tarball: `meshrix.js-${VERSION}.tgz`,
+      packageName: "meshrix",
+      tarball: `meshrix-${VERSION}.tgz`,
       npmIntegrity: input.npmIntegrity,
       userDeviceInstaller: "node-bin"
     });
     expect(manifest.install.registryCommand)
-      .toBe(`npx --yes --package meshrix.js@${VERSION} meshrix-mcp install`);
+      .toBe(`npx --yes --package meshrix@${VERSION} meshrix-mcp install`);
     expect(manifest.portable.artifacts[0]).toMatchObject({
       platform: "macos-arm64",
       launcher: "meshrix-mcp",
@@ -60,7 +60,7 @@ describe("MCP release manifest", () => {
       includesNodeRuntime: true
     });
     expect(manifest.publish.releaseFiles).toEqual([
-      `meshrix.js-${VERSION}.tgz`,
+      `meshrix-${VERSION}.tgz`,
       `meshrix-mcp-connector-${VERSION}-macos-arm64.tar.gz`,
       `meshrix-mcp-connector-${VERSION}-macos-arm64.zip`,
       "SHA256SUMS",

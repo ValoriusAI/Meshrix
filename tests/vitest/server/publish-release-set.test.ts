@@ -153,7 +153,7 @@ async function newBundleFixture() {
   const rootDir = await newArtifactDirectory();
   const workspaceDirectories = ["packages/kernel", "packages/contracts"];
   await fs.writeFile(path.join(rootDir, "package.json"), JSON.stringify({
-    name: "meshrix.js",
+    name: "meshrix",
     version: "1.2.3",
     workspaces: workspaceDirectories,
     dependencies: { "@meshrix/kernel": "1.2.3", "@meshrix/contracts": "1.2.3" },
@@ -197,7 +197,7 @@ async function newReleaseDiscoveryFixture({
     ...packages
   ];
   await fs.writeFile(path.join(rootDir, "package.json"), JSON.stringify({
-    name: "meshrix.js",
+    name: "meshrix",
     version: "1.2.3",
     workspaces: workspacePackages.map(({ directory }) => directory),
     dependencies: rootDependencies,
@@ -215,7 +215,7 @@ describe("npm release-set publication", () => {
   it("discovers public workspaces in dependency order and preserves the prepared archive API", async () => {
     const releaseSet = await discoverReleaseSet({ rootDir: ROOT });
     expect(releaseSet.packages.map(({ name }: { name: string }) => name))
-      .toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix.js"]);
+      .toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix"]);
 
     const injected = createInjectedNpmRunner();
     const artifactDirectory = await prepareFixtures(injected);
@@ -224,12 +224,12 @@ describe("npm release-set publication", () => {
 
     expect(prepared.packages).toHaveLength(3);
     expect(manifest.packages.map(({ name }: { name: string }) => name))
-      .toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix.js"]);
+      .toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix"]);
     expect(prepared.packages.every(({ integrity }: { integrity: string }) => integrity.startsWith("sha512-")))
       .toBe(true);
-    expect(injected.packedNames).toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix.js"]);
-    const rootArchive = prepared.packages.find(({ name }: { name: string }) => name === "meshrix.js")!;
-    expect(await fs.readFile(rootArchive.tarballPath, "utf8")).toBe("fixture:meshrix.js");
+    expect(injected.packedNames).toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix"]);
+    const rootArchive = prepared.packages.find(({ name }: { name: string }) => name === "meshrix")!;
+    expect(await fs.readFile(rootArchive.tarballPath, "utf8")).toBe("fixture:meshrix");
     expect(JSON.stringify(manifest)).not.toContain(artifactDirectory);
   });
 
@@ -240,8 +240,8 @@ describe("npm release-set publication", () => {
     const prepared = await prepareReleaseSet({ rootDir, artifactDirectory, runner: injected.runner, environment: {} });
 
     expect(prepared.packages.map(({ name }: { name: string }) => name))
-      .toEqual(["@meshrix/kernel", "meshrix.js"]);
-    expect(injected.packedNames).toEqual(["@meshrix/kernel", "meshrix.js"]);
+      .toEqual(["@meshrix/kernel", "meshrix"]);
+    expect(injected.packedNames).toEqual(["@meshrix/kernel", "meshrix"]);
     expect(injected.bundledModules).toEqual([
       { name: "@meshrix/contracts", version: "1.2.3", private: true },
       { name: "@meshrix/contracts", version: "1.2.3", private: true }
@@ -528,7 +528,7 @@ describe("npm release-set publication", () => {
 
     const result = await publishReleaseSet({ rootDir: ROOT, artifactDirectory, runner: injected.runner, environment: {} });
     expect(injected.calls.filter(({ args }) => args[0] === "view")).toHaveLength(releaseSet.packages.length);
-    expect(injected.publishCalls.map(({ name }) => name)).toEqual(["@meshrix/lite", "meshrix.js"]);
+    expect(injected.publishCalls.map(({ name }) => name)).toEqual(["@meshrix/lite", "meshrix"]);
     expect(injected.publishCalls[0].args.slice(0, 4)).toEqual([
       "publish",
       path.join(artifactDirectory, filenameFor("@meshrix/lite", releaseSet.version)),

@@ -1,12 +1,12 @@
 ---
 name: meshrix-js-developer-handbook
-description: Meshrix.js developer handbook. Use when changing the product, release definition, packaging, published address contract, acceptance, or repository source. Do not use this package to operate a running instance or to connect external services.
+description: Meshrix developer handbook. Use when changing the product, release definition, packaging, published address contract, acceptance, or repository source. Do not use this package to operate a running instance or to connect external services.
 audience: development
 ---
 
-# Meshrix.js Developer Handbook
+# Meshrix Developer Handbook
 
-This package is the **developer handbook**. It owns how Meshrix.js is built,
+This package is the **developer handbook**. It owns how Meshrix is built,
 packaged, and addressed. The **user handbook** is `$meshrix-js-user-handbook`.
 Keep source ownership, operating procedures, and evidence claims separate.
 One authorized user task may contain sequential development and instance

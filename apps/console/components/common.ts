@@ -228,8 +228,8 @@ export const commonComponentRegistry: CommonComponentRegistration[] = [
     file: "apps/console/components/MeshrixJsMark.vue",
     tier: "2",
     category: "render",
-    description: "Meshrix.js 品牌标识的标准 SVG 渲染，统一主标样式与无障碍隐藏。",
-    usageRule: "需要展示 Meshrix.js 品牌标识（登录门、侧边导航品牌区等）时使用；不在功能页面手写品牌图片或内联 SVG。",
+    description: "Meshrix 品牌标识的标准 SVG 渲染，统一主标样式与无障碍隐藏。",
+    usageRule: "需要展示 Meshrix 品牌标识（登录门、侧边导航品牌区等）时使用；不在功能页面手写品牌图片或内联 SVG。",
   },
   {
     name: "MeshrixTabs",

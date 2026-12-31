@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-workspace-governed-sharing
-description: Guide Meshrix.js workspace asset management and governed sharing, including grants, ACLs, checkpoints, controlled local-directory access, mutation preview, compensation, and unsharing. Use for workspace files, sharing, local-directory sync, checkpoint restore, or Shared Space.
+description: Guide Meshrix workspace asset management and governed sharing, including grants, ACLs, checkpoints, controlled local-directory access, mutation preview, compensation, and unsharing. Use for workspace files, sharing, local-directory sync, checkpoint restore, or Shared Space.
 audience: usage
 ---
 
-# Meshrix.js Workspace Governed Sharing
+# Meshrix Workspace Governed Sharing
 
 Read `docs/functionality/WORKSPACE-ASSETS.md`. Keep core workspace sharing distinct from the optional Shared Space local-directory integration.
 

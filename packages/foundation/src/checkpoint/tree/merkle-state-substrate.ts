@@ -813,7 +813,7 @@ export function createPactiumStateSubstrate({ userDataPath = "", dataDir = "", p
   const protocolEventLog: ProtocolEventLog = createAppendOnlyEventLog();
 
   async function appendEventUnlocked(input: PactiumRecord = {}) {
-    // Meshrix.js-normalize before Pactium so event payload digests / eventHash
+    // Meshrix-normalize before Pactium so event payload digests / eventHash
     // match commit records that already use normalizeCanonical(asObject(...)).
     // Pactium persists payloadHash inside the hashed event; the plaintext is
     // caller-authorized content and lives in a Meshrix-owned sidecar keyed by

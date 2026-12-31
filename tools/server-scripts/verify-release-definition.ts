@@ -86,7 +86,7 @@ export async function verifyReleaseDefinition({
     fail("release_definition_lock_version_mismatch", "package-lock.json does not match the release version.");
   }
   const releasePlan: any = JSON.parse(await fs.readFile(path.join(rootDir, "docs/releases/plan.json"), "utf8"));
-  if (releasePlan.schemaVersion !== 2 || releasePlan.repository !== "Meshrix.js") {
+  if (releasePlan.schemaVersion !== 2 || releasePlan.repository !== "Meshrix") {
     fail("release_definition_plan_identity_invalid", "Release plan identity is invalid.");
   }
   if (releasePlan.currentVersion !== rootPackage.version) {

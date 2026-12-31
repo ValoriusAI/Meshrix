@@ -1,13 +1,13 @@
 ---
 name: meshrix-js-frontend-visual-direction
-description: Converge Meshrix.js frontend visual quality — reuse the approved product system, choose representative states for a new visual language or workflow reset, produce alternatives only when uncertainty is material, freeze shared typography/density/grid/colors/controls/motion/responsiveness/accessibility, and compare widths and states after implementation. Delivery closure decisions are owned by $meshrix-js-delivery-closure.
+description: Converge Meshrix frontend visual quality — reuse the approved product system, choose representative states for a new visual language or workflow reset, produce alternatives only when uncertainty is material, freeze shared typography/density/grid/colors/controls/motion/responsiveness/accessibility, and compare widths and states after implementation. Delivery closure decisions are owned by $meshrix-js-delivery-closure.
 audience: development
 ---
 
-# Meshrix.js Frontend Visual Direction
+# Meshrix Frontend Visual Direction
 
 This skill owns **frontend visual direction and quality convergence** for
-Meshrix.js. Delivery closure decisions belong to `$meshrix-js-delivery-closure`;
+Meshrix. Delivery closure decisions belong to `$meshrix-js-delivery-closure`;
 architecture reassembly diagnostics belong to
 `$meshrix-js-architecture-reassembly`.
 

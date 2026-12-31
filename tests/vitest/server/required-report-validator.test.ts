@@ -70,9 +70,9 @@ function npmPackageInstallabilityReport() : any {
     candidate: {
       version: "0.0.1",
       artifacts: [{
-        name: "meshrix.js",
+        name: "meshrix",
         version: "0.0.1",
-        filename: "meshrix.js-0.0.1.tgz",
+        filename: "meshrix-0.0.1.tgz",
         integrity: "sha512-aGVsbG8="
       }]
     },

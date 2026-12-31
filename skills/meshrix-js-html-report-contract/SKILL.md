@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-html-report-contract
-description: Maintain the portable single-file HTML report for the Meshrix.js upstream service publishing journey — blank template, renderer, digest-bound screenshots, interface catalog, operation evidence, and privacy constraints. Use for report layout, template, renderer, screenshot, or content-contract changes. The verification lanes are owned by $meshrix-js-release-journey-producer; the client compatibility matrix by $meshrix-js-client-compatibility-matrix.
+description: Maintain the portable single-file HTML report for the Meshrix upstream service publishing journey — blank template, renderer, digest-bound screenshots, interface catalog, operation evidence, and privacy constraints. Use for report layout, template, renderer, screenshot, or content-contract changes. The verification lanes are owned by $meshrix-js-release-journey-producer; the client compatibility matrix by $meshrix-js-client-compatibility-matrix.
 audience: development
 ---
 
-# Meshrix.js HTML Report Contract
+# Meshrix HTML Report Contract
 
 This skill owns the **portable HTML report contract** of the upstream service
 publishing journey: the tracked blank template, the shared renderer, the
@@ -93,7 +93,7 @@ image uses explicit physical dimensions plus `loading="lazy"` and
 `decoding="async"`; print CSS must force deferred content visible.
 
 The success headline is scoped to the upstream publishing journey. It must not
-say or imply that Meshrix.js is functionally complete or generally release-ready.
+say or imply that Meshrix is functionally complete or generally release-ready.
 The HTML summarizes the observed journey, configuration, and verified
 screenshots. It does not issue a release receipt or gate npm publication.
 
@@ -114,7 +114,7 @@ manifest. Reject a screenshot whose PNG IHDR dimensions do not match those
 facts. Preserve the 2× source bytes when embedding; never satisfy this
 requirement by resizing or upscaling a previously captured 1× image.
 
-Require exactly one digest-bound screenshot captured from the running Meshrix.js
+Require exactly one digest-bound screenshot captured from the running Meshrix
 Web Console immediately after each distinct visual state, in this order:
 
 1. authenticated Console on the default Workbench with no populated credential
@@ -164,7 +164,7 @@ representation and limits, response/download representation and limits,
 byte-range support, scopes, risk, and timeout. Describe an artifact returned
 by an operation as that operation's response; never invent a standalone
 download endpoint. The catalog must make clear that each listed interface
-shape is exercised through the governed Meshrix.js gateway. Missing, blank,
+shape is exercised through the governed Meshrix gateway. Missing, blank,
 duplicate, stale, or digest-mismatched interface facts fail the report.
 
 The same task runs a self-contained upstream fixture through the real control
@@ -232,7 +232,7 @@ The provenance cards must keep sufficient inner padding and wrap long schema
 versions and digests inside their borders at desktop and narrow viewports.
 The safe configuration must distinguish the external service file-size budget
 from the larger per-operation multipart request-envelope `maxBytes`; neither
-value may be described as a global Meshrix.js upload limit.
+value may be described as a global Meshrix upload limit.
 
 Require the exact isolated startup configuration as selectable report text:
 

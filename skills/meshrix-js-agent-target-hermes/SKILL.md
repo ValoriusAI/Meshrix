@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-hermes
-description: Locate Hermes Agent configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Hermes Agent configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Use the vendor configuration reference for the selected profile. `HERMES_HOME` identifies Hermes state; it must not be confused with the real OS-user home used by external tools.
-- Profile configuration does not establish a Meshrix.js ACP lane, remote VM transport, state.db schema, or conversation-history scanner.
+- Profile configuration does not establish a Meshrix ACP lane, remote VM transport, state.db schema, or conversation-history scanner.
 
 Source: [vendor reference](https://hermes-agent.nousresearch.com/docs/user-guide/configuration). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 This target has no entry in the current packaged MCP adapter catalog at
 `packages/protocols/mcp/adapter/gateway-installer/mcp-release-targets.ts`.

@@ -171,7 +171,7 @@ export function assertExistingLocalDirectoryWithinControlledRootsSync(sourcePath
   const realPath = fsSync.realpathSync.native(absolutePath);
   const pairs = rootPairsSync(allowedRoots);
   if (!pathMatchesRootPairs(absolutePath, realPath, pairs)) {
-    throw new Error(`${label}必须位于 Meshrix.js 受控本机来源目录内。`);
+    throw new Error(`${label}必须位于 Meshrix 受控本机来源目录内。`);
   }
   return { absolutePath, realPath, stat, allowedRoots: pairs.map((pair) => pair.rootPath) };
 }
@@ -200,7 +200,7 @@ export async function assertExistingLocalDirectoryWithinControlledRoots(sourcePa
   const realPath = await fs.realpath(absolutePath);
   const pairs = await rootPairs(allowedRoots);
   if (!pathMatchesRootPairs(absolutePath, realPath, pairs)) {
-    throw new Error(`${label}必须位于 Meshrix.js 受控本机来源目录内。`);
+    throw new Error(`${label}必须位于 Meshrix 受控本机来源目录内。`);
   }
   return { absolutePath, realPath, stat, allowedRoots: pairs.map((pair) => pair.rootPath) };
 }
@@ -225,7 +225,7 @@ export async function assertExistingLocalFileWithinControlledRoots(filePath?: un
   const realPath = await fs.realpath(absolutePath);
   const pairs = await rootPairs(allowedRoots);
   if (!pathMatchesRootPairs(absolutePath, realPath, pairs)) {
-    throw new Error(`${label}必须位于 Meshrix.js 受控本机来源目录内。`);
+    throw new Error(`${label}必须位于 Meshrix 受控本机来源目录内。`);
   }
   return { absolutePath, realPath, stat, allowedRoots: pairs.map((pair) => pair.rootPath) };
 }

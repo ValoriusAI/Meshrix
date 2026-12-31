@@ -1,6 +1,6 @@
 /*
  * Workspace collaboration MCP projection. Ordinary tools/call and
- * resources/read remain the non-optimized fallback. Meshrix.js retains one
+ * resources/read remain the non-optimized fallback. Meshrix retains one
  * Core state generation.
  */
 

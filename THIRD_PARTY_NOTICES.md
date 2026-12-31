@@ -1,6 +1,6 @@
 # Third-party notices
 
-Meshrix.js and project-owned first-party source and documentation are licensed
+Meshrix and project-owned first-party source and documentation are licensed
 under Apache-2.0; see [LICENSE](LICENSE) for the complete terms. Existing
 copyright notices and applicable attribution for Plugins, Services, and other
 independent project assets remain in their shipped license files. This project

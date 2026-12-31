@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-release-engineering-workflow
-description: Plan, implement, and verify substantial Meshrix.js delivery against the repository release contract. This chapter belongs to $meshrix-js-developer-handbook. Published artifact shape belongs to $meshrix-js-release-artifact-contract.
+description: Plan, implement, and verify substantial Meshrix delivery against the repository release contract. This chapter belongs to $meshrix-js-developer-handbook. Published artifact shape belongs to $meshrix-js-release-artifact-contract.
 audience: development
 ---
 
-# Meshrix.js Release Engineering Workflow
+# Meshrix Release Engineering Workflow
 
 This chapter belongs to `$meshrix-js-developer-handbook`. It owns delivery
 workflow. The published artifact shape and public address contract belong to
@@ -51,7 +51,7 @@ verify:acceptance`.
 `.github/workflows/release.yml` is the normal npm publication workflow. A
 `v*` tag push or manual dispatch from that tag checks out the selected source,
 confirms that its version matches package metadata, runs the applicable build
-and release tests, packs and smoke-tests the `meshrix.js` and
+and release tests, packs and smoke-tests the `meshrix` and
 `@meshrix/kernel` archives, publishes those archives to npm through standard
 GitHub Actions Trusted Publishing, and creates a GitHub Release.
 

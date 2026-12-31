@@ -196,7 +196,7 @@ export async function forwardProxyMessage({
     body
   });
   if (!response.ok) {
-    const reason: any = response.payload?.error?.message || response.payload?.error || `Meshrix.js MCP proxy failed with HTTP ${response.status}`;
+    const reason: any = response.payload?.error?.message || response.payload?.error || `Meshrix MCP proxy failed with HTTP ${response.status}`;
     return {
       jsonrpc: "2.0",
       id: message?.id ?? null,
@@ -400,7 +400,7 @@ export function createProxyRequestDispatcher({
         emitMessage({
           jsonrpc: "2.0",
           id: requestId,
-          error: { code: -32001, message: error.message || "Meshrix.js MCP proxy forwarding failed." }
+          error: { code: -32001, message: error.message || "Meshrix MCP proxy forwarding failed." }
         }, framing);
       } finally {
         releaseCancellationReservation(entry);
@@ -647,7 +647,7 @@ export function assertCredentialDestinationBinding(credentials: Record<string, a
     credentials.tokenSource === "credential-store"
     && (!credentials.credentialBaseUrl || normalizeBaseUrl(credentials.credentialBaseUrl) !== normalizeBaseUrl(baseUrl))
   ) {
-    throw new Error("Stored Meshrix.js MCP credential is bound to a different server.");
+    throw new Error("Stored Meshrix MCP credential is bound to a different server.");
   }
 }
 

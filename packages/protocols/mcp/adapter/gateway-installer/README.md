@@ -1,10 +1,10 @@
-# Meshrix.js MCP Connector Runtime
+# Meshrix MCP Connector Runtime
 
 This directory owns the Node.js MCP installer and connector runtime: local
 discovery, registration, target selection, explicit client configuration,
 uninstall, diagnostics, and API-Key-authenticated stdio proxy forwarding.
 
-The runtime is part of the `meshrix.js` npm package. Its public command is the
+The runtime is part of the `meshrix` npm package. Its public command is the
 root package's `meshrix-mcp` bin. Native registration writes a remote endpoint
 and protected environment reference, not an executable command. The local installer
 and optional proxy are not required for subsequent native client connections.
@@ -13,10 +13,10 @@ There is no separately installable connector npm package.
 Install the published package's Node command:
 
 ```bash
-npx --yes --package meshrix.js@<VERSION> meshrix-mcp register
-npx --yes --package meshrix.js@<VERSION> meshrix-mcp install --target auto --url https://gateway.example --server-name work --token-env MESHRIX_WORK_KEY --json
-npx --yes --package meshrix.js@<VERSION> meshrix-mcp doctor --token-env MESHRIX_WORK_KEY --json
-npx --yes --package meshrix.js@<VERSION> meshrix-mcp uninstall --target codex --url https://gateway.example --server-name work --token-env MESHRIX_WORK_KEY --json
+npx --yes --package meshrix@<VERSION> meshrix-mcp register
+npx --yes --package meshrix@<VERSION> meshrix-mcp install --target auto --url https://gateway.example --server-name work --token-env MESHRIX_WORK_KEY --json
+npx --yes --package meshrix@<VERSION> meshrix-mcp doctor --token-env MESHRIX_WORK_KEY --json
+npx --yes --package meshrix@<VERSION> meshrix-mcp uninstall --target codex --url https://gateway.example --server-name work --token-env MESHRIX_WORK_KEY --json
 ```
 
 The root package also exposes `meshrix-mcp` as its npm bin. In a portable
@@ -25,7 +25,7 @@ starts the sibling verified Node runtime and forwards the same subcommands.
 There is no standalone shell or PowerShell installer implementation.
 
 The seven target descriptors use optional first-party client-adapter components bundled
-with `meshrix.js` and included in the portable connector's declared runtime
+with `meshrix` and included in the portable connector's declared runtime
 closure. The connector resolves the selected component through standard Node
 package resolution and invokes it only for an explicit target action. No adapter
 is fetched from npm or installed into a separate cache, and scanning a host does

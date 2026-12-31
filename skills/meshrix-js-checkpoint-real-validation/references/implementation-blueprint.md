@@ -2,9 +2,9 @@
 
 ## 1. Initial product shape
 
-Build a local, single-route, sequential runner first. Prefer TypeScript and Node.js for the core state machine and reporter. Drive Meshrix.js Console through a provider-neutral Web Surface Driver operating the published page in a real browser. The implementation stack may change; the route, driver, evidence, and context-isolation contracts may not.
+Build a local, single-route, sequential runner first. Prefer TypeScript and Node.js for the core state machine and reporter. Drive Meshrix Console through a provider-neutral Web Surface Driver operating the published page in a real browser. The implementation stack may change; the route, driver, evidence, and context-isolation contracts may not.
 
-A browser-control framework may implement the Web Surface Driver. DOM and accessibility inspection are allowed for component resolution and visible-state observation. DOM mutation, application-internal calls, direct API shortcuts, forced clicks, fixtures, and reconstructed pages cannot establish the real-user claim. Unit tests and a fake adapter may verify the runner itself, but their output can never mark Meshrix.js as having passed a real route.
+A browser-control framework may implement the Web Surface Driver. DOM and accessibility inspection are allowed for component resolution and visible-state observation. DOM mutation, application-internal calls, direct API shortcuts, forced clicks, fixtures, and reconstructed pages cannot establish the real-user claim. Unit tests and a fake adapter may verify the runner itself, but their output can never mark Meshrix as having passed a real route.
 
 ## 2. Module boundaries
 
@@ -57,7 +57,7 @@ Append events and register explicit version labels. Do not repeatedly hash the r
 
 ## 6. Web component contract
 
-Meshrix.js owns stable semantic component identifiers at route landmarks and actions. Prefer `data-meshrix-id`, then accessible role and name, associated label, and exact visible text. Do not bind Routes to generated classes, DOM ancestry, coordinates, or localized copy when a stable identifier exists.
+Meshrix owns stable semantic component identifiers at route landmarks and actions. Prefer `data-meshrix-id`, then accessible role and name, associated label, and exact visible text. Do not bind Routes to generated classes, DOM ancestry, coordinates, or localized copy when a stable identifier exists.
 
 For every action, the Web Surface Driver performs one deterministic cycle:
 
@@ -102,7 +102,7 @@ API Key issuance, payment, deletion, publication, external communication, and pr
 5. Connect one provider-neutral Rider through the driver tool transport and run one non-destructive real-browser route segment.
 6. Add the Failure Broker, clean Mechanic, and Candidate transition.
 7. Add an optional native Surface Driver only if the selected Route contains a non-web boundary.
-8. Run the complete Meshrix.js golden route once after focused checks pass.
+8. Run the complete Meshrix golden route once after focused checks pass.
 
 Use focused verification while implementing. Run the complete repository regression once only after every module is implemented and its focused checks pass.
 

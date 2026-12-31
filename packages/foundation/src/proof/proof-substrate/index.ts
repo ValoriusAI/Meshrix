@@ -359,7 +359,7 @@ export function createMeshrixSigner({
       publicKey: verifierPublicKey,
       async sign(message = "") {
         if (!privateKey) {
-          throw new Error("Ed25519 Meshrix.js signer requires a privateKey for signing.");
+          throw new Error("Ed25519 Meshrix signer requires a privateKey for signing.");
         }
         return `ed25519:${signWithKey(
           null,
@@ -384,7 +384,7 @@ export function createMeshrixSigner({
     });
   }
   if (resolvedAlgorithm !== "hmac-sha256") {
-    throw new Error(`Unsupported Meshrix.js signer algorithm: ${resolvedAlgorithm}`);
+    throw new Error(`Unsupported Meshrix signer algorithm: ${resolvedAlgorithm}`);
   }
   const retainedSecret = Buffer.isBuffer(secret)
     ? Buffer.from(secret)
@@ -392,7 +392,7 @@ export function createMeshrixSigner({
   const usesDevelopmentSecret = isDevelopmentMeshrixSignerSecret(secret);
   let closed = false;
   const assertOpen = ()  => {
-    if (closed) throw new Error("Meshrix.js signer is closed.");
+    if (closed) throw new Error("Meshrix signer is closed.");
   };
   const signer: MeshrixSigner = Object.freeze({
     protocol: MESHRIX_ASPECT_PROTOCOL,
@@ -430,7 +430,7 @@ export function createMeshrixSignerKeyRing({
   if (!active || typeof active.sign !== "function" || typeof active.verify !== "function") {
     throw proofConfigurationError(
       "operation_proof_signer_keyring_active_required",
-      "Meshrix.js operation-proof signer key ring requires one active signer."
+      "Meshrix operation-proof signer key ring requires one active signer."
     );
   }
   const all: MeshrixSigner[] = [active, ...verification];
@@ -447,7 +447,7 @@ export function createMeshrixSignerKeyRing({
     ) {
       throw proofConfigurationError(
         "operation_proof_signer_keyring_invalid",
-        "Meshrix.js operation-proof signer key ring contains an invalid or duplicate verifier."
+        "Meshrix operation-proof signer key ring contains an invalid or duplicate verifier."
       );
     }
     byIdentity.set(identity, signer);
@@ -457,7 +457,7 @@ export function createMeshrixSignerKeyRing({
     if (closed) {
       throw proofConfigurationError(
         "operation_proof_signer_keyring_closed",
-        "Meshrix.js operation-proof signer key ring is closed."
+        "Meshrix operation-proof signer key ring is closed."
       );
     }
   };
@@ -528,7 +528,7 @@ function signerSecretFromExternalFile({ dataDir = "", signerSecretFile = "" }: {
   if (!configuredPath || !path.isAbsolute(configuredPath)) {
     throw proofConfigurationError(
       "operation_proof_signer_secret_file_required",
-      "Meshrix.js operation-proof signer secret file is not configured.",
+      "Meshrix operation-proof signer secret file is not configured.",
     );
   }
   let stat;
@@ -545,7 +545,7 @@ function signerSecretFromExternalFile({ dataDir = "", signerSecretFile = "" }: {
   } catch {
     throw proofConfigurationError(
       "operation_proof_signer_secret_file_unavailable",
-      "Meshrix.js operation-proof signer secret file is unavailable.",
+      "Meshrix operation-proof signer secret file is unavailable.",
     );
   }
   if (
@@ -556,7 +556,7 @@ function signerSecretFromExternalFile({ dataDir = "", signerSecretFile = "" }: {
   ) {
     throw proofConfigurationError(
       "operation_proof_signer_custody_invalid",
-      "Meshrix.js operation-proof signer secret custody is invalid.",
+      "Meshrix operation-proof signer secret custody is invalid.",
     );
   }
   let bytes;
@@ -572,7 +572,7 @@ function signerSecretFromExternalFile({ dataDir = "", signerSecretFile = "" }: {
     ) {
       throw proofConfigurationError(
         "operation_proof_signer_secret_invalid",
-        "Meshrix.js operation-proof signer secret is invalid.",
+        "Meshrix operation-proof signer secret is invalid.",
       );
     }
     return encoded;
@@ -582,7 +582,7 @@ function signerSecretFromExternalFile({ dataDir = "", signerSecretFile = "" }: {
     }
     throw proofConfigurationError(
       "operation_proof_signer_secret_file_unavailable",
-      "Meshrix.js operation-proof signer secret file is unavailable.",
+      "Meshrix operation-proof signer secret file is unavailable.",
     );
   } finally {
     bytes?.fill(0);
@@ -634,7 +634,7 @@ function resolveSignerSecret({
   if (directSecret && signerSecretFile) {
     throw proofConfigurationError(
       "operation_proof_signer_custody_ambiguous",
-      "Meshrix.js operation-proof signer secret custody is ambiguous.",
+      "Meshrix operation-proof signer secret custody is ambiguous.",
     );
   }
   return directSecret || (
@@ -1440,7 +1440,7 @@ function createMeshrixAspect({
     (isDevelopmentSigner(signer) || (signer !== false && isDevelopmentMeshrixSignerSecret(signerSecret)))
   ) {
     throw Object.assign(
-      new Error("Meshrix.js production evidence policy rejects the development signer."),
+      new Error("Meshrix production evidence policy rejects the development signer."),
       { code: "operation_proof_signer_development_secret" }
     );
   }
@@ -1454,7 +1454,7 @@ function createMeshrixAspect({
 
   function assertProductionReady()  {
     if (!signerConfigured({ signer: resolvedSigner, signerSecret, evidencePolicy })) {
-      throw new Error("Meshrix.js production evidence policy requires an explicit signer or signerSecret.");
+      throw new Error("Meshrix production evidence policy requires an explicit signer or signerSecret.");
     }
   }
 
@@ -1463,10 +1463,10 @@ function createMeshrixAspect({
     const policyEvidence = input.policyEvidence ?? input.policy;
     const effectEvidence = input.workspaceEffectEvidence ?? input.effectEvidence ?? input.workspaceEffect;
     if (evidencePolicy === "production" && !policyEvidence) {
-      throw new Error("Meshrix.js production evidence policy requires policy evidence.");
+      throw new Error("Meshrix production evidence policy requires policy evidence.");
     }
     if (evidencePolicy === "production" && !effectEvidence) {
-      throw new Error("Meshrix.js production evidence policy requires workspace effect evidence.");
+      throw new Error("Meshrix production evidence policy requires workspace effect evidence.");
     }
     assertProductionReady();
     const compactInput: ProofRecord = {
@@ -1597,7 +1597,7 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix",
           code: `missing_${required.replace(/\W+/gu, "_")}`,
-          message: `Meshrix.js Proof Envelope is missing required critical extension ${required}.`,
+          message: `Meshrix Proof Envelope is missing required critical extension ${required}.`,
           evidenceRef: envelope?.envelopeId || "",
           repairable: evidencePolicy !== "production"
         }));
@@ -1605,7 +1605,7 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix",
           code: "noncritical_required_extension",
-          message: `Meshrix.js required extension ${required} must be critical and listed in criticalExtensions.`,
+          message: `Meshrix required extension ${required} must be critical and listed in criticalExtensions.`,
           evidenceRef: envelope?.envelopeId || "",
           repairable: true
         }));
@@ -1658,7 +1658,7 @@ function createMeshrixAspect({
       failures.push(createVerificationFailure({
         layer: "meshrix.signing",
         code: "missing_signature_verifier",
-        message: "Meshrix.js production verification requires an explicit signer or signerSecret.",
+        message: "Meshrix production verification requires an explicit signer or signerSecret.",
         evidenceRef: envelope?.envelopeId || "",
         repairable: true
       }));
@@ -1667,7 +1667,7 @@ function createMeshrixAspect({
       failures.push(createVerificationFailure({
         layer: "meshrix.signing",
         code: "missing_signature",
-        message: "Meshrix.js signing is enabled by default and no signature extension was found.",
+        message: "Meshrix signing is enabled by default and no signature extension was found.",
         evidenceRef: envelope?.envelopeId || "",
         repairable: evidencePolicy !== "production"
       }));
@@ -1711,7 +1711,7 @@ function createMeshrixAspect({
         failures.push(createVerificationFailure({
           layer: "meshrix.signing",
           code: "signature_verifier_unconfigured",
-          message: "Meshrix.js signature material cannot be verified without an explicit signer or signerSecret.",
+          message: "Meshrix signature material cannot be verified without an explicit signer or signerSecret.",
           evidenceRef: sigRefCid,
           repairable: true
         }));
@@ -1737,7 +1737,7 @@ function createMeshrixAspect({
       failures.push(createVerificationFailure({
         layer: "meshrix.trust",
         code: "untrusted_verification",
-        message: "Meshrix.js production verification requires a caller-supplied trusted manifest.",
+        message: "Meshrix production verification requires a caller-supplied trusted manifest.",
         evidenceRef: envelope?.envelopeId || "",
         repairable: true
       }));
@@ -1893,7 +1893,7 @@ export function createOperationProofSubstrate({
   ) {
     throw proofConfigurationError(
       "operation_proof_signer_development_secret",
-      "Meshrix.js production operation-proof evidence rejects the development signer.",
+      "Meshrix production operation-proof evidence rejects the development signer.",
     );
   }
   if (!signerConfigured({
@@ -1903,7 +1903,7 @@ export function createOperationProofSubstrate({
   })) {
     throw proofConfigurationError(
       "operation_proof_signer_required",
-      "Meshrix.js production operation-proof evidence requires a configured signer.",
+      "Meshrix production operation-proof evidence requires a configured signer.",
     );
   }
   const ownsPactiumRuntime = !pactiumRuntime;

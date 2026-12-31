@@ -1,10 +1,10 @@
 # Runtime and Plugin Configuration
 
-Runtime Plugins are Meshrix.js-native extensions implemented in TypeScript for
+Runtime Plugins are Meshrix-native extensions implemented in TypeScript for
 Node.js. Their process isolation does not make them general Services: they
-remain coupled to Meshrix.js Host contracts, lifecycle, capability
+remain coupled to Meshrix Host contracts, lifecycle, capability
 registration, and governance. A language-independent remote capability that
-can deploy and serve clients without Meshrix.js is a Service; a native Plugin
+can deploy and serve clients without Meshrix is a Service; a native Plugin
 may adapt it, but the two boundaries remain distinct.
 
 ## Canonical sources

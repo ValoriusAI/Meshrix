@@ -19,7 +19,7 @@ function credentialBinding({ target, baseUrl }: Record<string, any>) : any {
   const normalizedTarget: any = normalizeTarget(target);
   const normalizedBaseUrl: any = normalizeBaseUrl(baseUrl);
   if (!SUPPORTED_TARGETS.includes(normalizedTarget) || !normalizedBaseUrl) {
-    throw new Error("A target and Meshrix.js base URL are required for credential storage.");
+    throw new Error("A target and Meshrix base URL are required for credential storage.");
   }
   const serverHash: any = createHash("sha256").update(normalizedBaseUrl, "utf8").digest("hex").slice(0, 24);
   return {
@@ -37,10 +37,10 @@ function parseCredential(value?: any, expected: Record<string, any> = {}) : any 
     || record?.baseUrl !== expected.baseUrl
     || !MXAK1_CREDENTIAL_PATTERN.test(String(record?.apiKey || ""))
   ) {
-    throw new Error("Stored Meshrix.js MCP credential is invalid.");
+    throw new Error("Stored Meshrix MCP credential is invalid.");
   }
   if (record.autoUpdate !== undefined && typeof record.autoUpdate !== "boolean") {
-    throw new Error("Stored Meshrix.js MCP auto-update preference is invalid.");
+    throw new Error("Stored Meshrix MCP auto-update preference is invalid.");
   }
   return Object.freeze({ apiKey: String(record.apiKey), autoUpdate: record.autoUpdate === true });
 }
@@ -114,6 +114,6 @@ export async function deleteMcpApiKeyCredential({ target, baseUrl }: Record<stri
     if (error?.code === "ENOENT") return false;
     throw error;
   });
-  if (remains) throw new Error("Meshrix.js MCP credential deletion was not confirmed.");
+  if (remains) throw new Error("Meshrix MCP credential deletion was not confirmed.");
   return { deleted: true };
 }

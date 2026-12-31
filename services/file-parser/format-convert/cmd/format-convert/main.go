@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Meshrix-Platform/Meshrix.js/services/file-parser/format-convert/internal/service"
+	"github.com/ValoriusAI/Meshrix/services/file-parser/format-convert/internal/service"
 )
 
 func main() {

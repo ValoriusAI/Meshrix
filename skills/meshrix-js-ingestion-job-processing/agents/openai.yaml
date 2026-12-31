@@ -1,4 +1,4 @@
 interface:
-  display_name: "Meshrix.js Ingestion Job Processing"
+  display_name: "Meshrix Ingestion Job Processing"
   short_description: "Guide uploads, queued work, durable results, and recovery"
   default_prompt: "Use $meshrix-js-ingestion-job-processing to design, implement, or verify the ingestion and asynchronous-job capability flow."

@@ -32,7 +32,7 @@ export function registerSourceStartTests(test) {
   async function fixture(callback) {
     const root = await mkdtemp(path.join(os.tmpdir(), 'meshrix-source-start-'));
     try {
-      await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'meshrix.js' }));
+      await writeFile(path.join(root, 'package.json'), JSON.stringify({ name: 'meshrix' }));
       await writeFile(path.join(root, 'package-lock.json'), '{}');
       await callback(root);
     } finally { await rm(root, { recursive: true, force: true }); }

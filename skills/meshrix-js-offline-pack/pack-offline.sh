@@ -355,7 +355,7 @@ node - "$BUNDLE_ROOT/bundle.json" "$VERSION" "$PLATFORM" <<'NODE'
 const fs = require("node:fs");
 const [output, version, platform] = process.argv.slice(2);
 const metadata = {
-  product: "Meshrix.js",
+  product: "Meshrix",
   version,
   platform,
   target: "runtime-ui",

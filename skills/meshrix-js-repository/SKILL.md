@@ -1,24 +1,24 @@
 ---
 name: meshrix-js-repository
-description: Apply the Meshrix.js main product repository rules for server, console, protocol gateway, Operation Permission, security, storage, and acceptance work. Use for any change inside the repository, including its console, server, agents, capabilities, and protocol adapter subsystems.
+description: Apply the Meshrix main product repository rules for server, console, protocol gateway, Operation Permission, security, storage, and acceptance work. Use for any change inside the repository, including its console, server, agents, capabilities, and protocol adapter subsystems.
 audience: development
 ---
 
-# Meshrix.js Repository
+# Meshrix Repository
 
-Apply these rules to every task inside the Meshrix.js product repository.
+Apply these rules to every task inside the Meshrix product repository.
 
 ## Repository Scope
 
 - Own the server, console, protocol gateway, Operation Permission, security, storage, and canonical acceptance reducer.
-- The supported npm products are `meshrix.js`, `@meshrix/kernel` and `@meshrix/lite`; workspace
+- The supported npm products are `meshrix`, `@meshrix/kernel` and `@meshrix/lite`; workspace
   package names and exports outside those products are private engineering
   boundaries, not external npm support contracts.
 - External client products own their wire and lifecycle behavior. Packaged MCP
   client adapters in `plugins/agents/` have their own local implementation and
   verification boundary; they are not client product implementations.
 - Treat every server-to-client boundary as a versioned protocol boundary. The
-  Meshrix.js server implementation, internal dependencies, plans, tests, gates,
+  Meshrix server implementation, internal dependencies, plans, tests, gates,
   and acceptance receipts must not import, discover, execute, or wait for any
   client repository, implementation, build, plan, test, report, or receipt.
   Verify server behavior with protocol-owned schemas, frozen wire corpora, and
@@ -54,7 +54,7 @@ actual scope, published-support, authority, or risk changes.
 
 - Before treating a change as commit-ready, run `npm run repo:local-info-hygiene`; it scans source, docs, fixtures, tests, and tools for real developer/server details and writes `build/reports/local-info-hygiene.json`.
 - Clean real user names, workstation paths, private hosts, public endpoints, SSH/admin metadata, non-placeholder email domains, and provider IDs to placeholders such as `<repo-root>`, `<user-home>`, `<server-url>`, `<service-url>`, `<public-api-host>`, `<admin-host>`, `<input-file>`, and `<output-file>`.
-- Authoritative Meshrix.js skills live only under `skills/`. Distribution and
+- Authoritative Meshrix skills live only under `skills/`. Distribution and
   installed packages are generated projections of these sources; edit the
   source and regenerate them together, never maintain a second instruction
   authority. Install projections come from `npm run pack:usage-skills` (and
@@ -79,7 +79,7 @@ actual scope, published-support, authority, or risk changes.
 - 前端控制台任务从 `apps/console/` 开始，只打开相关的 `apps/console/components/`、`apps/console/views/`、`apps/console/lib/` 和样式文件。
 - 服务端或运行时任务从 `packages/server-runtime/` 或 `apps/server/` 开始；domain 代码在 `packages/<domain>/` 下；只有涉及启动、挂载、运行行为或运维语义时再查阅 `docs/architecture/ARCHITECTURE.md`、`docs/functionality/SERVER-RUNTIME.md` 与 `docs/RUNBOOK.md`。
 - 安全、授权、风险控制或本地 stdio 边界任务从 `packages/foundation/src/security/` 开始，再查阅 `docs/functionality/SECURITY-AUTHORIZATION.md`；授权实现使用 `$meshrix-js-security-authorization`，新增外部或不可信输入面、漏洞修复和可突破性审查使用 `$meshrix-js-security-boundary-audit`。
-- MCP 用户设备安装任务从 `packages/protocols/mcp/adapter/native-installer/` 开始；MCP stdio proxy 或 process identity runtime 任务从 `packages/protocols/mcp/adapter/gateway-installer/` 开始。该运行时随根 `meshrix.js` npm 包发布，并由根包 `meshrix-mcp` bin 暴露；它不是独立 npm 包。`plugins/agents/<target>/` 中的第一方客户端适配器是随 `meshrix.js` 安装并纳入便携连接器声明运行时闭包的私有组件，不提供独立 npm 发布坐标；两种连接器均按根版本和受信清单使用标准 Node 包解析，只在明确目标动作中调用。`release:prepare` 同步工作区 package、adapter.json 与 registry 的版本投影。外部客户端产品仍自行拥有其实现。Meshrix.js 安装契约是签名发现与连接器配置变更的权威。
+- MCP 用户设备安装任务从 `packages/protocols/mcp/adapter/native-installer/` 开始；MCP stdio proxy 或 process identity runtime 任务从 `packages/protocols/mcp/adapter/gateway-installer/` 开始。该运行时随根 `meshrix` npm 包发布，并由根包 `meshrix-mcp` bin 暴露；它不是独立 npm 包。`plugins/agents/<target>/` 中的第一方客户端适配器是随 `meshrix` 安装并纳入便携连接器声明运行时闭包的私有组件，不提供独立 npm 发布坐标；两种连接器均按根版本和受信清单使用标准 Node 包解析，只在明确目标动作中调用。`release:prepare` 同步工作区 package、adapter.json 与 registry 的版本投影。外部客户端产品仍自行拥有其实现。Meshrix 安装契约是签名发现与连接器配置变更的权威。
 - 架构、策略或治理类任务先看 `tools/registry/`，再打开与主题对应的核心文档。
 - 开发者手册是 `$meshrix-js-developer-handbook`，用户手册是 `$meshrix-js-user-handbook`。同一已授权任务可以依次包含开发与实例验证；分别使用对应手册，保留各自所有权、操作授权和证据声明。
 - 发布制品形状和对外地址规范使用 `$meshrix-js-release-artifact-contract`。运行中的实例使用和外部对接使用 `$meshrix-js-instance-usage`。
@@ -127,7 +127,7 @@ actual scope, published-support, authority, or risk changes.
 - 代码文件拆分遵循 `docs/architecture/ARCHITECTURE.md` 的 `Source File Organization`；行数不作为门禁或单独拆分理由。
 - 默认在当前 feature root 内完成最小规模的职责提取；只有形成独立所有权、公共契约、生命周期、构建配置或依赖边界时才新增 feature root 或 package。
 - 拆分必须降低耦合并保持依赖方向、状态所有权、公共 API、测试和性能边界；不得产生数字分片、阶段命名、透传碎片、循环依赖或旧兼容残留。
-- 当拆分、包提取、所有权移动或协议解耦需要重新贯通组合根、注册表、调用方和验收表面时，使用 `$meshrix-js-architecture-reassembly`，不要在 Meshrix.js 仓库复制维护流程或辅助脚本。
+- 当拆分、包提取、所有权移动或协议解耦需要重新贯通组合根、注册表、调用方和验收表面时，使用 `$meshrix-js-architecture-reassembly`，不要在 Meshrix 仓库复制维护流程或辅助脚本。
 
 ## 智能体配置分层
 
@@ -278,7 +278,7 @@ Own transport, negotiation, normalization, and protocol-local ports only. Reach 
 
 ### Scope
 
-- Owns the Meshrix.js MCP Gateway connector runtime source under `packages/protocols/mcp/adapter/gateway-installer/`; the runtime is published inside the root `meshrix.js` package through its `meshrix-mcp` bin, with no separate npm package.
+- Owns the Meshrix MCP Gateway connector runtime source under `packages/protocols/mcp/adapter/gateway-installer/`; the runtime is published inside the root `meshrix` package through its `meshrix-mcp` bin, with no separate npm package.
 - User-device installer scripts live under `packages/protocols/mcp/adapter/native-installer/`.
 - Keep runtime proxy and process-identity changes inside this directory unless server MCP discovery or release packaging must be updated together.
 - Use `--discovery-file` for isolated `meshrix-mcp` registrations. Discovery selects `--url` before the file and must not read or publish device environment settings.

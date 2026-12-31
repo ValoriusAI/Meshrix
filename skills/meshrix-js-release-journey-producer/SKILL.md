@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-release-journey-producer
-description: Run the optional Meshrix.js external-service integration journey and report its observed results. Keep Core functional evidence and external compatibility claims separate.
+description: Run the optional Meshrix external-service integration journey and report its observed results. Keep Core functional evidence and external compatibility claims separate.
 audience: development
 ---
 
-# Meshrix.js Release Journey Producer
+# Meshrix Release Journey Producer
 
 This skill owns the optional external-service integration journey and its
 human-readable report. `$meshrix-js-html-report-contract` owns the portable HTML

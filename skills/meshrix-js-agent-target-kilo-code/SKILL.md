@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-kilo-code
-description: Locate Kilo Code configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Kilo Code configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Use the vendor Settings reference to select the active global or project configuration. The documented global and project roots are `$HOME/.config/kilo/` and `.kilo/`.
-- Configuration discovery does not establish a Meshrix.js HTTP conversation adapter, a named SQLite schema, or an editor-extension history reader.
+- Configuration discovery does not establish a Meshrix HTTP conversation adapter, a named SQLite schema, or an editor-extension history reader.
 
 Source: [vendor reference](https://kilo.ai/docs/getting-started/settings). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 This target has no entry in the current packaged MCP adapter catalog at
 `packages/protocols/mcp/adapter/gateway-installer/mcp-release-targets.ts`.

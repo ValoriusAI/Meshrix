@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-agent-adaptation
-description: Route Meshrix.js client configuration and compatibility questions to the matching agent reference and current MCP adapter owner. Distinguish vendor facts, implementation inventory, and verified qualification.
+description: Route Meshrix client configuration and compatibility questions to the matching agent reference and current MCP adapter owner. Distinguish vendor facts, implementation inventory, and verified qualification.
 audience: development
 ---
 
-# Meshrix.js Agent Adaptation
+# Meshrix Agent Adaptation
 
 Use this index for client-specific configuration or compatibility questions.
 For a standard MCP connection, start with `$meshrix-js-downstream-mcp-client-access`;
@@ -16,7 +16,7 @@ loading unrelated agent histories or every target reference is unnecessary.
    conversation control, and history access are different capabilities.
 2. Read only the matching target below and its relevant vendor source.
 3. For a packaged adapter, read `plugins/agents/<target>/adapter.mjs` and the
-   package README in the selected Meshrix.js repository.
+   package README in the selected Meshrix repository.
 4. Use `packages/protocols/mcp/adapter/gateway-installer/mcp-release-targets.ts`
    for installer coordinates and `docs/COMPATIBILITY.md` for qualification.
    The packaged catalog is not a client-product authorization gate.

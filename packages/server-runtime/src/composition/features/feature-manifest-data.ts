@@ -12,7 +12,7 @@ export {
 
 export const FEATURE_MANIFEST: Readonly<Record<string, any>> = Object.freeze({
   schemaVersion: "v0.0.1:schema:definition-1",
-  label: "Meshrix.js FeatureManifest",
+  label: "Meshrix FeatureManifest",
   groups: Object.freeze([
     "core",
     "security",

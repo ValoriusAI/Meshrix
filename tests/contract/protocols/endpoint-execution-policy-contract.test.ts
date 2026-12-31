@@ -76,7 +76,7 @@ const VALID_POLICY_CORE: EndpointExecutionPolicyCoreV2 = {
   issuedAt: 1797746400000,
   expiresAt: 1797750000000,
   repositoryScope: {
-    allowedRepositories: ["Meshrix-Platform/Meshrix.js"],
+    allowedRepositories: ["ValoriusAI/Meshrix"],
     allowedRefPatterns: ["refs/heads/cand/*"],
     protectedRefs: ["main", "nightly", "release", "refs/tags/*"]
   },
@@ -253,7 +253,7 @@ describe("signed multi-stage endpoint execution policy, dispatch, reconcile, and
       endpointId: "ep_workstation_01",
       workspaceId: "ws_meshrix_js",
       capabilityId: "agent.pipeline.run",
-      repository: "Meshrix-Platform/Meshrix.js",
+      repository: "ValoriusAI/Meshrix",
       baseSha: "91fce20a1b2c3d4e5f60718293a4b5c6d7e8f901",
       targetCandidateRef: "refs/heads/cand/task-0001",
       parameters: { dryRun: false, maxTurns: 12 },
@@ -391,7 +391,7 @@ describe("signed multi-stage endpoint execution policy, dispatch, reconcile, and
       kind: "workflow.step.ready",
       workflowId: "wf_public_verify_01",
       stepId: "step_linux_check",
-      repository: "Meshrix-Platform/Meshrix.js",
+      repository: "ValoriusAI/Meshrix",
       candidateRef: "refs/heads/cand/task-0042",
       baseSha: "a".repeat(40),
       headSha: "b".repeat(40),

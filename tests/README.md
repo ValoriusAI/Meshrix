@@ -1,4 +1,4 @@
-# Meshrix.js Tests
+# Meshrix Tests
 
 This directory stores repository-level test assets.
 

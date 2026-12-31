@@ -504,7 +504,7 @@ describe("console domain auth and authorization facade coverage", () : any => {
     const userDataPath = await fs.mkdtemp(path.join(os.tmpdir(), "meshrix-path-browser-private-error-"));
     const diagnosticNeedle = "synthetic-path-browser-private-root";
     const roots = createPathBrowserRoots({ userDataPath });
-    const privateDataRoot = roots.find((root?: any) : any => root.label === "Meshrix.js 数据目录");
+    const privateDataRoot = roots.find((root?: any) : any => root.label === "Meshrix 数据目录");
     const readDirectory = vi.spyOn(fs, "readdir").mockRejectedValueOnce(
       new Error(`EACCES: denied at ${diagnosticNeedle}`) as any
     );

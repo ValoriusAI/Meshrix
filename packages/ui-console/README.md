@@ -1,6 +1,6 @@
 # `@meshrix/ui-console`
 
-`@meshrix/ui-console` is the browser-side Vue component and helper package used by Meshrix.js consoles. Its package exports provide ESM modules, TypeScript declarations, and one stylesheet asset. It does not contain server executors or depend on server-runtime.
+`@meshrix/ui-console` is the browser-side Vue component and helper package used by Meshrix consoles. Its package exports provide ESM modules, TypeScript declarations, and one stylesheet asset. It does not contain server executors or depend on server-runtime.
 
 ## Requirements
 

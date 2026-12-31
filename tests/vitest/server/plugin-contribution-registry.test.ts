@@ -140,7 +140,7 @@ function record(pluginId?: any, kind?: any, id?: any, implementation?: any) : an
 function outletDescriptor(toolName: any = "meshrix.demo") : any {
   return Object.freeze({
     toolName,
-    title: "Meshrix.js Demo",
+    title: "Meshrix Demo",
     description: "Demo plugin outlet.",
     architectureCategory: "Demo",
     annotations: Object.freeze({ readOnlyHint: false, destructiveHint: false })

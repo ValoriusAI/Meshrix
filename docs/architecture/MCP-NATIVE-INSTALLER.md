@@ -1,6 +1,6 @@
 # Native MCP Registration and Optional Connector
 
-Meshrix.js ships the Node installer through the root package's `meshrix-mcp` bin
+Meshrix ships the Node installer through the root package's `meshrix-mcp` bin
 and the portable archive. Optional first-party adapter modules are bundled in the
 same release and resolved through Node's package resolution; there is no separate
 adapter fetch or cache. Client applications remain external products.

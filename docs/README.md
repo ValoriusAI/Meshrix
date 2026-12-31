@@ -1,8 +1,8 @@
-# Meshrix.js Documentation
+# Meshrix Documentation
 
-## Use Meshrix.js
+## Use Meshrix
 
-This directory contains technical references for Meshrix.js architecture,
+This directory contains technical references for Meshrix architecture,
 protocols, capabilities, installation, operation, and verification. Documents
 describe behavior implemented by the current source and distinguish it from
 support established for an exact release artifact or environment.
@@ -89,7 +89,7 @@ to belong to [Status](STATUS.md), not to plan completion.
 | Implemented decisions | [adrs/README.md](adrs/README.md) |
 | Frontend design and art asset index | [design/README.md](design/README.md) |
 
-## Develop Meshrix.js
+## Develop Meshrix
 
 ## Capability Documents
 

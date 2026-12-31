@@ -45,7 +45,7 @@ npm run gateway:benchmark -- --evaluate --profile standard --output build/report
 ```
 
 The first pack command is run from the *independent package directory*;
-the remaining commands run from the Meshrix.js root. No root dependency or
+the remaining commands run from the Meshrix root. No root dependency or
 lockfile is added. Remove only the owned ignored development installation
 when finished. `--help` loads no package or process; the default invocation
 reads an installed package and prints `evaluated:false` without latency data.

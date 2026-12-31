@@ -181,7 +181,7 @@ export function createRegressionReportSnapshot(
     && selectedSuiteAccountingComplete;
   return {
     schemaVersion: "meshrix.regression-report.snapshot.v1",
-    product: "Meshrix.js",
+    product: "Meshrix",
     productVersion: boundedText(productVersion, 80),
     profile: boundedText(report.profile, 120),
     revision,
@@ -239,7 +239,7 @@ export function createRegressionHtmlReport(
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Meshrix.js Regression — ${titleStatus}</title>
+  <title>Meshrix Regression — ${titleStatus}</title>
   <style>
     :root{--bg:#f5f4ef;--panel:#fffefa;--ink:#171914;--muted:#65695f;--line:#d8d8cf;--pass:#237451;--fail:#b83b31;--skip:#8b6a22;--cancel:#7051a5;--notrun:#59677d;--accent:#315bdb;--shadow:0 10px 30px rgba(30,33,24,.07)}
     @media(prefers-color-scheme:dark){:root{--bg:#151713;--panel:#1e211b;--ink:#f0f1ea;--muted:#a8ada0;--line:#393e34;--pass:#62c89a;--fail:#ff8177;--skip:#e4bd66;--cancel:#c1a5fb;--notrun:#abb9d0;--accent:#89a5ff;--shadow:none}}
@@ -251,7 +251,7 @@ export function createRegressionHtmlReport(
 <body>
   <main>
     <header class="hero">
-      <div><p class="eyebrow">Tracked regression snapshot</p><h1>Meshrix.js regression</h1></div>
+      <div><p class="eyebrow">Tracked regression snapshot</p><h1>Meshrix regression</h1></div>
       <div class="meta" id="meta"></div>
     </header>
     <section class="grid" id="metrics" aria-label="Regression metrics"></section>

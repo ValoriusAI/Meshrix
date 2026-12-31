@@ -1,4 +1,4 @@
 interface:
-  display_name: "Meshrix.js Platform Acceptance"
+  display_name: "Meshrix Platform Acceptance"
   short_description: "Reduce final platform readiness evidence"
-  default_prompt: "Use $meshrix-js-platform-acceptance-workflow to handle this Meshrix.js task through its canonical owner and validation path."
+  default_prompt: "Use $meshrix-js-platform-acceptance-workflow to handle this Meshrix task through its canonical owner and validation path."

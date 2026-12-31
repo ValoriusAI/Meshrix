@@ -43,7 +43,7 @@ class ServerConfigManager {
           : "config_read_failed";
       console.warn(`[server-config] load failed code=${failureCode}`);
       if (this.explicitConfigPath && !process.env.MESHRIX_SERVER_DATA_DIR) {
-        const error = new Error("Explicit Meshrix.js server config could not be read.") as ConfigReadError;
+        const error = new Error("Explicit Meshrix server config could not be read.") as ConfigReadError;
         error.code = "meshrix_server_config_read_failed";
         throw error;
       }

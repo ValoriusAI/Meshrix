@@ -8,7 +8,7 @@
 - Analysis and thresholds
 - Evidence and cleanup
 - Failure triage
-- Meshrix.js reference implementation
+- Meshrix reference implementation
 
 ## Scope and threat model
 
@@ -139,9 +139,9 @@ test evidence and never belongs in the reusable tool cache.
 5. Fix the owner, rerun the targeted gate, and then run the smallest catalog
    regression closure that contains the release claim.
 
-## Meshrix.js reference implementation
+## Meshrix reference implementation
 
-The executable reference is owned by Meshrix.js:
+The executable reference is owned by Meshrix:
 
 - `<meshrix>/tools/server-scripts/verify-runtime-memory-leaks.ts` starts the real service,
   drives repeated health traffic, samples each round, verifies disk and log

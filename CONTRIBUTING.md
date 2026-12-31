@@ -1,6 +1,6 @@
-# Contributing To Meshrix.js
+# Contributing To Meshrix
 
-Meshrix.js is an open-source TypeScript and Node.js framework for governed HTTP/MCP services, pluggable capabilities, and auditable execution.
+Meshrix is an open-source TypeScript and Node.js framework for governed HTTP/MCP services, pluggable capabilities, and auditable execution.
 
 Changes should improve runtime behavior, architecture, documentation accuracy,
 tests, or supported installation and operation. Do not add claims that are not
@@ -86,7 +86,7 @@ to satisfy a fixed matrix. A missing prerequisite is recorded as `not_run` with
 a finite reason. A check that starts and fails remains a failure requiring
 investigation; lack of another platform does not turn it into a pass.
 
-Meshrix.js is a cross-platform Node.js framework. An npm release may be qualified
+Meshrix is a cross-platform Node.js framework. An npm release may be qualified
 on one or two available platforms. Complete the selected platforms' actual
 installation, functional and security verification, and report which environments
 were exercised. Do not require every operating system, CPU architecture, native
@@ -183,7 +183,7 @@ active configuration; `main` and `master` remain retired.
 
 ## Public npm Products
 
-The public npm products are `meshrix.js`, `@meshrix/kernel` and `@meshrix/lite`. Workspace
+The public npm products are `meshrix`, `@meshrix/kernel` and `@meshrix/lite`. Workspace
 boundaries describe source ownership and do not imply independent publication.
 Keep internal runtime modules, adapters, and tools within their owning product
 unless an external consumer has a distinct supported API, dependency set,

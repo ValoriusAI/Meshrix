@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-regression-planner
-description: Select the smallest repository-owned Meshrix.js regression closure for changed files or a named capability.
+description: Select the smallest repository-owned Meshrix regression closure for changed files or a named capability.
 audience: development
 ---
 
-# Meshrix.js Regression Planner
+# Meshrix Regression Planner
 
 ## Select the closure
 

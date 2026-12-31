@@ -79,7 +79,7 @@ evidence for the product and must not be recorded as an evaluated result.
 
 ## Upstream Service Custom Fields
 
-Meshrix.js upstream service publishing supports optional custom fields for
+Meshrix upstream service publishing supports optional custom fields for
 declarative service configuration (for example request context headers on a
 remote MCP service). This is a standing capability target: never regress it,
 and extend it the same way new custom-field needs appear. See
@@ -89,7 +89,7 @@ verification before claiming a new field is supported.
 
 ## Standard MCP Clients Are First-Class
 
-Meshrix.js MCP ingress speaks the standard MCP protocol. Any conforming MCP
+Meshrix MCP ingress speaks the standard MCP protocol. Any conforming MCP
 client must be able to connect and use published tools without being listed
 in a hard-coded client catalog. Do not hard-code a downstream client list
 (agent product names, connector package ids) as a gate for MCP access; a
@@ -141,14 +141,14 @@ activation path, upgrade path, deployment verification controller, optional
 external startup entry point, or optional target script, read and follow
 `tools/server-scripts/README.md`.
 
-Deployment scripts must close only Meshrix.js Core platform capabilities.
+Deployment scripts must close only Meshrix Core platform capabilities.
 Optional plugins, independent services, external providers, Agent or client
 products, and optional integration scenarios must remain separately invoked
 and must not block, promote, or alter a Core deployment result.
 
 ## Common Engineering Workflow
 
-Meshrix.js is a cross-platform Node.js framework. Verification is one automated
+Meshrix is a cross-platform Node.js framework. Verification is one automated
 toolchain with one normal entry point, `npm run ci:local`. The development agent
 starts it automatically as part of the authorized task; do not ask the user to
 launch it, select environments or assemble commands. That entry owns

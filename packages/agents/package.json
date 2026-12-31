@@ -1,7 +1,7 @@
 {
   "name": "@meshrix/agents",
   "version": "0.5.0",
-  "description": "Meshrix.js agent library, collaboration, relay domain, memory/context contracts",
+  "description": "Meshrix agent library, collaboration, relay domain, memory/context contracts",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22.19.0 <23 || >=24.3.0 <25"
@@ -92,12 +92,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js.git",
+    "url": "https://github.com/ValoriusAI/Meshrix.git",
     "directory": "packages/agents"
   },
-  "homepage": "https://github.com/Meshrix-Platform/Meshrix.js#readme",
+  "homepage": "https://github.com/ValoriusAI/Meshrix#readme",
   "bugs": {
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js/issues"
+    "url": "https://github.com/ValoriusAI/Meshrix/issues"
   },
   "private": true,
   "peerDependencies": {

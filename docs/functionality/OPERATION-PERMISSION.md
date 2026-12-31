@@ -1,6 +1,6 @@
 # Operation Permission
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](../architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
@@ -74,7 +74,7 @@ checks. The changes view lists saves during the current visit.
 
 Operation Permission owns console-issued `mxak1` API Keys as a credential
 lifecycle distinct from generic Grants. Possession authenticates the immutable
-workload principal recorded by Meshrix.js; client-supplied names, organization
+workload principal recorded by Meshrix; client-supplied names, organization
 nodes, roles, scopes, or agent-profile claims never add authority. The resolved
 principal and closed restriction enter the same canonical Operation Permission
 evaluator without creating or persisting a synthetic Grant.

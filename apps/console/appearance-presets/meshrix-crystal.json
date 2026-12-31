@@ -2,7 +2,7 @@
   "schemaVersion": "v0.0.1:schema:definition-1",
   "id": "meshrix-crystal",
   "label": {
-    "en": "Meshrix.js Crystal",
+    "en": "Meshrix Crystal",
     "zh-CN": "黑晶蓝调"
   },
   "mode": "dark",

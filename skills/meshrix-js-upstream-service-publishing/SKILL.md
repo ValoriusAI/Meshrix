@@ -1,12 +1,12 @@
 ---
 name: meshrix-js-upstream-service-publishing
-description: Publish an external service (HTTP, JSON-RPC, MCP, or host stdio command) into a Meshrix.js instance through the authenticated upstream publication path — descriptor, operation mapping, revision handling, health verification — and keep the governed publishing transaction intact. Use for upstream onboarding, gateway lifecycle, service registration, or runtime publication. The release verification lanes are owned by $meshrix-js-release-journey-producer, the HTML report by $meshrix-js-html-report-contract, and the client compatibility matrix by $meshrix-js-client-compatibility-matrix.
+description: Publish an external service (HTTP, JSON-RPC, MCP, or host stdio command) into a Meshrix instance through the authenticated upstream publication path — descriptor, operation mapping, revision handling, health verification — and keep the governed publishing transaction intact. Use for upstream onboarding, gateway lifecycle, service registration, or runtime publication. The release verification lanes are owned by $meshrix-js-release-journey-producer, the HTML report by $meshrix-js-html-report-contract, and the client compatibility matrix by $meshrix-js-client-compatibility-matrix.
 audience: usage
 ---
 
-# Meshrix.js Upstream Service Publishing
+# Meshrix Upstream Service Publishing
 
-This skill owns **publishing a service into a Meshrix.js instance** through
+This skill owns **publishing a service into a Meshrix instance** through
 the authenticated upstream publication path. The portable service document
 and Console MCP form admit remote HTTP only; host stdio remains an internal
 legacy runtime path and is not portable. The release verification lanes
@@ -225,7 +225,7 @@ actual addresses, tokens, and scopes for the instance at hand.
    connection failure means the port is not exposed.
 2. **Select the protocol version supported by the upstream endpoint.** Remote
    HTTP `2026-07-28` sends `tools/list` directly; `server/discover` is optional
-   and Meshrix.js does not issue an automatic discovery probe. Each request is
+   and Meshrix does not issue an automatic discovery probe. Each request is
    self-describing and has no initialize or session handshake. Successful
    responses may be JSON or Streamable HTTP event streams; event frames are
    parsed incrementally and the matching validated result is returned without

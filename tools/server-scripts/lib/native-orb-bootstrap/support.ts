@@ -190,7 +190,7 @@ export function buildBootstrapRuntimeConfig(publicOrigin?: unknown) : string {
 
 export function buildBootstrapSystemdUnit(layout?: any, nodeExecutable?: unknown) : string {
   return [
-    "[Unit]", "Description=Meshrix.js Core", "After=network-online.target", "Wants=network-online.target", "",
+    "[Unit]", "Description=Meshrix Core", "After=network-online.target", "Wants=network-online.target", "",
     "[Service]", "Type=simple", "UMask=0077", `WorkingDirectory=${layout.currentDirectory}`,
     `ExecStart=${nodeExecutable} --conditions=source tools/server-scripts/start-server.ts --with-ui --profile core --host 0.0.0.0 --allow-public-console --port 7228 --strict-port --data-dir ${layout.dataDirectory} --runtime-config ${layout.runtimeConfigPath}`,
     `Environment=MESHRIX_LOCAL_SECRET_MASTER_KEY_FILE=${layout.masterKeyPath}`,

@@ -101,7 +101,7 @@ function assertNoLeakText(text: any = "", label: any = "text") : any {
   assert.equal(/Bearer\s+(?!\[redacted\])(?:[A-Za-z0-9._~+/=-]{8,})/iu.test(value), false, `${label} leaked a bearer token`);
   assert.equal(/"token"\s*:\s*"(?!\[redacted\])[^"]+"/iu.test(value), false, `${label} leaked a token field`);
   assert.equal(/"X-Meshrix.js-Api-Key"\s*:\s*"(?!\[redacted\])[^"]+"/iu.test(value), false, `${label} leaked an MCP API key`);
-  assert.equal(/\bmeshrix_[A-Za-z0-9_-]{12,}\b/u.test(value), false, `${label} leaked a Meshrix.js token-like value`);
+  assert.equal(/\bmeshrix_[A-Za-z0-9_-]{12,}\b/u.test(value), false, `${label} leaked a Meshrix token-like value`);
 }
 
 function failureEvidence(error?: any) : any {
@@ -163,7 +163,7 @@ async function verifyTargetProxyTransport(target?: any) : Promise<any> {
   try {
     const profile: any = proxy.profile;
     const discover: any = await proxy.request(MCP_DISCOVER_METHOD, {}, { id: 0 });
-    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix.js");
+    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix");
     assert.equal(discover.result?.capabilities?.tools?.listChanged, true);
 
     const toolsList: any = await proxy.request("tools/list", profile.toolsListParams || {}, {

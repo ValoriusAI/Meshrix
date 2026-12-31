@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Meshrix-Platform/Meshrix.js/services/file-parser/format-convert/internal/service/testdata/sandboxprobe"
+	"github.com/ValoriusAI/Meshrix/services/file-parser/format-convert/internal/service/testdata/sandboxprobe"
 )
 
 func init() {

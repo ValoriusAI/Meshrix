@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-skill-hub-lifecycle
-description: Guide the Meshrix.js Skill Hub contribution lifecycle from submission and isolated scanning through review, publication, governed adoption, permission grants, usage, deprecation, and revocation. Use for Skill Hub storage, review workflows, downloads, installs, permissions, or statistics.
+description: Guide the Meshrix Skill Hub contribution lifecycle from submission and isolated scanning through review, publication, governed adoption, permission grants, usage, deprecation, and revocation. Use for Skill Hub storage, review workflows, downloads, installs, permissions, or statistics.
 audience: usage
 ---
 
-# Meshrix.js Skill Hub Lifecycle
+# Meshrix Skill Hub Lifecycle
 
 Read the implemented Skill Hub capability boundary in
 `packages/capabilities/src/skills/README.md` and its architecture projection in

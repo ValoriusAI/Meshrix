@@ -68,7 +68,7 @@ export const CORE_ARCHITECTURE_NODE_FACTS = Object.freeze([
     {
       moduleId: "credential-to-meshrix-client",
       parentModuleId: "credential-distribution",
-      label: "To Meshrix.js Client",
+      label: "To Meshrix Client",
       hydration: "optional",
       hydratable: true,
       functionItems: ["client credential projection", "secretRef only"]

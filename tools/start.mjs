@@ -80,12 +80,12 @@ export async function start({ root = repositoryRoot, version = process.versions.
   run = runCommand, checkPort = assertPortAvailable, log = console.log } = {}) {
   assertNodeVersion(version);
   const manifest = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
-  if (manifest.name !== 'meshrix.js') throw new Error('Run the script from a complete Meshrix.js source checkout.');
+  if (manifest.name !== 'meshrix') throw new Error('Run the script from a complete Meshrix source checkout.');
   await access(path.join(root, 'package-lock.json'));
   // Refuse a live port before npm ci can replace dependencies of a running instance.
   await checkPort();
   for (const command of startCommands(root)) {
-    log(`[Meshrix.js] ${command.id}`);
+    log(`[Meshrix] ${command.id}`);
     await run(command, { cwd: root });
   }
 }
@@ -96,7 +96,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exitCode = process.argv[2] === '--help' && process.argv.length === 3 ? 0 : 1;
   } else {
     start().catch((error) => {
-      console.error(`[Meshrix.js] ${error.message}`);
+      console.error(`[Meshrix] ${error.message}`);
       process.exitCode = error.exitCode || 1;
     });
   }

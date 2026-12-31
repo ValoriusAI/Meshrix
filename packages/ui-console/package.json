@@ -1,7 +1,7 @@
 {
   "name": "@meshrix/ui-console",
   "version": "0.5.0",
-  "description": "Reusable Vue components and browser-side helpers for Meshrix.js consoles",
+  "description": "Reusable Vue components and browser-side helpers for Meshrix consoles",
   "license": "Apache-2.0",
   "engines": {
     "node": "^22.0.0 || ^24.0.0"
@@ -122,12 +122,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js.git",
+    "url": "https://github.com/ValoriusAI/Meshrix.git",
     "directory": "packages/ui-console"
   },
-  "homepage": "https://github.com/Meshrix-Platform/Meshrix.js#readme",
+  "homepage": "https://github.com/ValoriusAI/Meshrix#readme",
   "bugs": {
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js/issues"
+    "url": "https://github.com/ValoriusAI/Meshrix/issues"
   },
   "private": true,
   "devDependencies": {

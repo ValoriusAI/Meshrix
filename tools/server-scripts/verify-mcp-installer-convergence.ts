@@ -474,7 +474,7 @@ try {
     const markerServer: any = createServer((request?: any, response?: any) : any => {
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify({
-        name: "Meshrix.js",
+        name: "Meshrix",
         interfaceVersion: "v0.0.1:mcp:interface-1",
         stableToolName: "meshrix.discovery"
       }));

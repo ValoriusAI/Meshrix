@@ -169,13 +169,13 @@ function emptyRegistry(): SecretRegistry {
 }
 
 function registryContractError()  {
-  const error = new Error("Meshrix.js local secret registry is invalid.") as LocalSecretError;
+  const error = new Error("Meshrix local secret registry is invalid.") as LocalSecretError;
   error.code = "local_secret_registry_invalid";
   return error;
 }
 
 function targetContractError(field?: unknown, message = "") {
-  const error = new Error(message || `Meshrix.js local secret target field ${field} is invalid.`) as LocalSecretError;
+  const error = new Error(message || `Meshrix local secret target field ${field} is invalid.`) as LocalSecretError;
   error.code = "local_secret_target_invalid";
   error.field = field;
   return error;
@@ -194,7 +194,7 @@ function explicitTargetId(value?: unknown, field?: unknown): string {
 function assertKnownKeys(value: unknown, allowedKeys: ReadonlySet<string>, field: string): void {
   const unknown = Object.keys(asObject(value)).find((key)  => !allowedKeys.has(key));
   if (unknown) {
-    throw targetContractError(`${field}.${unknown}`, `Meshrix.js local secret target contains an unsupported field: ${field}.${unknown}.`);
+    throw targetContractError(`${field}.${unknown}`, `Meshrix local secret target contains an unsupported field: ${field}.${unknown}.`);
   }
 }
 
@@ -202,11 +202,11 @@ function assertSecretRef(secretRef: unknown = ""): string {
   const source = typeof secretRef === "string" ? secretRef : "";
   const value = text(source);
   if (source !== value || !SECRET_REF_PATTERN.test(value)) {
-    throw targetContractError("secretRef", "Meshrix.js local secret target requires an explicit canonical secret:// reference.");
+    throw targetContractError("secretRef", "Meshrix local secret target requires an explicit canonical secret:// reference.");
   }
   const segments = value.slice("secret://".length).split("/");
   if (segments.some((segment)  => segment === "." || segment === "..")) {
-    throw targetContractError("secretRef", "Meshrix.js local secret target secretRef cannot contain relative path segments.");
+    throw targetContractError("secretRef", "Meshrix local secret target secretRef cannot contain relative path segments.");
   }
   return value;
 }
@@ -220,31 +220,31 @@ function explicitTextList(
   }: { normalize?: (value: unknown) => string; allowEmpty?: boolean } = {}
 ): string[] {
   if (!Array.isArray(value)) {
-    throw targetContractError(field, `Meshrix.js local secret target field ${field} must be an explicit array.`);
+    throw targetContractError(field, `Meshrix local secret target field ${field} must be an explicit array.`);
   }
   const normalizedValues = value.map((item)  => normalize(item));
   if (value.some((item, index)  => typeof item !== "string" || item !== normalizedValues[index])) {
-    throw targetContractError(field, `Meshrix.js local secret target field ${field} must use canonical string values.`);
+    throw targetContractError(field, `Meshrix local secret target field ${field} must use canonical string values.`);
   }
   const values = [...new Set(normalizedValues.filter(Boolean))];
   if (!allowEmpty && values.length === 0) {
-    throw targetContractError(field, `Meshrix.js local secret target field ${field} cannot be empty.`);
+    throw targetContractError(field, `Meshrix local secret target field ${field} cannot be empty.`);
   }
   if (values.length !== value.length) {
-    throw targetContractError(field, `Meshrix.js local secret target field ${field} contains an empty or duplicate value.`);
+    throw targetContractError(field, `Meshrix local secret target field ${field} contains an empty or duplicate value.`);
   }
   return values;
 }
 
 function explicitTargetScope(scope: unknown = null, { requireOrigin = false }: { requireOrigin?: boolean } = {}): SecretObject {
   if (!scope || typeof scope !== "object" || Array.isArray(scope)) {
-    throw targetContractError("scope", "Meshrix.js local secret target requires an explicit scope object.");
+    throw targetContractError("scope", "Meshrix local secret target requires an explicit scope object.");
   }
   const scopeRecord = scope as SecretObject;
   assertKnownKeys(scope, TARGET_SCOPE_KEYS, "scope");
   const serviceId = text(scopeRecord.serviceId);
   if (typeof scopeRecord.serviceId !== "string" || scopeRecord.serviceId !== serviceId || !serviceId) {
-    throw targetContractError("scope.serviceId", "Meshrix.js local secret target requires scope.serviceId.");
+    throw targetContractError("scope.serviceId", "Meshrix local secret target requires scope.serviceId.");
   }
   const scopes = explicitTextList(scopeRecord.scopes, "scope.scopes");
   const allowedHosts = explicitTextList(scopeRecord.allowedHosts, "scope.allowedHosts", {
@@ -252,7 +252,7 @@ function explicitTargetScope(scope: unknown = null, { requireOrigin = false }: {
     allowEmpty: true
   });
   if (allowedHosts.some((host)  => host === "*" || !HOST_PATTERN.test(host))) {
-    throw targetContractError("scope.allowedHosts", "Meshrix.js local secret target allowedHosts must contain exact host names or addresses.");
+    throw targetContractError("scope.allowedHosts", "Meshrix local secret target allowedHosts must contain exact host names or addresses.");
   }
   const allowedProtocols = explicitTextList(scopeRecord.allowedProtocols, "scope.allowedProtocols", {
     normalize: protocolName,
@@ -266,7 +266,7 @@ function explicitTargetScope(scope: unknown = null, { requireOrigin = false }: {
     ? explicitTextList(scopeRecord.allowedOrigins, "scope.allowedOrigins", { normalize: normalizedOrigin, allowEmpty: !originRequired })
     : [];
   if (allowedOrigins.some((origin) => !origin || !/^https?:\/\//u.test(origin)) || (originRequired && allowedOrigins.length === 0)) {
-    throw targetContractError("scope.allowedOrigins", "Meshrix.js HTTP header secrets require exact allowed origins.");
+    throw targetContractError("scope.allowedOrigins", "Meshrix HTTP header secrets require exact allowed origins.");
   }
   for (const originValue of allowedOrigins) {
     const origin = new URL(originValue);
@@ -287,7 +287,7 @@ function explicitTargetScope(scope: unknown = null, { requireOrigin = false }: {
 
 export function validateLocalSecretTarget(target: unknown = null): SecretTarget {
   if (!target || typeof target !== "object" || Array.isArray(target)) {
-    throw targetContractError("target", "Meshrix.js local secret writes require an explicit target object.");
+    throw targetContractError("target", "Meshrix local secret writes require an explicit target object.");
   }
   assertKnownKeys(target, TARGET_KEYS, "target");
   const targetRecord = target as SecretObject;
@@ -304,13 +304,13 @@ export function validateLocalSecretTarget(target: unknown = null): SecretTarget 
 function assertSecretPayload(payload: Record<string, unknown> = {})  {
   const secretPayload = asObject(payload, null);
   if (!secretPayload || Object.keys(secretPayload).length === 0) {
-    const error = new Error("Meshrix.js local secret write requires a non-empty JSON object payload.") as LocalSecretError;
+    const error = new Error("Meshrix local secret write requires a non-empty JSON object payload.") as LocalSecretError;
     error.code = "local_secret_payload_invalid";
     throw error;
   }
   const payloadBytes = Buffer.byteLength(JSON.stringify(secretPayload), "utf8");
   if (payloadBytes > MAX_SECRET_PAYLOAD_BYTES) {
-    const error = new Error(`Meshrix.js local secret payload exceeds the ${MAX_SECRET_PAYLOAD_BYTES} byte limit.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret payload exceeds the ${MAX_SECRET_PAYLOAD_BYTES} byte limit.`) as LocalSecretError;
     error.code = "local_secret_payload_too_large";
     throw error;
   }
@@ -329,7 +329,7 @@ function hasExpectedRevision(expectedRevision?: unknown): boolean {
 function parseExpectedRevision(expectedRevision?: unknown, secretRef?: unknown): number {
   const revision = Number(expectedRevision);
   if (!Number.isSafeInteger(revision) || revision < 0) {
-    const error = new Error(`Meshrix.js local secret expectedRevision is invalid for ${secretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret expectedRevision is invalid for ${secretRef}.`) as LocalSecretError;
     error.code = "local_secret_revision_invalid";
     error.secretRef = secretRef;
     error.expectedRevision = expectedRevision;
@@ -347,7 +347,7 @@ function assertExpectedRevision(
   const expected = parseExpectedRevision(expectedRevision, secretRef);
   const actual = revisionOf(entry);
   if (actual !== expected) {
-    const error = new Error(`Meshrix.js local secret revision conflict for ${secretRef}: expected ${expected}, got ${actual}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret revision conflict for ${secretRef}: expected ${expected}, got ${actual}.`) as LocalSecretError;
     error.code = "local_secret_revision_conflict";
     error.secretRef = secretRef;
     error.expectedRevision = expected;
@@ -407,7 +407,7 @@ function assertScopeTextMatch({
   if (!requested || allowed === requested) {
     return;
   }
-  const error = new Error(`Meshrix.js local secret scope denied: ${reasonCode || field}.`) as LocalSecretError;
+  const error = new Error(`Meshrix local secret scope denied: ${reasonCode || field}.`) as LocalSecretError;
   error.code = "local_secret_scope_denied";
   error.reasonCode = reasonCode || `${field}_mismatch`;
   error.field = field;
@@ -440,7 +440,7 @@ function assertScopeListIncludes({
   const deniedReason = !requested
     ? missingReasonCode || reasonCode || `${scopeField}_required`
     : reasonCode || `${scopeField}_not_allowed`;
-  const error = new Error(`Meshrix.js local secret scope denied: ${deniedReason}.`) as LocalSecretError;
+  const error = new Error(`Meshrix local secret scope denied: ${deniedReason}.`) as LocalSecretError;
   error.code = "local_secret_scope_denied";
   error.reasonCode = deniedReason;
   error.field = scopeField;
@@ -454,7 +454,7 @@ function assertSecretScopeAllowed({
 }: { entry?: SecretObject; secretRef?: string; expectedScope?: unknown } = {}): void {
   const expected = asObject(expectedScope, null);
   if (!expected) {
-    const error = new Error("Meshrix.js local secret resolution requires an explicit expected scope.") as LocalSecretError;
+    const error = new Error("Meshrix local secret resolution requires an explicit expected scope.") as LocalSecretError;
     error.code = "local_secret_scope_required";
     error.statusCode = 403;
     error.secretRef = secretRef;
@@ -462,7 +462,7 @@ function assertSecretScopeAllowed({
   }
   const unknownExpectedField = Object.keys(expected).find((key)  => !EXPECTED_SCOPE_KEYS.has(key));
   if (unknownExpectedField) {
-    const error = new Error(`Meshrix.js local secret expected scope contains an unsupported field: ${unknownExpectedField}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret expected scope contains an unsupported field: ${unknownExpectedField}.`) as LocalSecretError;
     error.code = "local_secret_scope_invalid";
     error.statusCode = 403;
     error.secretRef = secretRef;
@@ -470,14 +470,14 @@ function assertSecretScopeAllowed({
     throw error;
   }
   if (!text(expected.serviceId) || !Array.isArray(expected.requiredScopes)) {
-    const error = new Error("Meshrix.js local secret expected scope requires serviceId and requiredScopes.") as LocalSecretError;
+    const error = new Error("Meshrix local secret expected scope requires serviceId and requiredScopes.") as LocalSecretError;
     error.code = "local_secret_scope_invalid";
     error.statusCode = 403;
     error.secretRef = secretRef;
     throw error;
   }
   if (expected.origin !== undefined && !normalizedOrigin(expected.origin)) {
-    const error = new Error("Meshrix.js local secret expected origin is invalid.") as LocalSecretError;
+    const error = new Error("Meshrix local secret expected origin is invalid.") as LocalSecretError;
     error.code = "local_secret_scope_invalid";
     error.statusCode = 403;
     error.secretRef = secretRef;
@@ -583,7 +583,7 @@ function revisionValuePath(paths: SecretStorePaths, secretRef: string, revision:
 
 function assertExpectedRevisionProvided(expectedRevision: unknown, secretRef: string): number {
   if (!hasExpectedRevision(expectedRevision)) {
-    const error = new Error(`Meshrix.js local secret expectedRevision is required for ${secretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret expectedRevision is required for ${secretRef}.`) as LocalSecretError;
     error.code = "local_secret_revision_required";
     error.secretRef = secretRef;
     throw error;
@@ -594,7 +594,7 @@ function assertExpectedRevisionProvided(expectedRevision: unknown, secretRef: st
 function assertTargetIdentityMatches(entry: SecretObject, target: SecretTarget): void {
   for (const field of ["provider", "family", "authType"]) {
     if (text(entry?.[field]) === target[field]) continue;
-    const error = new Error(`Meshrix.js local secret target does not match the configured ${field}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret target does not match the configured ${field}.`) as LocalSecretError;
     error.code = "local_secret_target_mismatch";
     error.secretRef = target.secretRef;
     error.field = field;
@@ -602,7 +602,7 @@ function assertTargetIdentityMatches(entry: SecretObject, target: SecretTarget):
   }
   const configuredScope = effectiveSecretScope(entry?.metadata);
   if (JSON.stringify(configuredScope) !== JSON.stringify(target.scope)) {
-    const error = new Error("Meshrix.js local secret target scope does not match the configured binding.") as LocalSecretError;
+    const error = new Error("Meshrix local secret target scope does not match the configured binding.") as LocalSecretError;
     error.code = "local_secret_target_mismatch";
     error.secretRef = target.secretRef;
     error.field = "scope";
@@ -681,25 +681,25 @@ async function writeLocalSecret({
   const registry = await readRegistry(paths.dataDir);
   const existing = registry.refs[resolvedSecretRef] || null;
   if (operation === "initialize" && existing) {
-    const error = new Error(`Meshrix.js local secret is already configured: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is already configured: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = "local_secret_already_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (operation === "initialize" && hasExpectedRevision(expectedRevision)) {
-    const error = new Error("Meshrix.js local secret initialize does not accept expectedRevision.") as LocalSecretError;
+    const error = new Error("Meshrix local secret initialize does not accept expectedRevision.") as LocalSecretError;
     error.code = "local_secret_revision_unexpected";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (operation === "rotate" && !existing) {
-    const error = new Error(`Meshrix.js local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (operation === "rotate" && !entryResolvable(existing)) {
-    const error = new Error(`Meshrix.js local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = lifecycleStatus(existing) === "revoked" ? "local_secret_revoked" : "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
@@ -768,7 +768,7 @@ async function writeLocalSecret({
   registry.refs[resolvedSecretRef] = entry;
   const previousValuePath = existing ? localValuePathForEntry(paths, existing) : "";
   if (!mutationLock) {
-    throw new Error("Meshrix.js local secret mutation lock is required.");
+    throw new Error("Meshrix local secret mutation lock is required.");
   }
   await assertLocalSecretMutationLockOwned(mutationLock);
   await saveRegistry(paths.dataDir, registry);
@@ -831,7 +831,7 @@ export async function rotateLocalSecretMasterKey({
   nextKeyProvider = null
 }: SecretMasterKeyRotationInput = {}) {
   if (!currentKeyProvider || !nextKeyProvider) {
-    const error = new Error("Meshrix.js local secret master-key rotation requires current and next key providers.") as LocalSecretError;
+    const error = new Error("Meshrix local secret master-key rotation requires current and next key providers.") as LocalSecretError;
     error.code = "local_secret_master_key_rotation_provider_required";
     throw error;
   }
@@ -848,7 +848,7 @@ export async function rotateLocalSecretMasterKey({
         !nextKeyFact?.keyId ||
         currentKeyFact.keyId === nextKeyFact.keyId
       ) {
-        const error = new Error("Meshrix.js local secret master-key rotation requires a distinct next key.") as LocalSecretError;
+        const error = new Error("Meshrix local secret master-key rotation requires a distinct next key.") as LocalSecretError;
         error.code = "local_secret_master_key_rotation_same_key";
         throw error;
       }
@@ -873,7 +873,7 @@ export async function rotateLocalSecretMasterKey({
         const currentValuePath = localValuePathForEntry(paths, entry);
         const currentValueRecord = await readLocalSecretJson<unknown>(currentValuePath, null);
         if (!valueRecordMatchesEntry(currentValueRecord, entry, secretRef)) {
-          const error = new Error("Meshrix.js local secret master-key rotation found an invalid value record.") as LocalSecretError;
+          const error = new Error("Meshrix local secret master-key rotation found an invalid value record.") as LocalSecretError;
           error.code = "local_secret_master_key_rotation_value_invalid";
           throw error;
         }
@@ -1030,13 +1030,13 @@ async function revokeLocalSecretUnlocked({
   const registry = await readRegistry(paths.dataDir);
   const existing = registry.refs[resolvedSecretRef] || null;
   if (!existing) {
-    const error = new Error(`Meshrix.js local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (!entryResolvable(existing)) {
-    const error = new Error(`Meshrix.js local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = lifecycleStatus(existing) === "revoked" ? "local_secret_revoked" : "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
@@ -1063,7 +1063,7 @@ async function revokeLocalSecretUnlocked({
   registry.refs[resolvedSecretRef] = entry;
   const valuePath = localValuePathForEntry(paths, existing);
   if (!mutationLock) {
-    throw new Error("Meshrix.js local secret mutation lock is required.");
+    throw new Error("Meshrix local secret mutation lock is required.");
   }
   await assertLocalSecretMutationLockOwned(mutationLock);
   await saveRegistry(paths.dataDir, registry);
@@ -1114,14 +1114,14 @@ async function resolveLocalSecretPayloadRecord({
   const registry = await readRegistry(paths.dataDir);
   const entry = registry.refs[resolvedSecretRef] || null;
   if (!entry) {
-    const error = new Error(`Meshrix.js local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not configured: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (!entryResolvable(entry)) {
     const status = lifecycleStatus(entry);
-    const error = new Error(`Meshrix.js local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret is not active: ${resolvedSecretRef}`) as LocalSecretError;
     error.code = status === "revoked" ? "local_secret_revoked" : "local_secret_not_configured";
     error.secretRef = resolvedSecretRef;
     error.status = status;
@@ -1133,27 +1133,27 @@ async function resolveLocalSecretPayloadRecord({
   assertSecretScopeAllowed({ entry, secretRef: resolvedSecretRef, expectedScope });
   const storageRef = text(entry.storageRef);
   if (!storageRef.startsWith("local:")) {
-    const error = new Error(`Meshrix.js local secret storage is not local for ${resolvedSecretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret storage is not local for ${resolvedSecretRef}.`) as LocalSecretError;
     error.code = "local_secret_storage_unsupported";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   const fileName = storageRef.slice("local:".length);
   if (!fileName || fileName.includes("/") || fileName.includes("\\") || path.basename(fileName) !== fileName) {
-    const error = new Error(`Meshrix.js local secret storage ref is invalid for ${resolvedSecretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret storage ref is invalid for ${resolvedSecretRef}.`) as LocalSecretError;
     error.code = "local_secret_storage_invalid";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   if (!canonicalStorageFileName(resolvedSecretRef, revisionOf(entry), fileName)) {
-    const error = new Error(`Meshrix.js local secret storage ref is not canonical for ${resolvedSecretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret storage ref is not canonical for ${resolvedSecretRef}.`) as LocalSecretError;
     error.code = "local_secret_storage_invalid";
     error.secretRef = resolvedSecretRef;
     throw error;
   }
   const valueRecord = await readLocalSecretJson<unknown>(path.join(paths.valuesDir, fileName), null);
   if (!valueRecordMatchesEntry(valueRecord, entry, resolvedSecretRef)) {
-    const error = new Error(`Meshrix.js local secret value record does not match ${resolvedSecretRef}.`) as LocalSecretError;
+    const error = new Error(`Meshrix local secret value record does not match ${resolvedSecretRef}.`) as LocalSecretError;
     error.code = "local_secret_value_mismatch";
     error.secretRef = resolvedSecretRef;
     throw error;
@@ -1201,7 +1201,7 @@ function isOperationAuditProjectionSecretRef(value: unknown): boolean {
 
 function assertPublicSecretReference(value: unknown): void {
   if (!isOperationAuditProjectionSecretRef(value)) return;
-  const error = new Error("Meshrix.js local secret reference is not available for credential operations.") as LocalSecretError;
+  const error = new Error("Meshrix local secret reference is not available for credential operations.") as LocalSecretError;
   error.code = "local_secret_not_configured";
   throw error;
 }
@@ -1222,7 +1222,7 @@ function operationAuditProjectionSecretTarget(): SecretTarget {
 }
 
 function operationAuditProjectionKeyError(): Error & { code: string } {
-  const error = new Error("Meshrix.js operation-audit projection custody is unavailable.") as Error & { code: string };
+  const error = new Error("Meshrix operation-audit projection custody is unavailable.") as Error & { code: string };
   error.code = "operation_audit_projection_key_unavailable";
   return error;
 }

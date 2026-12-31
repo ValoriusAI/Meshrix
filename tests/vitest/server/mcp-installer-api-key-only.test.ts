@@ -113,9 +113,9 @@ describe("MCP installer API Key-only input", () : any => {
 
   it("rejects unsupported credential targets before filesystem access", async () : Promise<any> => {
     const binding = { target: "../../escaped", baseUrl: "https://meshrix.invalid" };
-    await expect(saveMcpApiKeyCredential({ ...binding, token: KEY })).rejects.toThrow(/target and Meshrix.js base URL/iu);
-    await expect(loadMcpApiKeyCredential(binding)).rejects.toThrow(/target and Meshrix.js base URL/iu);
-    await expect(deleteMcpApiKeyCredential(binding)).rejects.toThrow(/target and Meshrix.js base URL/iu);
+    await expect(saveMcpApiKeyCredential({ ...binding, token: KEY })).rejects.toThrow(/target and Meshrix base URL/iu);
+    await expect(loadMcpApiKeyCredential(binding)).rejects.toThrow(/target and Meshrix base URL/iu);
+    await expect(deleteMcpApiKeyCredential(binding)).rejects.toThrow(/target and Meshrix base URL/iu);
     expect(await fs.readdir(credentialDir)).toEqual([]);
   });
 

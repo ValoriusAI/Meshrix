@@ -1,13 +1,13 @@
-# Meshrix.js Framework Scope
+# Meshrix Framework Scope
 
-This document defines Meshrix.js's technical purpose and architecture
+This document defines Meshrix's technical purpose and architecture
 boundaries. Current implementation, verification, release, and support facts
 belong to [Status](docs/STATUS.md), [Compatibility](docs/COMPATIBILITY.md),
 and the owning technical documents.
 
 ## Purpose
 
-Meshrix.js is an open-source TypeScript and Node.js framework for composing
+Meshrix is an open-source TypeScript and Node.js framework for composing
 governed HTTP and MCP services, optional plugins, workspace capabilities, and
 operator workflows behind a single execution authority.
 
@@ -17,7 +17,7 @@ versioned protocol and Console surfaces.
 
 ## Durable outcome
 
-A Meshrix.js deployment should let an authorized user or agent discover an
+A Meshrix deployment should let an authorized user or agent discover an
 allowed operation, request it through a published boundary, satisfy any
 required policy or approval, produce no more authority or effect than was
 admitted, and receive a bounded outcome with privacy-preserving evidence.
@@ -35,23 +35,23 @@ The normative technical meaning of those requirements belongs to
 
 ## Plugin and Service extension boundary
 
-Plugins and Services both extend Meshrix.js, but they have different product
+Plugins and Services both extend Meshrix, but they have different product
 boundaries:
 
 | Dimension | Plugin | Service |
 | --- | --- | --- |
-| Relationship to Meshrix.js | A Meshrix.js-specific extension coupled to native Host contracts, lifecycle, capability registration, and interoperability. Process isolation does not make it an independent Service. | A general remote service that Meshrix.js may consume through a published, language-neutral protocol. |
-| Implementation | Must use the native Meshrix.js language and runtime: TypeScript on Node.js. | May use any programming language or runtime that implements its published service contract. |
-| Deployment and use | Is admitted and operated through the Meshrix.js plugin boundary rather than defined as a standalone general-service API. | Is independently deployable and can serve external clients directly without passing through Meshrix.js. |
-| Governance | Interoperation participates in Meshrix.js Host and governance boundaries. | Calls routed through Meshrix.js receive Meshrix.js governance; direct calls do not and remain the Service operator's responsibility. |
+| Relationship to Meshrix | A Meshrix-specific extension coupled to native Host contracts, lifecycle, capability registration, and interoperability. Process isolation does not make it an independent Service. | A general remote service that Meshrix may consume through a published, language-neutral protocol. |
+| Implementation | Must use the native Meshrix language and runtime: TypeScript on Node.js. | May use any programming language or runtime that implements its published service contract. |
+| Deployment and use | Is admitted and operated through the Meshrix plugin boundary rather than defined as a standalone general-service API. | Is independently deployable and can serve external clients directly without passing through Meshrix. |
+| Governance | Interoperation participates in Meshrix Host and governance boundaries. | Calls routed through Meshrix receive Meshrix governance; direct calls do not and remain the Service operator's responsibility. |
 
-A native Plugin may adapt an independently deployed Service into Meshrix.js.
+A native Plugin may adapt an independently deployed Service into Meshrix.
 The adapter remains a Plugin and the remote capability remains a Service;
 wrapping one does not collapse the two product boundaries.
 
 ## Fallible automation and recoverable change
 
-Meshrix.js assumes that no agent, user, plugin, controller, queue worker,
+Meshrix assumes that no agent, user, plugin, controller, queue worker,
 upstream service, or runtime component is infallible. Agent-produced plans,
 tool calls, generated outputs, and requested mutations are proposals rather
 than execution authority or current platform state. A proposal becomes
@@ -80,7 +80,7 @@ boundary. Compensation never reverses an already external unowned effect.
 
 ## Runtime boundary
 
-The Meshrix.js server runtime owns:
+The Meshrix server runtime owns:
 
 - server configuration and runtime composition;
 - authenticated protocol and console entry points;
@@ -128,7 +128,7 @@ hard-coded client catalogue.
 
 ## Documentation authorities
 
-- [Domain language](CONTEXT.md) defines Meshrix.js vocabulary.
+- [Domain language](CONTEXT.md) defines Meshrix vocabulary.
 - [Status](docs/STATUS.md) records the five current status dimensions.
 - [Compatibility](docs/COMPATIBILITY.md) records exact runtime, protocol,
   adapter, and remaining environment-qualification evidence.

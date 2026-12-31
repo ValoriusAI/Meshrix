@@ -94,7 +94,7 @@ export function appendRepairCommandLines(lines?: any, result?: any) : any {
 export function formatInstallResult(result?: any) : any {
   if (result.skipped) {
     return [
-      "Meshrix.js MCP install skipped.",
+      "Meshrix MCP install skipped.",
       "",
       result.reason || "No client configuration was changed.",
       "Run later: meshrix-mcp server-config --set --url <meshrix-url>"
@@ -102,13 +102,13 @@ export function formatInstallResult(result?: any) : any {
   }
   if (result.cancelled) {
     return [
-      "Meshrix.js MCP install cancelled.",
+      "Meshrix MCP install cancelled.",
       "",
       result.reason || "No client configuration was changed."
     ].join("\n");
   }
   const lines: any[] = [
-    result.ok ? "Meshrix.js native MCP configuration completed." : "Meshrix.js native MCP configuration completed with errors.",
+    result.ok ? "Meshrix native MCP configuration completed." : "Meshrix native MCP configuration completed with errors.",
     ""
   ];
   if (result.error) {
@@ -149,7 +149,7 @@ export function formatInstallResult(result?: any) : any {
 
 export function formatErrorResult(result?: any) : any {
   const lines: any[] = [
-    `Meshrix.js MCP ${result.command || "command"} failed.`,
+    `Meshrix MCP ${result.command || "command"} failed.`,
     "",
     `Reason: ${result.error || "Command failed."}`
   ];
@@ -163,7 +163,7 @@ export function formatErrorResult(result?: any) : any {
 
 export function formatRegisterResult(result?: any) : any {
   return [
-    "Meshrix.js MCP hub registered.",
+    "Meshrix MCP hub registered.",
     "",
     `MCP URL: ${result.mcpUrl || (result.baseUrl ? `${result.baseUrl}/mcp` : "unknown")}`,
     `Verified handshake: ${result.verifiedHandshake || "yes"}`,
@@ -176,7 +176,7 @@ export function formatRegisterResult(result?: any) : any {
 
 export function formatUninstallResult(result?: any) : any {
   const lines: any[] = [
-    result.ok ? "Meshrix.js MCP uninstall completed." : "Meshrix.js MCP uninstall completed with errors.",
+    result.ok ? "Meshrix MCP uninstall completed." : "Meshrix MCP uninstall completed with errors.",
     ""
   ];
   if (result.error) {
@@ -201,7 +201,7 @@ export function formatUninstallResult(result?: any) : any {
 export function formatDoctorResult(result?: any) : any {
   const checks: any = result.checks || {};
   const lines: any[] = [
-    result.ok ? "Meshrix.js MCP doctor passed." : "Meshrix.js MCP doctor found issues.",
+    result.ok ? "Meshrix MCP doctor passed." : "Meshrix MCP doctor found issues.",
     "",
     `  [${checks.signedDiscovery?.ok ? "OK" : "FAIL"}] Signed discovery${checks.signedDiscovery?.baseUrl ? `: ${checks.signedDiscovery.baseUrl}` : ""}`,
     `  [${checks.discovery?.ok ? "OK" : "FAIL"}] Discovery${checks.discovery?.httpUrl ? `: ${checks.discovery.httpUrl}` : ""}`,
@@ -229,16 +229,16 @@ export function formatDoctorResult(result?: any) : any {
 export function formatServerConfigResult(result?: any) : any {
   if (result.reset) {
     return [
-      "Meshrix.js MCP server config reset.",
+      "Meshrix MCP server config reset.",
       "",
       `Local registry: ${formatLocalPathForDisplay(result.path)}`,
-      "Next install will scan for a signed Meshrix.js server again."
+      "Next install will scan for a signed Meshrix server again."
     ].join("\n");
   }
   if (result.profiles) {
     const names: any = Object.keys(result.profiles);
     return [
-      "Meshrix.js MCP server config.",
+      "Meshrix MCP server config.",
       "",
       `Active profile: ${result.activeName || "(none)"}`,
       `Profiles: ${names.length ? names.join(", ") : "(none)"}`,
@@ -246,7 +246,7 @@ export function formatServerConfigResult(result?: any) : any {
     ].join("\n");
   }
   return [
-    "Meshrix.js MCP server config updated.",
+    "Meshrix MCP server config updated.",
     "",
     `Active profile: ${result.activeName || result.profile?.name || "default"}`,
     `MCP URL: ${result.profile?.mcpUrl || (result.profile?.baseUrl ? `${result.profile.baseUrl}/mcp` : "")}`,

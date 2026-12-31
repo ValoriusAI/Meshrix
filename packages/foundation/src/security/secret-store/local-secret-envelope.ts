@@ -35,7 +35,7 @@ function record(value?: unknown): SecretRecord | null {
 }
 
 function encryptionError(code = "local_secret_decryption_failed"): Error & { code: string } {
-  const error = new Error("Meshrix.js local secret encrypted value is unavailable.") as Error & { code: string };
+  const error = new Error("Meshrix local secret encrypted value is unavailable.") as Error & { code: string };
   error.code = code;
   return error;
 }

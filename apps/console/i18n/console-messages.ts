@@ -1,6 +1,6 @@
 export const consoleMessages: any = {
   "zh-CN": {
-    appTitle: "Meshrix.js 服务端控制台",
+    appTitle: "Meshrix 服务端控制台",
     loading: "正在初始化",
     connecting: "正在连接服务端…",
     close: "关闭",
@@ -391,7 +391,7 @@ export const consoleMessages: any = {
       viewInGateway: "在网关中查看",
       issueClientKey: "签发客户端密钥",
       toolTokenDecision: "工具令牌授权的是由本控制台/服务端执行的受治理操作。",
-      clientKeyDecision: "Agent 使用这里生成的连接资料接入 Meshrix.js；实际工具访问仍由操作权限控制。",
+      clientKeyDecision: "Agent 使用这里生成的连接资料接入 Meshrix；实际工具访问仍由操作权限控制。",
       toolTokenLink: "查看操作权限",
       clientKeyLink: "了解客户端密钥",
       firstCallCta: "连接一个 Agent",
@@ -605,10 +605,10 @@ export const consoleMessages: any = {
       storageFailure: "浏览器存储不可用，自动保存已停用——请手动保存。",
     },
     publishForm: {
-      credentialSaveLink: "在 Meshrix.js 中保存凭据",
+      credentialSaveLink: "在 Meshrix 中保存凭据",
       localNetworkLabel: "允许访问本机或私有网络",
       publishedServiceIdentifier: "已发布服务标识",
-      publishedServiceIdentifierHelp: "Meshrix.js 分配的固定服务标识，用于重新打开和编辑此已发布服务。它不是创建时输入的服务名称或标识，不能修改。",
+      publishedServiceIdentifierHelp: "Meshrix 分配的固定服务标识，用于重新打开和编辑此已发布服务。它不是创建时输入的服务名称或标识，不能修改。",
       localNetworkHelp: "默认关闭：本机与私有网络地址不会被调用或发现工具。仅在此服务确实位于该网络且你允许访问时开启；发布后生效。云元数据、链路本地及其他禁止地址仍不可访问。",
     },
     publishList: {
@@ -703,7 +703,7 @@ export const consoleMessages: any = {
     },
   },
   en: {
-    appTitle: "Meshrix.js Server Console",
+    appTitle: "Meshrix Server Console",
     loading: "Initializing",
     connecting: "Connecting to server...",
     close: "Close",
@@ -1094,7 +1094,7 @@ export const consoleMessages: any = {
       viewInGateway: "View in gateway",
       issueClientKey: "Issue client key",
       toolTokenDecision: "Tool tokens authorize governed operations executed from this console/server side.",
-      clientKeyDecision: "Agents use these connection details to reach Meshrix.js; Operation Permission still controls actual tool access.",
+      clientKeyDecision: "Agents use these connection details to reach Meshrix; Operation Permission still controls actual tool access.",
       toolTokenLink: "View Operation Permission",
       clientKeyLink: "About client keys",
       firstCallCta: "Connect an Agent",
@@ -1308,10 +1308,10 @@ export const consoleMessages: any = {
       storageFailure: "Browser storage is unavailable; autosave is disabled — save manually.",
     },
     publishForm: {
-      credentialSaveLink: "Save a credential in Meshrix.js",
+      credentialSaveLink: "Save a credential in Meshrix",
       localNetworkLabel: "Allow loopback or private-network access",
       publishedServiceIdentifier: "Published service identifier",
-      publishedServiceIdentifierHelp: "The immutable identifier assigned by Meshrix.js to reopen and edit this published service. It is not the name or identifier entered at creation and cannot be changed.",
+      publishedServiceIdentifierHelp: "The immutable identifier assigned by Meshrix to reopen and edit this published service. It is not the name or identifier entered at creation and cannot be changed.",
       localNetworkHelp: "Off by default: loopback and private-network addresses cannot be called or have their tools discovered. Enable only when this service is intentionally on that network and you permit access; publish to apply. Cloud metadata, link-local and other denied addresses remain blocked.",
     },
     publishList: {

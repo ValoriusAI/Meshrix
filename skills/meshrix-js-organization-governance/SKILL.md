@@ -1,12 +1,12 @@
 ---
 name: meshrix-js-organization-governance
-description: Configure organization governance on a Meshrix.js instance — import a built-in organization template, preview the draft, and publish it so organization nodes exist for API Key issuance and authorization scoping. Use when an instance reports organization governance unconfigured or when API Key issuance fails with api_key_scope_denied.
+description: Configure organization governance on a Meshrix instance — import a built-in organization template, preview the draft, and publish it so organization nodes exist for API Key issuance and authorization scoping. Use when an instance reports organization governance unconfigured or when API Key issuance fails with api_key_scope_denied.
 audience: usage
 ---
 
-# Meshrix.js Organization Governance
+# Meshrix Organization Governance
 
-This skill owns **configuring organization governance** on a Meshrix.js
+This skill owns **configuring organization governance** on a Meshrix
 instance. Organization nodes are a prerequisite for issuing scoped API Keys
 and for authorization projection; an unconfigured instance reports
 `snapshot.configured: false` and rejects key issuance with

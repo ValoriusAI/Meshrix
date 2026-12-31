@@ -319,7 +319,7 @@ async function installConsumer({ record, base, typeTools, vueTools, onStage = ()
 
   const runtimeSpecifiers: string[] = packageRuntimeSpecifiers(installedManifest);
   // The CLI package keeps legacy subpaths open instead of declaring an exports map.
-  const pollEntry = "meshrix.js/worker/poll.js";
+  const pollEntry = "meshrix/worker/poll.js";
   if (record.root) runtimeSpecifiers.push(pollEntry);
   const runtimeProbePath: any = path.join(consumerDirectory, "meshrix-runtime-exports.mjs");
   {
@@ -537,7 +537,7 @@ export async function runInstalledMcpProxy({ cwd, rootManifest }: Record<string,
   const identity = { keyId: "synthetic-installed-peer", publicKeyJwk: { crv: jwk.crv, kty: jwk.kty, x: jwk.x } };
   const serverInfo = {
     interfaceVersion: "v0.0.1:mcp:interface-1",
-    name: "Meshrix.js",
+    name: "Meshrix",
     serverId: "synthetic-mcp-peer",
     serverVersion: "1.0.0",
     stableToolName: "meshrix.discovery",
@@ -573,7 +573,7 @@ export async function runInstalledMcpProxy({ cwd, rootManifest }: Record<string,
           ...identity
         },
         server: {
-          name: "Meshrix.js",
+          name: "Meshrix",
           serverId: serverInfo.serverId,
           serverVersion: serverInfo.serverVersion,
           interfaceVersion: serverInfo.interfaceVersion,

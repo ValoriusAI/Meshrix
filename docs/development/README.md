@@ -43,7 +43,7 @@ English is the normative language of the repository's technical documentation. T
 
 ### Repository entry points
 
-`README.md` and `README.zh-CN.md` serve people deciding whether to try Meshrix.js. Each sentence should help a reader understand what it does, recognize a useful capability, see the product, start it, or find the next instruction.
+`README.md` and `README.zh-CN.md` serve people deciding whether to try Meshrix. Each sentence should help a reader understand what it does, recognize a useful capability, see the product, start it, or find the next instruction.
 
 - Describe user actions and outcomes rather than internal module names. Explain what permissions let an operator do; put grant, scope, permit, and execution-pipeline definitions in their owning reference.
 - Keep one local path that opens the Web Console. Link to deployment alternatives and detailed client configuration rather than reproducing their manuals.
@@ -88,7 +88,7 @@ These commands check different scopes; a successful documentation check is not f
 
 The canonical policy is [Governed Execution And Minimum Evidence](../architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md). It applies transitively to every maintainer-facing document, plan, workflow contract, and generated documentation projection under `docs/`, whether or not a child page repeats it. More specific documents may strengthen the policy but cannot weaken it. Generated projections inherit the rule from their canonical source and must not be hand-edited merely to duplicate this notice.
 
-Meshrix.js trusted-forwarding requirements are verifiable identity, non-amplifying authority, content integrity, and end-to-end traceability. The canonical policy owns their normative meaning.
+Meshrix trusted-forwarding requirements are verifiable identity, non-amplifying authority, content integrity, and end-to-end traceability. The canonical policy owns their normative meaning.
 
 A protected-resource or side-effect path is acceptable only when the canonical governance authority admits the exact principal, operation, resource, policy, approval, audience, and effect, and the protected sink consumes that bound permit. A transport, controller preflight, internal caller, or approval record is not independent authority. A path that has not converged on this boundary fails the Functional Release Gate.
 

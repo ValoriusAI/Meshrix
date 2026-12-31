@@ -28,5 +28,5 @@ provider request data.
 
 Endpoint addresses and credentials remain behind the Host-owned service
 reference and are not plugin configuration. Run
-`npm run verify:local-runtime-plugins` from the Meshrix.js repository root to
+`npm run verify:local-runtime-plugins` from the Meshrix repository root to
 validate, build, package, and smoke-test the runtime plugin catalog.

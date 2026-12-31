@@ -10,7 +10,7 @@ export interface LocalProjectionPaths {
 }
 
 export function defaultLocalSharedRootPath({ homeDir = os.homedir() }: LocalProjectionOptions = {}): string {
-  return path.join(homeDir, "Meshrix.js", "shared");
+  return path.join(homeDir, "Meshrix", "shared");
 }
 
 export function defaultLocalProjectionRootPath(_provider: unknown = "", options: LocalProjectionOptions = {}): string {

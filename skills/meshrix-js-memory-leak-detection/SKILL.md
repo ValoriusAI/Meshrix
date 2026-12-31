@@ -4,7 +4,7 @@ description: Design, implement, and run bounded real-service memory-leak verific
 audience: development
 ---
 
-# Meshrix.js Memory Leak Detection
+# Meshrix Memory Leak Detection
 
 Treat memory-leak verification as a release gate, not an optional diagnostic.
 Read [the real-service gate reference](references/real-service-memory-gate.md)
@@ -38,7 +38,7 @@ before designing, changing, or interpreting a gate.
   a dependency cache, installation root, workspace root, home directory, or an
   unresolved path.
 
-## Meshrix.js executable example
+## Meshrix executable example
 
 Plan and run the catalog-backed real-service gate:
 

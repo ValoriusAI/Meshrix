@@ -40,6 +40,6 @@ export async function adapterDescriptors() {
     }
     descriptors.push({ root, descriptor, packageJson });
   }
-  if (!bundled.has(kitPackage.name)) throw new Error("Client adapter kit is not bundled with meshrix.js");
+  if (!bundled.has(kitPackage.name)) throw new Error("Client adapter kit is not bundled with meshrix");
   return descriptors;
 }

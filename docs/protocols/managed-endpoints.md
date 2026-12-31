@@ -21,7 +21,7 @@ protocol revision, before either implementation ships it.
 Use `parseManagedPollRequest` to validate a managed worker poll request:
 
 ```ts
-import { parseManagedPollRequest, type ManagedPollPolicy } from "meshrix.js/worker/poll.js";
+import { parseManagedPollRequest, type ManagedPollPolicy } from "meshrix/worker/poll.js";
 
 const policy: ManagedPollPolicy = { maxBatchSize: 8, nullAsMissing: true };
 const poll = parseManagedPollRequest({ batchSize: 0 }, policy);

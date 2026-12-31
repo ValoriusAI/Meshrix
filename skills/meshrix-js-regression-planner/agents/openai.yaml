@@ -1,4 +1,4 @@
 interface:
-  display_name: "Meshrix.js Regression Planner"
+  display_name: "Meshrix Regression Planner"
   short_description: "Select the minimal safe verification closure"
-  default_prompt: "Use $meshrix-js-regression-planner to handle this Meshrix.js task through its canonical owner and validation path."
+  default_prompt: "Use $meshrix-js-regression-planner to handle this Meshrix task through its canonical owner and validation path."

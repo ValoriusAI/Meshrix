@@ -33,7 +33,7 @@ function checkedBaseUrl(input: unknown): string {
   const url = typeof input === "string" ? normalizeBaseUrl(input) : "";
   const parsed = URL.parse(url);
   if (!parsed || !/^https?:\/\//iu.test(url) || parsed.username || parsed.password || parsed.search || parsed.hash) {
-    throw new Error("Invalid Meshrix.js MCP base URL.");
+    throw new Error("Invalid Meshrix MCP base URL.");
   }
   return url;
 }
@@ -87,7 +87,7 @@ export async function registryBaseUrls(options: Record<string, any> = {}): Promi
   const { activeName, profiles = {} } = payload?.serverConfig ?? {};
   if (!profiles || typeof profiles !== "object" || Array.isArray(profiles) ||
       (activeName !== undefined && typeof activeName !== "string")) {
-    throw new Error("Invalid Meshrix.js MCP server profile configuration.");
+    throw new Error("Invalid Meshrix MCP server profile configuration.");
   }
   if (activeName) {
     return [checkedBaseUrl(profiles[activeName]?.baseUrl)];
@@ -98,16 +98,16 @@ export async function registryBaseUrls(options: Record<string, any> = {}): Promi
   const endpoint = server
     ? server.httpUrl ?? server.url
     : payload?.discovery?.preferredHttpDiscoveryUrl ?? payload?.discovery?.preferredApiDiscoveryUrl;
-  if (server && !endpoint) throw new Error("Invalid Meshrix.js MCP server endpoint.");
+  if (server && !endpoint) throw new Error("Invalid Meshrix MCP server endpoint.");
   if (endpoint !== undefined) {
     return [baseUrlFromEndpoint(checkedBaseUrl(endpoint))];
   }
 
   const names = Object.keys(profiles);
   if (names.length === 1) return [checkedBaseUrl(profiles[names[0]]?.baseUrl)];
-  if (names.length > 1) throw new Error("Select a Meshrix.js MCP profile with server-config --switch.");
+  if (names.length > 1) throw new Error("Select a Meshrix MCP profile with server-config --switch.");
   if (Object.hasOwn(options, "discovery-file")) {
-    throw new Error("No Meshrix.js MCP server configured in the discovery file.");
+    throw new Error("No Meshrix MCP server configured in the discovery file.");
   }
   return [];
 }
@@ -130,14 +130,14 @@ export async function fetchMeshrixDiscovery(baseUrl?: any) : Promise<any> {
   const identity: any = payload.identity || null;
   if (
     !result.ok ||
-    payload.name !== "Meshrix.js" ||
+    payload.name !== "Meshrix" ||
     payload.interfaceVersion !== MCP_INTERFACE_VERSION ||
     payload.stableToolName !== MCP_STABLE_TOOL_NAME ||
     identity?.algorithm !== "Ed25519" ||
     !identity?.publicKeyJwk ||
     !payload.handshake?.url
   ) {
-    throw new Error("not an Meshrix.js MCP discovery response");
+    throw new Error("not a Meshrix MCP discovery response");
   }
   return { payload, status: result.status };
 }
@@ -164,14 +164,14 @@ export async function verifyMeshrixHandshake(baseUrl?: any, discovery?: any) : P
     result.payload?.ok !== true ||
     payload.schemaVersion !== "v0.0.1:mcp:handshake-1" ||
     payload.nonce !== nonce ||
-    payload.server?.name !== "Meshrix.js" ||
+    payload.server?.name !== "Meshrix" ||
     payload.server?.interfaceVersion !== MCP_INTERFACE_VERSION ||
     payload.server?.stableToolName !== MCP_STABLE_TOOL_NAME ||
     payload.identity?.keyId !== discovery.identity?.keyId ||
     signature.algorithm !== "Ed25519" ||
     !verifyMcpHandshakeSignature({ publicKeyJwk, payload, signature: signature.value })
   ) {
-    throw new Error("Meshrix.js MCP handshake signature verification failed");
+    throw new Error("Meshrix MCP handshake signature verification failed");
   }
   return {
     ok: true,
@@ -208,14 +208,14 @@ export async function discoverMeshrixHub(options: Record<string, any> = {}) : Pr
   return {
     ok: false,
     attempts,
-    reason: "No signed Meshrix.js MCP hub was discovered on this device."
+    reason: "No signed Meshrix MCP hub was discovered on this device."
   };
 }
 
 export async function optionsWithDiscoveredBaseUrl(options: Record<string, any> = {}) : Promise<any> {
   const discovered: any = await discoverMeshrixHub(options);
   if (!discovered.ok) {
-    throw new Error(`${discovered.reason} Use --url only if you know the Meshrix.js base URL; it will still be handshake-verified.`);
+    throw new Error(`${discovered.reason} Use --url only if you know the Meshrix base URL; it will still be handshake-verified.`);
   }
   return {
     ...options,
@@ -276,7 +276,7 @@ export async function ensureService(baseUrl?: any) : Promise<any> {
     || metadata.interfaceVersion !== MCP_INTERFACE_VERSION
     || metadata.stableToolName !== MCP_STABLE_TOOL_NAME
   ) {
-    throw new Error(`Meshrix.js MCP is not available at ${baseUrl}/mcp.`);
+    throw new Error(`Meshrix MCP is not available at ${baseUrl}/mcp.`);
   }
   return discover;
 }
@@ -286,7 +286,7 @@ function assertApiKeyTransport(baseUrl?: any) : any {
   try {
     destination = new URL(normalizeBaseUrl(baseUrl));
   } catch {
-    throw new Error("API Key requests require a valid Meshrix.js destination.");
+    throw new Error("API Key requests require a valid Meshrix destination.");
   }
   if (destination.username || destination.password) {
     throw new Error("API Key requests cannot use credentials embedded in the destination URL.");

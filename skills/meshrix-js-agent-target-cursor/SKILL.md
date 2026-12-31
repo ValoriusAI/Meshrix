@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-cursor
-description: Locate Cursor Agent CLI configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Cursor Agent CLI configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -14,7 +14,7 @@ audience: usage
 Source: [vendor reference](https://cursor.com/docs/cli/reference/configuration). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 This target has no entry in the current packaged MCP adapter catalog at
 `packages/protocols/mcp/adapter/gateway-installer/mcp-release-targets.ts`.

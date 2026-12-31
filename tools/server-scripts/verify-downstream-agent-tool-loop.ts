@@ -254,7 +254,7 @@ async function runScenarioTurn({ client, turn, requestId, target, observed }: Re
     const profile: any = client.profile;
     const discover: any = await client.request(MCP_DISCOVER_METHOD, {}, { id: requestId, timeoutMs: 60000 });
     assert.equal(proxyResponseOk(discover), true, JSON.stringify(safeEvidence(discover)));
-    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix.js");
+    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix");
     observed.discovered = true;
     observed.clientProtocolProfile = {
       target: profile.target,
@@ -266,7 +266,7 @@ async function runScenarioTurn({ client, turn, requestId, target, observed }: Re
       framing: profile.framing
     };
     return {
-      serverName: "Meshrix.js",
+      serverName: "Meshrix",
       discovered: true,
       clientProtocolProfile: observed.clientProtocolProfile
     };

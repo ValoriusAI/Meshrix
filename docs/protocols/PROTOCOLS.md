@@ -1,6 +1,6 @@
 # Protocols
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](../architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
@@ -45,7 +45,7 @@ HTTP or MCP as registered operations.
 | Storage operations | `packages/foundation/src/storage/` for storage contracts and providers; server-runtime owns server runtime state. |
 | Cross-layer binding | `packages/server-runtime` only. |
 
-Optional first-party MCP client-adapter components ship with `meshrix.js` and are selected explicitly by the installer. The client applications remain independent products; adapters do not install or update them.
+Optional first-party MCP client-adapter components ship with `meshrix` and are selected explicitly by the installer. The client applications remain independent products; adapters do not install or update them.
 
 There are no documentation-only protocol package roots for checkpoint, console, or storage. A protocol
 directory owns executable transport or normalization code; runtime state and persistence remain with
@@ -75,7 +75,7 @@ declare `mcpOutlet` and do not contribute to the categorized outlet summary.
 
 Published operations choose one explicit request representation; HTTP operations
 may omit the response representation when they want governed native passthrough.
-Meshrix.js then applies the bounded opaque-stream response default, including the
+Meshrix then applies the bounded opaque-stream response default, including the
 response size limit and transport-header allowlist. JSON-RPC operations still
 declare a structured response representation.
 The native HTTP surface
@@ -162,7 +162,7 @@ boundary, not a client-product-specific protocol. Initialization establishes
 only the local protocol; upstream availability and API Key authorization
 remain enforced by tool discovery and invocation.
 
-The `meshrix.js` package's `meshrix-mcp` executable and the offline portable
+The `meshrix` package's `meshrix-mcp` executable and the offline portable
 MCP component both depend on the shared `http-mcp-adapter-client-wire`
 contract, not the server protocol-owner module. Portable vendor assembly copies
 that module next to the existing constants vendor file. A connector that has
@@ -185,7 +185,7 @@ notification stream described above, not the former query-string registration.
 
 ## Delegated MCP Child Calls
 
-Targets that call Meshrix.js MCP on behalf of a parent operation use a `delegated-mcp-child` grant. The MCP request carries the canonical child binding in `delegatedMcp.childOperation` or `delegatedChildOperation`, or through the corresponding headers:
+Targets that call Meshrix MCP on behalf of a parent operation use a `delegated-mcp-child` grant. The MCP request carries the canonical child binding in `delegatedMcp.childOperation` or `delegatedChildOperation`, or through the corresponding headers:
 
 - `X-Meshrix.js-Delegated-Mcp-Grant-Id`
 - `X-Meshrix.js-Delegated-Session-Id`
@@ -202,7 +202,7 @@ The MCP adapter compares every request binding field with the authenticated gran
 
 The platform downstream adapter target scope is OpenClaw, Codex, Claude Code,
 Antigravity, OpenCode, Pi, and Kimi CLI. Their optional first-party adapter
-components are private modules bundled with `meshrix.js` and operate through
+components are private modules bundled with `meshrix` and operate through
 the bounded JSON-stdio protocol only after an explicit target action. The
 client applications remain independent products. The installer owns the selected
 registration transaction; native registrations reference caller-selected external
@@ -210,7 +210,7 @@ credential custody and do not require a shared device credential store. Supporte
 and unqualified combinations are listed in [Compatibility](../COMPATIBILITY.md).
 
 MCP user-device installation uses the `meshrix-mcp` executable shipped by the
-`meshrix.js` Node.js package. That CLI is the single implementation of argument
+`meshrix` Node.js package. That CLI is the single implementation of argument
 validation, credential handling, signed discovery, local client search, client
 configuration, registration, and uninstall. The verified portable archive
 contains the same CLI and Node runtime behind a small POSIX or PowerShell

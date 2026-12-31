@@ -11,7 +11,7 @@ const { consoleState, msg, tt } = useConsoleSideNavContext();
   <div class="brand-block" :class="{ 'is-loading': !consoleState }">
     <MeshrixJsMark class="brand-mark" />
     <div class="brand-text">
-      <h1>Meshrix.js</h1>
+      <h1>Meshrix</h1>
       <p class="brand-subtitle">
         <span v-if="!consoleState" class="brand-loading-label" aria-live="polite">
           {{ msg.loading }}

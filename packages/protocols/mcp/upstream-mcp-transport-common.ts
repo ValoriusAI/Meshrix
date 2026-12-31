@@ -176,7 +176,7 @@ export function initializeParams(config: Record<string, any> = {}) : any {
     protocolVersion: requestedProtocolVersion(config),
     capabilities: {},
     clientInfo: {
-      name: "Meshrix.js Upstream MCP Gateway",
+      name: "Meshrix Upstream MCP Gateway",
       version: MCP_NPM_PACKAGE_VERSION
     }
   };

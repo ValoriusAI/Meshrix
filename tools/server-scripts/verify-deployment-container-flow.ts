@@ -308,7 +308,7 @@ async function waitForServerReady(timeoutMs: any = 150_000) : Promise<any> {
       const response: any = await fetch(`${baseUrl}/api/mcp/discovery`, { headers: { "Cache-Control": "no-store" } });
       if (response.status === 200) {
         const payload: any = await response.json();
-        if (payload?.server?.name === "Meshrix.js" || payload?.name === "Meshrix.js" || payload?.mcpUrl) {
+        if (payload?.server?.name === "Meshrix" || payload?.name === "Meshrix" || payload?.mcpUrl) {
           return { ready: true, waitedMs: Date.now() - started };
         }
       }
@@ -778,7 +778,7 @@ try {
     const readiness: any = await waitForServerReady();
     const containerHealth: any = waitForContainerHealthy();
     const discover: any = await mcp(MCP_DISCOVER_METHOD, {}, { id: 1 });
-    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix.js");
+    assert.equal(discover.result?._meta?.[MCP_META_SERVER_INFO]?.name, "Meshrix");
     const inspected: any = inspectContainer();
     assert.equal(inspected.Image, expectedImageId);
     assert.equal(inspected.Config?.User, "10001:10001");

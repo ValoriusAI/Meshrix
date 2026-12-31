@@ -14,12 +14,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js.git",
+    "url": "https://github.com/ValoriusAI/Meshrix.git",
     "directory": "plugins/agents/opencode"
   },
-  "homepage": "https://github.com/Meshrix-Platform/Meshrix.js#readme",
+  "homepage": "https://github.com/ValoriusAI/Meshrix#readme",
   "bugs": {
-    "url": "https://github.com/Meshrix-Platform/Meshrix.js/issues"
+    "url": "https://github.com/ValoriusAI/Meshrix/issues"
   },
   "description": "JSON-stdio MCP client adapter for OpenCode.",
   "private": true,

@@ -8,7 +8,7 @@ export async function runNativeOrbDeploymentStage(context?: any) : Promise<any> 
     probe = await probeNativeOrbOrigin(context.parsed.publicOrigin);
   }
   if (!probe.healthOk || !probe.consoleOk) {
-    failNativeOrbDeployment("native_orb_verification_failed", "Native Meshrix.js instance did not become healthy.");
+    failNativeOrbDeployment("native_orb_verification_failed", "Native Meshrix instance did not become healthy.");
   }
   const activeWorkingDirectory: any = orbText(context.parsed.machine, [
     "systemctl", "--user", "show", context.unit, "-p", "WorkingDirectory", "--value",

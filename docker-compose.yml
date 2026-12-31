@@ -1,5 +1,5 @@
 # ==============================================================================
-# Meshrix.js Docker Compose
+# Meshrix Docker Compose
 #
 # Usage:
 #   docker compose up -d

@@ -1,21 +1,21 @@
 ---
 name: meshrix-js
-description: Meshrix.js technical scope and specialist skill routing. Use the developer handbook for repository changes and the user handbook for operating an instance.
+description: Meshrix technical scope and specialist skill routing. Use the developer handbook for repository changes and the user handbook for operating an instance.
 audience: usage
 ---
 
-# Meshrix.js
+# Meshrix
 
 ## Product and authority
 
-Meshrix.js is an open-source TypeScript and Node.js framework for governed
+Meshrix is an open-source TypeScript and Node.js framework for governed
 HTTP and MCP services. This repository defines its implementation and
 technical boundaries. Source availability does not establish registry
 publication or support for a particular artifact and environment; cite exact
 release evidence for those claims. Never disclose credentials, personal or
 machine identity, private deployment details, or runtime payloads.
 
-Authoritative Meshrix.js skills live in this repository's `skills/` directory.
+Authoritative Meshrix skills live in this repository's `skills/` directory.
 Each skill declares `audience: usage` or `audience: development` in its
 YAML frontmatter. Usage skills ship with installs and offline projections
 (`npm run pack:usage-skills` → `build/usage-skills`); development skills stay
@@ -28,7 +28,7 @@ continue authorized work.
 Keep architecture and dependency ownership aligned with the registries and
 layer boundaries in `docs/architecture/ARCHITECTURE.md`. External libraries
 may provide implementation primitives; protocol, authorization, state,
-storage, audit, and runtime decisions remain with their registered Meshrix.js
+storage, audit, and runtime decisions remain with their registered Meshrix
 owners.
 
 ## Route the task
@@ -64,6 +64,6 @@ to review routing and observable outcomes after changing an entry or helper.
 A Plugin is a target-specific native TypeScript/Node.js extension coupled to
 Host contracts, lifecycle, capability registration, and interoperability.
 Process isolation does not make it a Service. A Service exposes an independent,
-language-neutral remote contract and can serve clients without Meshrix.js.
+language-neutral remote contract and can serve clients without Meshrix.
 Direct Service access belongs to its own operator's governance. A native
 Plugin may adapt a Service without merging the two boundaries.

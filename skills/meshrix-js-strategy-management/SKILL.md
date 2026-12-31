@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-strategy-management
-description: Guide Meshrix.js deterministic policy preview for workflows, agents, routes, queues, and tools. Use for strategy preview, explanation, policy revision binding, dry-run boundaries, or strategy-management verification.
+description: Guide Meshrix deterministic policy preview for workflows, agents, routes, queues, and tools. Use for strategy preview, explanation, policy revision binding, dry-run boundaries, or strategy-management verification.
 audience: development
 ---
 
-# Meshrix.js Strategy Management
+# Meshrix Strategy Management
 
 This skill covers the currently implemented policy-preview capability line. Do not describe future rollout or rollback work as present behavior. Read `docs/functionality/STRATEGY-MANAGEMENT.md`.
 

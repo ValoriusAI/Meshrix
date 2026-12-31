@@ -5,7 +5,7 @@
 PDF rendering uses LibreOffice Writer. The service does not persist uploads or
 depend on Meshrix Core internals.
 
-This service is distributed under Apache-2.0 as part of the Meshrix.js
+This service is distributed under Apache-2.0 as part of the Meshrix
 repository-local service tree. See
 the local [`LICENSE`](LICENSE).
 

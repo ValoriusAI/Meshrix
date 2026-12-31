@@ -12,7 +12,7 @@ editing it. Repository location does not merge its lifecycle with Core.
 | Format conversion Service | `services/file-parser/format-convert/README.md`, `go.mod`, and `scripts/acceptance.py` within that service | Service-owned Go tests and the separately authorized acceptance program |
 
 First-party Agent MCP adapters are private runtime components, not
-independently published npm packages. `meshrix.js` declares their npm bundle
+independently published npm packages. `meshrix` declares their npm bundle
 dependencies, and the portable connector includes the same adapters plus their
 shared kit in its declared runtime closure. Both consumers use standard Node
 package resolution and call a selected component only for an explicit target

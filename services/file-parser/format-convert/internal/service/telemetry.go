@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const instrumentationName = "github.com/Meshrix-Platform/Meshrix.js/services/file-parser/format-convert"
+const instrumentationName = "github.com/ValoriusAI/Meshrix/services/file-parser/format-convert"
 
 type handlerOptions struct {
 	metricsHandler http.Handler

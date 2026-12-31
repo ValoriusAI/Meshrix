@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-api-key-issuance
-description: Issue an organization-scoped Meshrix.js API Key with an explicitly selected policy and private credential delivery. Use when a downstream MCP client needs a new key; diagnose existing access before issuing another.
+description: Issue an organization-scoped Meshrix API Key with an explicitly selected policy and private credential delivery. Use when a downstream MCP client needs a new key; diagnose existing access before issuing another.
 audience: usage
 ---
 
-# Meshrix.js API Key Issuance
+# Meshrix API Key Issuance
 
 Use the authenticated Operation Permission API for an authorized key request.
 The actor needs `auth:admin`. Existing authorization for the same instance,

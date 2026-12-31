@@ -471,7 +471,7 @@ export async function writeSecretServiceRecord(
     [
       "store",
       "--label",
-      `Meshrix.js Capability Binding Guard ${safeAlias(alias)}`,
+      `Meshrix Capability Binding Guard ${safeAlias(alias)}`,
       ...secretToolAttributes(alias),
     ],
     { input: JSON.stringify(record) },

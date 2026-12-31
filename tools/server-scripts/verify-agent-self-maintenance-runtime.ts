@@ -386,7 +386,7 @@ for (const dependencies of [packageManifest.dependencies, packageManifest.option
     invariant(typeof spec === "string", "artifact_dependency_spec_invalid");
     const target = spec.startsWith("npm:") ? spec.slice(4) : name;
     invariant(
-      target !== "meshrix.js" && !target.startsWith("meshrix.js@") && !target.startsWith("@meshrix/"),
+      target !== "meshrix" && !target.startsWith("meshrix@") && !target.startsWith("@meshrix/"),
       "artifact_must_not_import_meshrix_runtime_packages"
     );
   }

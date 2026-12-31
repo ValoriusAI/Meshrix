@@ -132,7 +132,7 @@ export async function prepareInstallabilityConsumer({
   consumerDirectory,
   packageRecord,
   devDependencies = {},
-  allowScripts = packageRecord?.name === "meshrix.js" ? { "better-sqlite3": true } : {}
+  allowScripts = packageRecord?.name === "meshrix" ? { "better-sqlite3": true } : {}
 }: Record<string, any>) : Promise<void> {
   const name: any = String(packageRecord?.name || "");
   const version: any = String(packageRecord?.version || "");
@@ -225,7 +225,7 @@ const GATEWAY_CLI_PACKAGE_NAME: any = "@meshrix/lite";
 const EXPECTED_PUBLIC_PACKAGES: readonly string[] = Object.freeze([
   "@meshrix/kernel",
   GATEWAY_CLI_PACKAGE_NAME,
-  "meshrix.js"
+  "meshrix"
 ]);
 
 function sortedUnique(values: any[]) : string[] {

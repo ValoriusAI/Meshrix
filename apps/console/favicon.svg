@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="150 0 320 320" fill="none" shape-rendering="geometricPrecision" role="img" aria-labelledby="title desc">
   <title id="title">Meshrix</title>
-  <desc id="desc">Meshrix-Platform cube gateway mark</desc>
+  <desc id="desc">Meshrix cube gateway mark</desc>
   <defs>
     <mask id="outside-gateway" x="190" y="25" width="240" height="270" maskUnits="userSpaceOnUse" style="mask-type:luminance">
       <rect x="190" y="25" width="240" height="270" fill="#fff"/>

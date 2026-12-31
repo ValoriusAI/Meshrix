@@ -167,4 +167,4 @@ jobs:
             peeled=$ref_sha
           fi
           test "$peeled" = "${{ github.sha }}" || { echo "release tag $RELEASE_TAG no longer points at ${{ github.sha }}; refusing to update"; exit 1; }
-          gh release create "$RELEASE_TAG" --title "Meshrix.js $RELEASE_TAG" --generate-notes || gh release view "$RELEASE_TAG" >/dev/null
+          gh release create "$RELEASE_TAG" --title "Meshrix $RELEASE_TAG" --generate-notes || gh release view "$RELEASE_TAG" >/dev/null

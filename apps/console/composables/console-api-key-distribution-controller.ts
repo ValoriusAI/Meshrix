@@ -106,7 +106,7 @@ const CONNECTOR_TOKEN_ENV = "MESHRIX_MCP_TOKEN";
 /**
  * Copy-paste-runnable connector configuration for a frozen MCP client target
  * (mirrors the gateway installer MCP_CLIENT_TARGETS). Honest facts only: the
- * target's trusted adapter coordinate, the canonical Meshrix.js MCP server config
+ * target's trusted adapter coordinate, the canonical Meshrix MCP server config
  * shape (MCP discovery), and the token env channel. No invented
  * flags. Unknown targets return "" — the consumer renders guidance only.
  */
@@ -134,7 +134,7 @@ export function buildConnectorConfigSnippet(
   if (!targetEntry) {
     return "";
   }
-  const connectorCommand = `npx --yes --package meshrix.js@${packageManifest.version} meshrix-mcp install --target ${targetEntry.value} --json`;
+  const connectorCommand = `npx --yes --package meshrix@${packageManifest.version} meshrix-mcp install --target ${targetEntry.value} --json`;
   const audience = resolveServerAudience(preferredServerAudience) || `127.0.0.1:${DEFAULT_API_PORT}`;
   const scheme = typeof window !== "undefined" && window.location?.protocol === "https:" ? "https:" : "http:";
   const config = {
@@ -152,13 +152,13 @@ export function buildConnectorConfigSnippet(
     },
   };
   return [
-    `# ${targetEntry.label} — Meshrix.js MCP connector`,
+    `# ${targetEntry.label} — Meshrix MCP connector`,
     `# Install the ${targetEntry.label} connector: ${connectorCommand}`,
     `# Key identifier: ${keyMaterial.keyId}`,
     `# Key prefix: ${keyMaterial.displayPrefix}`,
     `# The one-time key is never embedded in this config. Set it first:`,
     `#   export ${CONNECTOR_TOKEN_ENV}=${CONNECTOR_SNIPPET_SECRET_PLACEHOLDER}`,
-    `# Register the Meshrix.js server with ${targetEntry.label}:`,
+    `# Register the Meshrix server with ${targetEntry.label}:`,
     JSON.stringify(config, null, 2),
   ].join("\n");
 }

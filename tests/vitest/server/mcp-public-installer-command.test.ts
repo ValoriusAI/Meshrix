@@ -13,7 +13,7 @@ describe("public MCP install command metadata", () => {
   it("uses the shipped npm Node bin for discovery, clients, errors and upgrades", () => {
     const listenUrl = "http://127.0.0.1:7228";
     const discovery = buildMeshrixMcpDiscovery({ listenUrl });
-    const baseCommand = `npx --yes --package meshrix.js@${packageManifest.version} meshrix-mcp`;
+    const baseCommand = `npx --yes --package meshrix@${packageManifest.version} meshrix-mcp`;
 
     expect(npmMcpCommand("install", listenUrl)).toBe(`${baseCommand} install --url '${listenUrl}'`);
     expect(discovery.localDiscovery.entrypoint.command)

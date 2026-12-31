@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-antigravity
-description: Locate Antigravity configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Antigravity configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Vendor MCP configuration uses `$HOME/.gemini/config/mcp_config.json` globally or `.agents/mcp_config.json` in the selected workspace.
-- IDE and CLI MCP configuration are vendor capabilities; they do not establish a Meshrix.js Hook conversation bridge or a history-store schema.
+- IDE and CLI MCP configuration are vendor capabilities; they do not establish a Meshrix Hook conversation bridge or a history-store schema.
 
 Source: [vendor reference](https://antigravity.google/docs/mcp). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 The current `plugins/agents/antigravity/adapter.mjs` accepts `client.configPath` or `client.configRoot`. Its fallback is `$HOME/.gemini/antigravity/mcp_config.json`, which differs from the current vendor global path. Pass the selected active file explicitly when installing into a current client; do not write an alternate configuration merely because a fallback exists.
 

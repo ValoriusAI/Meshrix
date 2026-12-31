@@ -2,7 +2,7 @@
 
 <img src="assets/brand/logo.svg" alt="" width="64" />
 
-# Meshrix.js
+# Meshrix
 
 **用于构建受治理 HTTP 与 MCP 服务的开源 TypeScript 框架。**
 
@@ -29,17 +29,17 @@
 发布后，可通过 npm 安装并启动：
 
 ```bash
-npm install --global meshrix.js
+npm install --global meshrix
 meshrix-server --with-ui --data-dir <server-data-dir>
 ```
 
-使用 npm 12 时，需显式允许原生依赖的安装脚本：`npm install --global --allow-scripts=better-sqlite3 meshrix.js`。项目内安装方式见 [npm 安装说明](docs/RUNBOOK.md#npm-installation)。
+使用 npm 12 时，需显式允许原生依赖的安装脚本：`npm install --global --allow-scripts=better-sqlite3 meshrix`。项目内安装方式见 [npm 安装说明](docs/RUNBOOK.md#npm-installation)。
 
 主包包含控制台、`meshrix`、`meshrix-server`、`meshrix-mcp` 命令和可选的第一方客户端适配器，无需单独安装连接器包。服务与客户端共用同一个 origin；对外访问需要按照[运行手册](docs/RUNBOOK.md#container-startup)配置 TLS 和 trusted proxy。
 
 首发前，可以试用当前源码：
 
-[下载并解压源码](https://github.com/ValoriusAI/Meshrix.js/archive/refs/heads/nightly.zip)（pre-release），安装 Node.js 24 和 npm，在项目目录运行：
+[下载并解压源码](https://github.com/ValoriusAI/Meshrix/archive/refs/heads/nightly.zip)（pre-release），安装 Node.js 24 和 npm，在项目目录运行：
 
 ```bash
 node tools/start.mjs
@@ -55,4 +55,4 @@ node tools/start.mjs
 
 ---
 
-[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/ValoriusAI/Meshrix.js/issues) · [安全](SECURITY.md) · [Apache-2.0 许可证](LICENSE)
+[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/ValoriusAI/Meshrix/issues) · [安全](SECURITY.md) · [Apache-2.0 许可证](LICENSE)

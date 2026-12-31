@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-pi
-description: Locate Pi configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Pi configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -14,7 +14,7 @@ audience: usage
 Source: [vendor reference](https://pi.dev/docs/latest/settings). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 The current `plugins/agents/pi/adapter.mjs` installs a Pi extension and writes the selected connector configuration. `plugins/agents/pi/extension.mjs` owns that extension; this is a different boundary from the vendor settings file. Use the adapter's `client.configPath` when selecting connector storage.
 

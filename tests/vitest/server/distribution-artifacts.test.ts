@@ -80,11 +80,11 @@ describe("materialized product distribution", () => {
   });
 
   it("fresh product build, real npm release packs and source archive contain no executable benchmark", async () => {
-    expect(prepared.packages.map(item => item.name).sort()).toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix.js"]);
+    expect(prepared.packages.map(item => item.name).sort()).toEqual(["@meshrix/kernel", "@meshrix/lite", "meshrix"]);
     for (const artifact of prepared.packages) {
       const entries = tar(["-tf", artifact.tarballPath]);
       assertClean(entries);
-      if (artifact.name === "meshrix.js") {
+      if (artifact.name === "meshrix") {
         for (const [bin, entry] of Object.entries({ meshrix: "dist/apps/server/bin/meshrix.js", "meshrix-server": "dist/tools/server-scripts/start-server.js", "meshrix-mcp": "dist/apps/server/bin/meshrix-mcp.js" })) {
           expect(await stat(resolve(root, entry))).toBeDefined();
           expect(entries, `root archive must include ${bin}`).toContain(`package/${entry}`);
@@ -132,7 +132,7 @@ describe("materialized product distribution", () => {
       const require = createRequire(join(consumer, "probe.cjs"));
       expect(() => require.resolve("meshrix-node-benchmark")).toThrow();
       if (artifact.name === "@meshrix/kernel") {
-        expect(() => require.resolve("meshrix.js/package.json")).toThrow();
+        expect(() => require.resolve("meshrix/package.json")).toThrow();
         const env = { ...process.env };
         delete env.NODE_OPTIONS;
         const imported = spawnSync(process.execPath, ["--input-type=module", "-e",
@@ -140,7 +140,7 @@ describe("materialized product distribution", () => {
           { cwd: consumer, env, encoding: "utf8" });
         expect(imported.status, "Gateway must load from its own tarball without the root product").toBe(0);
       } else {
-        expect(() => require.resolve("meshrix.js/package.json")).not.toThrow();
+        expect(() => require.resolve("meshrix/package.json")).not.toThrow();
       }
     }
   }, 240000);

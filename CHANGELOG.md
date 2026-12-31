@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Meshrix.js are recorded here.
+All notable changes to Meshrix are recorded here.
 
 ## Unreleased
 

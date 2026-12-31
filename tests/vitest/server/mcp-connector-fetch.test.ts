@@ -110,10 +110,10 @@ async function startSignedHub() : Promise<any> {
     if (request.url === "/api/mcp/discovery") {
       if (request.method === "GET") discoveryGetCount += 1;
       respond(response, {
-        name: "Meshrix.js",
+        name: "Meshrix",
         interfaceVersion: MCP_INTERFACE_VERSION,
         stableToolName: MCP_STABLE_TOOL_NAME,
-        installer: { packageName: "meshrix.js" },
+        installer: { packageName: "meshrix" },
         mcpServers: { meshrix: { httpUrl: `${baseUrl}/mcp` } },
         identity: {
           algorithm: "Ed25519",
@@ -166,7 +166,7 @@ async function startSignedHub() : Promise<any> {
           publicKeyJwk: identity.publicKeyJwk
         },
         server: {
-          name: "Meshrix.js",
+          name: "Meshrix",
           interfaceVersion: MCP_INTERFACE_VERSION,
           stableToolName: MCP_STABLE_TOOL_NAME
         }
@@ -363,7 +363,7 @@ describe("Meshrix connector caller-owned request lifetime", () : any => {
     expect(version.code).toBe(0);
     expect(version.stderr).toBe("");
     expect(JSON.parse(version.stdout)).toMatchObject({
-      packageName: "meshrix.js",
+      packageName: "meshrix",
       packageVersion: JSON.parse(await fs.readFile(new URL("../../../package.json", import.meta.url), "utf8")).version
     });
 

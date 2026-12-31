@@ -1,6 +1,6 @@
-# Meshrix.js MCP Installation
+# Meshrix MCP Installation
 
-The MCP installer is implemented once in the `meshrix.js` Node.js package. Its
+The MCP installer is implemented once in the `meshrix` Node.js package. Its
 `meshrix-mcp` executable owns argument validation, credential handling,
 discovery, client configuration and registration, and uninstall. The former
 standalone shell and PowerShell installer copies are retired.
@@ -9,9 +9,9 @@ After the release gate passes, install or update through the public package
 entrypoint:
 
 ```sh
-npx --yes --package meshrix.js@<version> meshrix-mcp install
-npx --yes --package meshrix.js@<version> meshrix-mcp register
-npx --yes --package meshrix.js@<version> meshrix-mcp doctor --json
+npx --yes --package meshrix@<version> meshrix-mcp install
+npx --yes --package meshrix@<version> meshrix-mcp register
+npx --yes --package meshrix@<version> meshrix-mcp doctor --json
 ```
 
 Use `--target` to select a supported client. Supply credentials through a

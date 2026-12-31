@@ -36,7 +36,7 @@ export function usage() : any {
     "Options:",
     "  --target LIST                 Comma-separated targets for non-interactive install. Use auto for detected clients.",
     `                                Supported targets: ${SUPPORTED_TARGETS.join(", ")}.`,
-    "  --url URL                     Explicit Meshrix.js base URL. Still requires signed MCP handshake.",
+    "  --url URL                     Explicit Meshrix base URL. Still requires signed MCP handshake.",
     "  --scan-ports LIST             Local ports to scan without a configured hub. Default: 7228-7237.",
     "  --token-stdin                 Protected stdin for diagnostics/proxy/fetch; no native install custody handoff.",
     "  --token-env NAME              Native client environment reference; default input name: MESHRIX_MCP_TOKEN.",

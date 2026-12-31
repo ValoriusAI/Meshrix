@@ -1,8 +1,8 @@
-# Meshrix.js Golden Route Example
+# Meshrix Golden Route Example
 
 ## User story
 
-An organization administrator uses the published Meshrix.js Console to publish a real file-conversion service and gives a real MCP client scoped access. A business user submits a privacy-safe real sample. After administrator approval, Meshrix.js causes exactly one upstream conversion and the user opens the correct artifact. After a service restart, the capability remains discoverable and usable, and the audit chain remains complete and redacted.
+An organization administrator uses the published Meshrix Console to publish a real file-conversion service and gives a real MCP client scoped access. A business user submits a privacy-safe real sample. After administrator approval, Meshrix causes exactly one upstream conversion and the user opens the correct artifact. After a service restart, the capability remains discoverable and usable, and the audit chain remains complete and redacted.
 
 This is one continuous journey. The identifiers below are checkpoints, not twelve independent test cases.
 
@@ -13,7 +13,7 @@ This is one continuous journey. The identifiers below are checkpoints, not twelv
 | CP-02 | The correct organization and permission context is active. | Organization, role, and permitted management entry points are visible. |
 | CP-03 | The real conversion service is published and healthy. | Console shows published and healthy state. |
 | CP-04 | The published tool is visible to the organization. | Tool catalog shows the expected operation and input contract. |
-| CP-05 | An independent real MCP client discovers the tool. | The client lists it through its normal Meshrix.js connection. |
+| CP-05 | An independent real MCP client discovers the tool. | The client lists it through its normal Meshrix connection. |
 | CP-06 | The business user submits a real file and creates a pending approval. | Console and client expose the same pending business request. |
 | CP-07 | Upstream side effects remain zero before approval. | The request is pending and no conversion result or duplicate call is visible. |
 | CP-08 | Approval produces exactly one real upstream conversion. | State advances through execution and produces one result. |

@@ -243,7 +243,7 @@ function assertPortFreeOrSameMode(probe?: any, mode?: any, current?: any, contai
   if (containerMatchesMode(container, mode) === true) return;
   failInstanceLifecycle(
     "instance_lifecycle_port_conflict",
-    "Default host port is occupied by a different Meshrix.js mode or another process.",
+    "Default host port is occupied by a different Meshrix mode or another process.",
   );
 }
 
@@ -252,7 +252,7 @@ function assertContainerOwnsMode(container?: any, mode?: any) : any {
   if (containerMatchesMode(container, mode) === true) return;
   failInstanceLifecycle(
     "instance_lifecycle_container_conflict",
-    "A different Meshrix.js container stack already owns the server container name.",
+    "A different Meshrix container stack already owns the server container name.",
   );
 }
 

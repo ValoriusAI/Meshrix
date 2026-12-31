@@ -1,4 +1,4 @@
-# Meshrix.js Status
+# Meshrix Status
 
 Status distinguishes source implementation, deterministic engineering checks
 and published artifacts. Each result applies to the source and configuration
@@ -8,7 +8,7 @@ it exercised.
 
 | Dimension | Current status |
 | --- | --- |
-| **Published products** | `meshrix.js@0.3.0` and `@meshrix/gateway@0.3.0` are the published npm products (`@meshrix/gateway` is superseded by `@meshrix/kernel` at the next release). GitHub release `v0.3.0` is available. See [release history](releases/README.md). |
+| **Published products** | `meshrix.js@0.3.0` and `@meshrix/gateway@0.3.0` are the previously published npm products (`meshrix.js` and `@meshrix/gateway` are superseded by `meshrix` and `@meshrix/kernel` at the next release). GitHub release `v0.3.0` is available. See [release history](releases/README.md). |
 | **Prepared source** | The source version is recorded in [package.json](../package.json); that value does not establish publication. The source also carries the independent `@meshrix/lite` CLI package (`meshrix-lite` binary) pending its first publication. Publication evidence comes from the npm registries and GitHub Releases. |
 | **Managed endpoints** | Organization-registered devices receive governed capability distribution through the managed-endpoint contracts and server-runtime dispatch across macOS, Windows, and Linux. Standard MCP discovery, invocation, authorization and revocation apply to every published capability; endpoint registration, authorization receipts, isolated scratch execution, result settlement, publication leases and revocation are server-side governance duties. |
 | **Antigravity** | The Agent adapter follows the public Antigravity ACP descriptor and explicit behavior profiles. Local subprocess fixtures exercise configuration, permissions, reservation and enrollment-to-execution behavior; they do not establish acceptance against the real Agent. Unsupported selectors remain rejected according to the selected lane and maintained card. |
@@ -25,7 +25,7 @@ event-driven agent wakeups without idle polling. The public
 `@meshrix/contracts/presence-confirmation` contract is protocol-neutral and
 defines bounded confirmation requests, canonical signature bytes and P-256
 receipt verification. Implementations may race a local biometric confirmation
-against a hardware-signed mobile approval and cancel the losing lane; Meshrix.js
+against a hardware-signed mobile approval and cancel the losing lane; Meshrix
 does not custody mobile keys or require endpoints to hold long-lived write
 credentials for that decision channel.
 

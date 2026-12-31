@@ -54,5 +54,5 @@ cancellation to queued and active requests, and resolves only after every active
 transport has settled. The Host lifecycle awaits this result before releasing
 the plugin runtime.
 
-Run `npm run verify:local-runtime-plugins` from the Meshrix.js repository root
+Run `npm run verify:local-runtime-plugins` from the Meshrix repository root
 to validate, build, package, and smoke-test the runtime plugin catalog.

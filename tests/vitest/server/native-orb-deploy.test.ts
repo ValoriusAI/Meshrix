@@ -557,9 +557,9 @@ describe("native OrbStack deployment", () : any => {
     const repoRoot: any = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
     const design: any = fs.readFileSync(path.join(repoRoot, "tools/server-scripts/README.md"), "utf8");
     const agentRules: any = fs.readFileSync(path.join(repoRoot, "AGENTS.md"), "utf8");
-    expect(design).toContain("Meshrix.js deployment scripts close only the capabilities owned by the");
+    expect(design).toContain("Meshrix deployment scripts close only the capabilities owned by the");
     expect(design).toContain("Optional integration workflows");
     expect(agentRules).toContain("tools/server-scripts/README.md");
-    expect(agentRules).toContain("Deployment scripts must close only Meshrix.js Core platform capabilities.");
+    expect(agentRules).toContain("Deployment scripts must close only Meshrix Core platform capabilities.");
   });
 });

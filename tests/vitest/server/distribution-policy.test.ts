@@ -29,7 +29,7 @@ describe("Model Gateway Docker build isolation", () => {
 describe("benchmark product boundary policy (not artifact evidence)", () => {
   it("excludes only the development entry and retains production build inputs", async () => {
     const manifest = JSON.parse(await readFile(resolve(root, "package.json"), "utf8"));
-    expect(manifest.workspaces).not.toContain("../Meshrix.js-Benchmark/packages/node-benchmark");
+    expect(manifest.workspaces).not.toContain("../Meshrix-Benchmark/packages/node-benchmark");
     expect(manifest.dependencies?.["meshrix-node-benchmark"]).toBeUndefined();
     expect(manifest.devDependencies?.["meshrix-node-benchmark"]).toBeUndefined();
     expect(manifest.files).toContain("!tools/server-scripts/benchmark-gateway.ts");

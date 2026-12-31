@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-kimi
-description: Locate Kimi MCP adapter configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate Kimi MCP adapter configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -8,13 +8,13 @@ audience: usage
 
 ## Vendor facts
 
-- The Meshrix.js MCP target id `kimi` denotes Kimi Code CLI. It does not denote the Kimi desktop app or establish access to desktop app-state files.
+- The Meshrix MCP target id `kimi` denotes Kimi Code CLI. It does not denote the Kimi desktop app or establish access to desktop app-state files.
 - Use `$meshrix-js-agent-target-kimi-code` for the vendor CLI configuration reference.
 
 Source: [vendor reference](https://moonshotai.github.io/kimi-code/en/configuration/config-files). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 The current `plugins/agents/kimi/adapter.mjs` identifies itself as Kimi CLI, invokes `kimi`, and maintains `mcp.json` under `KIMI_CODE_HOME` (default `$HOME/.kimi-code`). An explicit `client.configPath` overrides it. Keep this MCP adapter id when selecting the packaged installer.
 

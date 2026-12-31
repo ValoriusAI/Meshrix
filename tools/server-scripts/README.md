@@ -1,4 +1,4 @@
-# Meshrix.js Deployment Script Design
+# Meshrix Deployment Script Design
 
 This document is the maintenance authority for deployment scripts under
 `tools/server-scripts/`. Read it before changing a deployment entry point,
@@ -7,8 +7,8 @@ verification controller.
 
 ## Core Decision
 
-Meshrix.js deployment scripts close only the capabilities owned by the
-Meshrix.js Core platform. Their responsibility is to deliver and activate the
+Meshrix deployment scripts close only the capabilities owned by the
+Meshrix Core platform. Their responsibility is to deliver and activate the
 Server and Web Console, their Core runtime packages, Core configuration,
 storage, security, permission, protocol, lifecycle, and health contracts.
 
@@ -23,7 +23,7 @@ readiness of:
 - optional integration or interoperability scenarios.
 
 Those components have separate opt-in integration workflows. Their absence or
-failure must not block, promote, or alter a Meshrix.js Core deployment result.
+failure must not block, promote, or alter a Meshrix Core deployment result.
 A Core deployment may expose the governed contracts used to connect them, but
 it must not adopt their implementation lifecycle.
 

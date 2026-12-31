@@ -26,12 +26,12 @@ function usage() : any {
 Options:
   --port <n>            Kill listeners on a server port. Can be repeated.
   --vite-port <n>       Alias for --port, intended for local Vite dev server.
-  --data-dir <path>     Data dir used by Meshrix.js service processes.
+  --data-dir <path>     Data dir used by Meshrix service processes.
   --project-root <path> Project root used for command-line matching.
   --launch-label <name> Best-effort macOS user LaunchAgent cleanup.
   --launch-plist <path> Best-effort macOS LaunchAgent plist cleanup.
-  --process-only        Stop matched Meshrix.js processes; do not kill port listeners.
-  --global              Kill any Meshrix.js process matching the project root, regardless of data-dir.
+  --process-only        Stop matched Meshrix processes; do not kill port listeners.
+  --global              Kill any Meshrix process matching the project root, regardless of data-dir.
   --quiet               Reduce informational output.
   --help                Show help.`);
 }
@@ -202,15 +202,15 @@ async function killPortListeners(port?: any, options?: any, resolved?: any) : Pr
     }
   }
   if (externalPids.length > 0) {
-    log(options, `[clean] port ${port} is occupied by non-Meshrix.js process(es); refusing to stop them`);
+    log(options, `[clean] port ${port} is occupied by non-Meshrix process(es); refusing to stop them`);
     process.exitCode = 1;
     return;
   }
   if (ownPids.length === 0) {
-    log(options, `[clean] port ${port} has no Meshrix.js-owned listeners`);
+    log(options, `[clean] port ${port} has no Meshrix-owned listeners`);
     return;
   }
-  log(options, `[clean] stopping Meshrix.js-owned listeners on port ${port}`);
+  log(options, `[clean] stopping Meshrix-owned listeners on port ${port}`);
   await stopPids(ownPids, options);
 }
 
@@ -245,10 +245,10 @@ async function main() : Promise<any> {
     .filter((item?: any) : any => pidIsMeshrixOwned(item, options, resolved))
     .map((item?: any) : any => item.pid);
   if (stalePids.length > 0) {
-    log(options, "[clean] stopping stale Meshrix.js service processes");
+    log(options, "[clean] stopping stale Meshrix service processes");
     await stopPids(stalePids, options);
   } else {
-    log(options, "[clean] no stale Meshrix.js service processes");
+    log(options, "[clean] no stale Meshrix service processes");
   }
 
   if (options.processOnly) {
@@ -261,7 +261,7 @@ async function main() : Promise<any> {
       await killPortListeners(port, options, resolved);
     }
   }
-  log(options, "[clean] existing Meshrix.js service cleanup complete");
+  log(options, "[clean] existing Meshrix service cleanup complete");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

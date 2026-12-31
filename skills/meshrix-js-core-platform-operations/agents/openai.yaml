@@ -1,4 +1,4 @@
 interface:
-  display_name: "Meshrix.js Core Platform"
+  display_name: "Meshrix Core Platform"
   short_description: "Maintain core server and platform capabilities"
-  default_prompt: "Use $meshrix-js-core-platform-operations to handle this Meshrix.js task through its canonical owner and validation path."
+  default_prompt: "Use $meshrix-js-core-platform-operations to handle this Meshrix task through its canonical owner and validation path."

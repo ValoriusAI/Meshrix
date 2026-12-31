@@ -1,6 +1,6 @@
 # Security, Authorization, And Identity
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](../architecture/GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
@@ -46,7 +46,7 @@ Functional Release Gate even when its ingress check succeeds.
 ### Mandatory attack-resistance boundary
 
 Every value that an external subject can supply, select, observe, persist, or
-cause Meshrix.js to retrieve is attacker-controlled until the consuming boundary
+cause Meshrix to retrieve is attacker-controlled until the consuming boundary
 has admitted it. This includes HTTP, browser, MCP and stdio fields; uploaded
 bytes and archives; imported configuration; plugin metadata and results;
 upstream responses; agent prompts, retrieved content, tool descriptions, tool
@@ -224,7 +224,7 @@ surface is removed, disabled, or protected and covered by negative evidence.
 - The built-in console role catalog contains exactly `owner`, `maintainer`, and `viewer`. Their localized product names are Super administrator, Maintainer, and Auditor. `owner` is the only all-scope recovery role; `maintainer` receives the configured operational scope bundle; `viewer` is read-only. Administrative authority is derived from explicit scopes such as `auth:admin`, never from a role-name shortcut. Existing persisted `admin` and `operator` assignments are migrated once to `maintainer`, including console users, OIDC role mappings, authorization user policies, and role-tag projections.
 - Local Secret Store value files contain only AES-256-GCM envelopes. Associated data binds the secret reference, provider, family, authentication type, revision, scope metadata, and value-key inventory. The 32-byte master key is loaded from `MESHRIX_LOCAL_SECRET_MASTER_KEY_FILE`, must be outside governed data, and is never copied into backup snapshots, registries, audit, reports, or public status. Missing, wrong, malformed, or tampered custody fails closed; plaintext value records and the retired store protocol are rejected instead of migrated.
 - The operation-audit privacy projection uses one reserved, non-public seed encrypted in the Local Secret Store. It is excluded from ordinary secret listing and mutation, remains stable across supported master-key rotation, and is required before the listener opens. Audit actor and tenant identifiers, filter keys, input fingerprints, and free-form errors are projected with its purpose-derived key; raw request and risk evidence is not persisted. Existing audit rows are migrated in the audit-store startup transaction without dropping their row identities, outcomes, counts, or timestamps. Backup snapshots exclude secret custody: a clean-target restore requires the matching master key and encrypted Local Secret Store registry/value files, while an in-place replacement restore preserves excluded custody. Missing or mismatched projection custody fails closed without generating a new key or changing a projected audit database.
-- The File Parser conversion service requires an operator-custodied token file for conversion and metrics endpoints. Meshrix.js binds that token through a typed Local Secret reference scoped to the generated service identity, exact upstream origin (scheme, host, and port), and revision. Health/readiness probes remain unauthenticated. The example Compose network uses private HTTP; bearer authentication does not encrypt the hop, so deployments crossing an untrusted network require TLS.
+- The File Parser conversion service requires an operator-custodied token file for conversion and metrics endpoints. Meshrix binds that token through a typed Local Secret reference scoped to the generated service identity, exact upstream origin (scheme, host, and port), and revision. Health/readiness probes remain unauthenticated. The example Compose network uses private HTTP; bearer authentication does not encrypt the hop, so deployments crossing an untrusted network require TLS.
 - Upstream config loading supports published bearer `auth.token` input by normalizing it through encrypted Local Secret custody with the external master-key provider and owner-derived service, exact origin, host, protocol and revision bindings. It publishes only typed references, reuses unchanged credentials and preserves current/published references during replacement. Cleanup revokes only unused loader-generated references. User-owned input stays unchanged plaintext; restrict its permissions or use existing typed references. Raw credentials never enter manifests, audit, logs or diagnostics.
 - The Model Gateway persists only authenticated client subject and scope projections. Client authentication secrets remain in runtime configuration and are not written into its JSON state ledger. Provider credentials remain in the service-owned secret file, separate from client state.
 - Production operation-proof signing uses a separate 32-byte secret selected by `MESHRIX_OPERATION_PROOF_SIGNER_SECRET_FILE`. The file must be absolute, regular, non-symlinked, bounded, outside governed data, and distinct from the Local Secret Store master key at deployment admission. Invalid or missing production signer custody fails before the proof runtime opens.
@@ -250,7 +250,7 @@ surface is removed, disabled, or protected and covered by negative evidence.
 
 ## Organization Governance Snapshot
 
-Meshrix.js stores one canonical organization-governance aggregate in the
+Meshrix stores one canonical organization-governance aggregate in the
 tag-management SQLite store. An empty store returns `configured: false`, revision
 zero, and empty nodes, tags, and roles. Built-in choices are versioned TOML files
 under the Foundation package configuration directory; catalog summaries never
@@ -298,7 +298,7 @@ interface projection; every create, list, rotate, and revoke request repeats the
 same current server-side authority and lineage checks.
 
 An API Key is the downstream workload credential, not an enrollment request or
-approval ticket. Meshrix.js records the workload principal before distribution,
+approval ticket. Meshrix records the workload principal before distribution,
 shows plaintext only in the create or rotate response, and provides no later
 reveal operation. The console keeps that response only in ephemeral view state
 and clears it on dismissal, refresh, route history, and reload. Lists, audit,
@@ -329,7 +329,7 @@ The Host plugin artifact authority verifies a bounded deterministic inventory ag
 
 Owner-scoped Host ports bind every admission to the verified artifact generation and an active lifecycle ledger. Business methods on captured ports recheck that binding. Cleanup methods needed for cancellation, revocation, recovery deletion, and shutdown remain available after admission is fenced.
 
-Runtime changes use the active generation as the comparison baseline. Ordinary configuration changes and authority reductions do not require human approval. Any effective authority expansion—including a new Host capability, artifact-signing purpose, interaction method, or wider Host-owned execution, egress, workspace, or resource policy—must remain pending until an administrator explicitly approves it in the Meshrix.js Console. Approval is bound to the candidate artifact generation, configuration revision, and exact authority delta; a stale or changed candidate is re-evaluated rather than inheriting the prior decision.
+Runtime changes use the active generation as the comparison baseline. Ordinary configuration changes and authority reductions do not require human approval. Any effective authority expansion—including a new Host capability, artifact-signing purpose, interaction method, or wider Host-owned execution, egress, workspace, or resource policy—must remain pending until an administrator explicitly approves it in the Meshrix Console. Approval is bound to the candidate artifact generation, configuration revision, and exact authority delta; a stale or changed candidate is re-evaluated rather than inheriting the prior decision.
 
 Approved activation still publishes authority through one reversible
 contribution transaction. A missing transaction, partial publication, durable
@@ -340,7 +340,7 @@ ordinary activation failure is reported; unresolved rollback is exposed as
 
 Process identity issuance and controlled execution additionally require a Host-issued invocation authorization derived from the admitted request's subject and current governance result. The signed in-memory authorization is bounded, short-lived, operation-, request-, source-request-, owner-, and generation-bound, and separately single-use for each Host capability audience. Host ports use only its principal and governance claims. The authorization is transient call data and is not persisted in plugin state, relay sessions, logs, audit, or recovery storage.
 
-The generic process-identity Host capability reuses the sealed Meshrix.js process-identity state. A binding covers tenant, subject, target, device, process, workspace, correlation, and the request idempotency digest. Issue, inspect, and revoke serialize through the same persistent authority, so valid and revoked bindings survive restart. Revocation records a minimum Ed25519 receipt bound to the process identity reference, binding reference, target, context digest, revocation time, and Meshrix.js server signing identity. Public plugin projections contain controlled references, status, expiry, revocation time, and receipt digest only.
+The generic process-identity Host capability reuses the sealed Meshrix process-identity state. A binding covers tenant, subject, target, device, process, workspace, correlation, and the request idempotency digest. Issue, inspect, and revoke serialize through the same persistent authority, so valid and revoked bindings survive restart. Revocation records a minimum Ed25519 receipt bound to the process identity reference, binding reference, target, context digest, revocation time, and Meshrix server signing identity. Public plugin projections contain controlled references, status, expiry, revocation time, and receipt digest only.
 
 Process-identity persistence accepts only the exact current top-level state schema and current state version. A non-current version or unexpected field initializes fresh current state; no retired binding field is discovered, translated, or imported, and no compatibility migration remains.
 

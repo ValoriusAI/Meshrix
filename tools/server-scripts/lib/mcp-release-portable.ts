@@ -978,19 +978,19 @@ export async function createPortableBundle({
         `  ./meshrix-mcp uninstall --target ${PRIORITY_INSTALL_TARGET} --json`
       ];
   await fs.writeFile(path.join(stagingRoot, "README.txt"), [
-    "Meshrix.js MCP Connector Portable Package",
+    "Meshrix MCP Connector Portable Package",
     "",
     "This package includes its own Node.js runtime. The target machine does not need Node.js, npm, npx, or a package manager.",
     "",
     "Licenses:",
-    "  Meshrix.js: LICENSE",
+    "  Meshrix: LICENSE",
     `  Undici ${undiciDependency.packageJson.version} (MIT): app/node_modules/undici/LICENSE and app/node_modules/undici/lib/web/fetch/LICENSE`,
     "  Node.js and bundled Node.js notices: licenses/node/",
     "  Third-party notice index: THIRD_PARTY_NOTICES.txt",
     "",
     ...usageLines,
     "",
-    "The connector scans local Meshrix.js candidates and verifies the MCP identity signature before using a URL.",
+    "The connector scans local Meshrix candidates and verifies the MCP identity signature before using a URL.",
     "",
     `Platform: ${platform}`,
     `Connector: ${packageJson.name}@${packageJson.version}`,

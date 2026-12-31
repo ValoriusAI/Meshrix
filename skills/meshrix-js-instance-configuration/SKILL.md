@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-instance-configuration
-description: Configure and repair a Meshrix.js local or container instance through canonical runtime configuration, signed plugin installation and enablement, service reuse or restart, and health checks. This chapter belongs to $meshrix-js-user-handbook. Everyday use and external connection belong to $meshrix-js-instance-usage.
+description: Configure and repair a Meshrix local or container instance through canonical runtime configuration, signed plugin installation and enablement, service reuse or restart, and health checks. This chapter belongs to $meshrix-js-user-handbook. Everyday use and external connection belong to $meshrix-js-instance-usage.
 audience: usage
 ---
 
-# Meshrix.js Instance Configuration
+# Meshrix Instance Configuration
 
 This chapter belongs to `$meshrix-js-user-handbook`. Everyday use and
 external connection through the one public origin belong to
@@ -24,7 +24,7 @@ commands, output, reports, screenshots, and skill files.
 | Start, reuse, restart, or diagnose one instance | `$meshrix-js-instance-usage`, this skill, and `docs/RUNBOOK.md#local-startup` |
 | Select, install, trust, or configure a runtime plugin | Read [runtime-plugins.md](references/runtime-plugins.md) completely |
 | Enable Skill Hub for one deployment | Read [runtime-plugins.md](references/runtime-plugins.md), then apply `$meshrix-js-skill-hub-lifecycle` only for its business lifecycle |
-| Publish any upstream service (HTTP, JSON-RPC, MCP, or host stdio command) into Meshrix.js | Read [agent-connectivity.md](references/agent-connectivity.md), then apply `$meshrix-js-upstream-service-publishing` |
+| Publish any upstream service (HTTP, JSON-RPC, MCP, or host stdio command) into Meshrix | Read [agent-connectivity.md](references/agent-connectivity.md), then apply `$meshrix-js-upstream-service-publishing` |
 | Install Meshrix MCP access into a supported Agent target | Read [agent-connectivity.md](references/agent-connectivity.md), `$meshrix-js-downstream-mcp-client-access`, and the matching target skill |
 | Share governed skills between agents or a team | Apply `$meshrix-js-workspace-governed-sharing` and `$meshrix-js-skill-hub-lifecycle`; do not model sharing as runtime plugin configuration |
 

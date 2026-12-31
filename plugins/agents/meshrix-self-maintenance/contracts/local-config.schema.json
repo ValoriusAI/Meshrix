@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://meshrix.local/schema/agent-self-maintenance-local-config.schema.json",
-  "title": "Meshrix.js Agent Self-Maintenance Local Configuration",
+  "title": "Meshrix Agent Self-Maintenance Local Configuration",
   "type": "object",
   "required": [
     "schemaVersion",

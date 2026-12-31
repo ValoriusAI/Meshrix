@@ -23,7 +23,7 @@ client version or requested behavior changes; no scheduled audit is required.
 
 The [official Linux app reference](https://learn.chatgpt.com/docs/linux/linux-app)
 documents the OpenAI Linux desktop preview. Vendor availability does not
-establish Meshrix.js qualification.
+establish Meshrix qualification.
 
 ## Evidence ownership
 

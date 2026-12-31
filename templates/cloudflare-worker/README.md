@@ -1,6 +1,6 @@
 # Meshrix MCP Gateway — Cloudflare Workers Template
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ValoriusAI/Meshrix.js/tree/nightly/templates/cloudflare-worker)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/ValoriusAI/Meshrix/tree/nightly/templates/cloudflare-worker)
 
 Run a governed **MCP Streamable HTTP gateway** with scoped API keys, JSON Schema 2020-12 parameter validation, single-use human approvals, and content-minimal audit receipts on **Cloudflare Workers + SQLite Durable Objects** — **Free Tier compatible**.
 
@@ -14,8 +14,8 @@ Run a governed **MCP Streamable HTTP gateway** with scoped API keys, JSON Schema
 Click **Deploy to Cloudflare** above, or deploy from the CLI:
 
 ```bash
-git clone https://github.com/ValoriusAI/Meshrix.js.git
-cd Meshrix.js/templates/cloudflare-worker
+git clone https://github.com/ValoriusAI/Meshrix.git
+cd Meshrix/templates/cloudflare-worker
 
 # 0. Prerequisites: Node.js + npm, and a Cloudflare account
 npm ci                         # installs the exact lockfile-pinned wrangler toolchain

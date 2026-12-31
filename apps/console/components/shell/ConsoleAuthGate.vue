@@ -24,7 +24,7 @@ const {
       <div class="auth-brand">
         <MeshrixJsMark class="brand-mark" />
         <div>
-          <h1 class="auth-brand-name">Meshrix.js</h1>
+          <h1 class="auth-brand-name">Meshrix</h1>
           <p class="brand-subtitle">{{ tt('服务端控制台') }}</p>
         </div>
         <button

@@ -22,7 +22,7 @@ const ctaLabel = computed(() => (isZh.value ? "进入控制台" : "Open Console"
 <template>
   <div class="landing">
     <div class="landing-center">
-      <!-- Meshrix.js mark -->
+      <!-- Meshrix mark -->
       <div class="landing-mark">
         <MeshrixJsMark />
       </div>
@@ -42,7 +42,7 @@ const ctaLabel = computed(() => (isZh.value ? "进入控制台" : "Open Console"
     <footer class="landing-footer">
       <span class="landing-version">v0.0.1</span>
       <span class="landing-divider">|</span>
-      <span>&copy; 2026 Meshrix.js Contributors</span>
+      <span>&copy; 2026 Meshrix Contributors</span>
       <span class="landing-sep">&middot;</span>
       <span>Apache-2.0 Licensed</span>
     </footer>

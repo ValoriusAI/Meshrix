@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-operation-permission
-description: Maintain Meshrix.js Operation Permission catalogs, operation groups, grants, risk policy, audit, metrics, bearer authorization, and the /api/operation-permission/v1 contract. Use for governed operation discovery, permission evaluation, or operation execution changes.
+description: Maintain Meshrix Operation Permission catalogs, operation groups, grants, risk policy, audit, metrics, bearer authorization, and the /api/operation-permission/v1 contract. Use for governed operation discovery, permission evaluation, or operation execution changes.
 audience: usage
 ---
 
-# Meshrix.js Operation Permission
+# Meshrix Operation Permission
 
 Use this skill as the capability-line guide for discovering, authorizing, approving, executing, and auditing governed operations. Read `docs/functionality/OPERATION-PERMISSION.md` before changing the flow.
 

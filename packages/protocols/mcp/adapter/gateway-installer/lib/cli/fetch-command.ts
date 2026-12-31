@@ -36,7 +36,7 @@ export function resolveArtifactUrl(options: Record<string, any> = {}) : any {
   }
   const configuredBaseUrl: any = normalizeBaseUrl(option(options, "resolved-url", option(options, "url", "")));
   if (!configuredBaseUrl) {
-    throw new Error("Artifact fetch requires a signed Meshrix.js server origin.");
+    throw new Error("Artifact fetch requires a signed Meshrix server origin.");
   }
   let candidate: any = raw;
   if (!/^https?:\/\//iu.test(candidate)) {
@@ -177,7 +177,7 @@ export async function fetchCommand(options: Record<string, any> = {}) : Promise<
       const response: any = request.response;
       if (!response.ok) {
         await response.body?.cancel().catch(() : any => {});
-        throw new Error(`Meshrix.js artifact fetch failed: HTTP ${response.status}`);
+        throw new Error(`Meshrix artifact fetch failed: HTTP ${response.status}`);
       }
       const contentLength: any = Number(response.headers.get("content-length") || "");
       if (Number.isSafeInteger(contentLength) && contentLength > MCP_FETCH_MAX_ARTIFACT_BYTES) {
@@ -190,7 +190,7 @@ export async function fetchCommand(options: Record<string, any> = {}) : Promise<
       try {
         request.signal.throwIfAborted();
         if (expectedDigest && streamed.sha256 !== expectedDigest) {
-          throw new Error("Meshrix.js artifact fetch failed: response Digest header did not match the downloaded bytes.");
+          throw new Error("Meshrix artifact fetch failed: response Digest header did not match the downloaded bytes.");
         }
         await commitTemporaryFile(streamed.temporaryPath, outputPath);
         committed = true;

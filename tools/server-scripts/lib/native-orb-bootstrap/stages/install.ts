@@ -32,7 +32,7 @@ export async function runNativeOrbBootstrapStage(context?: any) : Promise<any> {
       code: "native_orb_bootstrap_source_layout_unsafe",
     });
   }
-  const packageValid: any = runOrb({ machine, args: [context.nodeExecutable, "-e", "const p=require(process.argv[1]);process.exit(p.name==='meshrix.js'?0:1)", path.posix.join(context.layout.currentDirectory, "package.json")], allowFailure: true }).status === 0;
+  const packageValid: any = runOrb({ machine, args: [context.nodeExecutable, "-e", "const p=require(process.argv[1]);process.exit(p.name==='meshrix'?0:1)", path.posix.join(context.layout.currentDirectory, "package.json")], allowFailure: true }).status === 0;
   if (!packageValid) failNativeOrbBootstrap("native_orb_bootstrap_source_invalid", "Installed candidate source is invalid.");
   return Object.freeze({ id: "install", status: ready ? "resumed" : "completed" });
 }

@@ -10,7 +10,7 @@ export function assertExistingServiceActive(state?: any) : void {
   if (String(state || "").trim() !== "active") {
     failNativeOrbDeployment(
       "native_orb_existing_service_inactive",
-      "Existing native Meshrix.js service must be active before an upgrade.",
+      "Existing native Meshrix service must be active before an upgrade.",
     );
   }
 }
@@ -31,7 +31,7 @@ export async function runNativeOrbDeploymentStage(context?: any) : Promise<any> 
     "systemctl --user list-unit-files --type=service --no-legend | awk 'tolower($1) ~ /meshrix/ {print $1; exit}'",
   ], {});
   if (!UNIT_PATTERN.test(unit)) {
-    failNativeOrbDeployment("native_orb_service_missing", "Existing native Meshrix.js service is unavailable.");
+    failNativeOrbDeployment("native_orb_service_missing", "Existing native Meshrix service is unavailable.");
   }
   assertExistingServiceActive(orbText(machine, [
     "systemctl", "--user", "is-active", unit,
@@ -117,13 +117,13 @@ export async function runNativeOrbDeploymentStage(context?: any) : Promise<any> 
     args: [
       serviceNode,
       "-e",
-      "const p=require(process.argv[1]);process.exit(p.name==='meshrix.js'?0:1)",
+      "const p=require(process.argv[1]);process.exit(p.name==='meshrix'?0:1)",
       path.posix.join(originalWorkingDirectory, "package.json"),
     ],
     allowFailure: true,
   }).status === 0;
   if (!existingProgramValid) {
-    failNativeOrbDeployment("native_orb_previous_program_unverified", "Previous program directory is not a verified Meshrix.js source tree.");
+    failNativeOrbDeployment("native_orb_previous_program_unverified", "Previous program directory is not a verified Meshrix source tree.");
   }
 
   Object.assign(context, {

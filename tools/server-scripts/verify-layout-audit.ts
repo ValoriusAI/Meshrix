@@ -514,7 +514,7 @@ async function main() : Promise<any> {
 
   if (reportFormat === "markdown") {
     const lines: any[] = [
-      "# Meshrix.js Layout Audit Report",
+      "# Meshrix Layout Audit Report",
       `Generated: ${report.generatedAt}`,
       `Mode: ${report.mode}`,
       "",

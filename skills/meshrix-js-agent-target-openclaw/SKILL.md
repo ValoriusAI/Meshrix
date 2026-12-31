@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-openclaw
-description: Locate OpenClaw configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate OpenClaw configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Vendor configuration uses the optional JSON5 file `$HOME/.openclaw/openclaw.json`; `OPENCLAW_CONFIG_PATH` selects a different active file.
-- An OpenClaw config path is not evidence of Meshrix.js history scanning, ACP attachment, or database-schema support.
+- An OpenClaw config path is not evidence of Meshrix history scanning, ACP attachment, or database-schema support.
 
 Source: [vendor reference](https://docs.openclaw.ai/gateway/configuration). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 The current `plugins/agents/openclaw/adapter.mjs` uses the selected client CLI to inspect, set, and unset the named MCP entry. Follow its actual `mcp` command contract instead of editing guessed state files.
 

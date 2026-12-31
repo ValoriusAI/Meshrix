@@ -4,7 +4,7 @@ description: Connect standard MCP clients with Console-issued scoped API Keys, o
 audience: usage
 ---
 
-# Meshrix.js Downstream MCP Client Access
+# Meshrix Downstream MCP Client Access
 
 Read the current MCP gateway contract for the implemented downstream protocol
 profile. A conforming client can connect directly to the instance; its product
@@ -39,7 +39,7 @@ do not apply to the direct HTTP MCP path above.
 
 For client install/data/config/session path templates and adapter-facing layout of
 a named MCP target, use the repository-local connector and installer contracts
-as the only layout authority. Meshrix.js installer contracts
+as the only layout authority. Meshrix installer contracts
 remain authoritative for signed discovery, credential handling, and
 connector-owned config mutation.
 
@@ -58,7 +58,7 @@ connector-owned config mutation.
 4. The connector discovers supported targets, writes only the environment-variable reference into
    client configuration, and sends the credential only as `X-Meshrix.js-Api-Key`. It never generates,
    requests, persists, exchanges, or falls back to another MCP credential.
-5. Meshrix.js authenticates the recorded workload and projects only the current policy-authorized MCP
+5. Meshrix authenticates the recorded workload and projects only the current policy-authorized MCP
    catalog. Each call passes through canonical Operation Permission. A higher-risk operation may
    enter the ordinary pending-operation approval flow after authentication; this is operation
    governance, not client enrollment.
@@ -86,6 +86,6 @@ connector-owned config mutation.
 ## Verification
 
 Use the current API-Key-only installer, MCP authentication, protocol-consistency, release-journey,
-and downstream gateway acceptance commands from the Meshrix.js test registry. Reports may contain only
+and downstream gateway acceptance commands from the Meshrix test registry. Reports may contain only
 bounded status and record identifiers. Keep obsolete-reference searching as a one-time migration
 audit; do not add it to CI, package scripts, or registries.

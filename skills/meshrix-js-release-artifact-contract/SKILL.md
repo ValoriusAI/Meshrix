@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-release-artifact-contract
-description: Developer-handbook chapter for the Meshrix.js published artifact shape and public address contract. Use from $meshrix-js-developer-handbook for release-definition, container-target, offline-packaging, or listen-address work. Do not operate a running instance from this chapter.
+description: Developer-handbook chapter for the Meshrix published artifact shape and public address contract. Use from $meshrix-js-developer-handbook for release-definition, container-target, offline-packaging, or listen-address work. Do not operate a running instance from this chapter.
 audience: development
 ---
 
-# Meshrix.js Release Artifact Contract
+# Meshrix Release Artifact Contract
 
 This chapter belongs to `$meshrix-js-developer-handbook`. It owns the
 published artifact shape and the public address contract. Operating a running
@@ -23,7 +23,7 @@ used by release workflows. `tools/registry/schema/release-definition.schema.json
 locks those fields. Verify with the repository-owned release-definition
 command.
 
-The public npm products are `meshrix.js`, `@meshrix/kernel` and `@meshrix/lite`; the remaining
+The public npm products are `meshrix`, `@meshrix/kernel` and `@meshrix/lite`; the remaining
 workspaces are internal source boundaries. The existing publisher discovers
 the public package set from those manifests and builds both archives once before
 the publish step receives credentials. Package checks and publication consume

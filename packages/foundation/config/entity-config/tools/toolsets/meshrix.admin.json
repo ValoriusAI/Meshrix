@@ -1,6 +1,6 @@
 {
   "id": "meshrix.admin",
-  "label": "Meshrix.js admin",
+  "label": "Meshrix admin",
   "requiredScopes": [
     "console:read",
     "gateway:admin",

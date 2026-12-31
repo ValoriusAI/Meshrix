@@ -81,7 +81,7 @@ async function createFixture({ lockDependencyVersion = INITIAL_VERSION }: Record
   });
   await writeJson(rootDir, "plugins/registry/plugins.json", { plugins: [] });
   await writeJson(rootDir, "docs/releases/plan.json", {
-    schemaVersion: 2, repository: "Meshrix.js", currentVersion: INITIAL_VERSION,
+    schemaVersion: 2, repository: "Meshrix", currentVersion: INITIAL_VERSION,
     changelog: "CHANGELOG.md", releases: []
   });
   await fs.writeFile(

@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM docker.io/library/debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587 AS runtime
 
-LABEL org.opencontainers.image.source="https://github.com/Meshrix-Platform/Meshrix.js" \
+LABEL org.opencontainers.image.source="https://github.com/ValoriusAI/Meshrix" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 RUN apt-get update \

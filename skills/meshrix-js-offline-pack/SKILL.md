@@ -1,12 +1,12 @@
 ---
 name: meshrix-js-offline-pack
-description: Build a privacy-scanned, self-contained Meshrix.js runtime-ui archive for an authorized Linux release platform.
+description: Build a privacy-scanned, self-contained Meshrix runtime-ui archive for an authorized Linux release platform.
 audience: development
 ---
 
-# Meshrix.js Offline Pack
+# Meshrix Offline Pack
 
-Use this skill when an authorized local workflow needs a latest-version Meshrix.js Server and Web Console bundle that starts on Linux without host Node.js, npm, a compiler, a registry, or a container runtime.
+Use this skill when an authorized local workflow needs a latest-version Meshrix Server and Web Console bundle that starts on Linux without host Node.js, npm, a compiler, a registry, or a container runtime.
 
 ## Command
 

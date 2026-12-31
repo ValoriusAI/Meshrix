@@ -1,4 +1,4 @@
-# Meshrix.js Design And Art Asset Index
+# Meshrix Design And Art Asset Index
 
 This is the unified index of every frontend design surface and art asset in
 the repository. Any agent must be able to reach a listed resource within

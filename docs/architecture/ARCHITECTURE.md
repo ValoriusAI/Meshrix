@@ -1,11 +1,11 @@
 # Architecture
 
-> **Meshrix.js trusted-forwarding requirements:** verifiable identity,
+> **Meshrix trusted-forwarding requirements:** verifiable identity,
 > non-amplifying authority, content integrity, and end-to-end traceability.
 > [Governed Execution And Minimum Evidence](GOVERNED-EXECUTION-AND-MINIMUM-EVIDENCE.md)
 > owns their normative meaning.
 
-Meshrix.js is an open-source TypeScript and Node.js framework for governed
+Meshrix is an open-source TypeScript and Node.js framework for governed
 HTTP and MCP services. Its server runtime composes protocol, authorization,
 storage, and optional capability modules behind explicit package and API
 boundaries; the Vue.js Console is a separate workspace connected through
@@ -13,7 +13,7 @@ versioned HTTP APIs.
 
 ## npm Products And Private Modules
 
-Meshrix.js supports three npm products: `meshrix.js` installs the complete
+Meshrix supports three npm products: `meshrix` installs the complete
 framework runtime, Console assets, MCP connector, and its private first-party
 runtime components; `@meshrix/kernel` provides the independently embeddable
 governance engine and types; `@meshrix/lite` is the standalone governed MCP
@@ -60,16 +60,16 @@ tools must not import private Core internals.
 
 ## Edge And Semantic Gateway Layers
 
-Meshrix.js separates deployment-edge networking from governed application
+Meshrix separates deployment-edge networking from governed application
 forwarding.
 
 An operator may place Nginx, Caddy, Envoy, or another independently admitted
-reverse proxy in front of Meshrix.js for TLS termination, HTTP-version
+reverse proxy in front of Meshrix for TLS termination, HTTP-version
 negotiation, connection handling, coarse-grained rate limiting, load
-balancing, and other edge concerns. The baseline Meshrix.js runtime remains
+balancing, and other edge concerns. The baseline Meshrix runtime remains
 self-contained and does not require an external proxy. An edge proxy is never
 an identity, policy, credential, Operation Permission, approval, or audit
-authority, and forwarded metadata cannot replace authenticated Meshrix.js
+authority, and forwarded metadata cannot replace authenticated Meshrix
 principal or process identity.
 
 The Node.js runtime is the embedded deployment profile and current semantic
@@ -77,7 +77,7 @@ gateway implementation. It owns MCP and RPC interpretation, operation
 resolution, governed permit preparation and consumption, policy and approval
 coordination, credential application, protocol sessions, upstream forwarding,
 and redacted governance evidence. These responsibilities remain inside
-Meshrix.js when an external edge is present; they are not delegated to a generic
+Meshrix when an external edge is present; they are not delegated to a generic
 reverse proxy.
 
 ## Source File Organization
@@ -370,7 +370,7 @@ The service provider keeps the MCP route target, protocol versions, and module p
 
 ## MCP Installer and Portable Runtime
 
-The `meshrix-mcp` Node.js CLI shipped by the `meshrix.js` package owns MCP
+The `meshrix-mcp` Node.js CLI shipped by the `meshrix` package owns MCP
 installation, registration, discovery, client configuration, and uninstall.
 The verified portable archive includes that same CLI and a pinned Node runtime.
 Its POSIX or PowerShell launcher only starts the sibling runtime and forwards

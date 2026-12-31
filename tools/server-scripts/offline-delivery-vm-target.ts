@@ -44,8 +44,8 @@ import { buildReleaseCandidateIdentity } from "./verify-release-candidate-identi
 const OCI_CONFIG_MEDIA_TYPE: any = "application/vnd.oci.image.config.v1+json";
 const OCI_LAYER_TAR_MEDIA_TYPE: any = "application/vnd.oci.image.layer.v1.tar";
 const OCI_LAYER_GZIP_MEDIA_TYPE: any = "application/vnd.oci.image.layer.v1.tar+gzip";
-const VM_REPOSITORY: any = "Meshrix-Platform/Meshrix.js";
-const VM_IMAGE: any = "ghcr.io/meshrix-platform/meshrix.js";
+const VM_REPOSITORY: any = "ValoriusAI/Meshrix";
+const VM_IMAGE: any = "ghcr.io/valoriusai/meshrix";
 const VM_SOURCE_REF: any = `refs/tags/v${MCP_NPM_PACKAGE_VERSION}`;
 const VM_IMAGE_TAG: any = `${VM_IMAGE}:offline-vm`;
 const VM_HOST_PORT: any = 17328;
@@ -504,7 +504,7 @@ function buildVmProvenance({
     {
       SLSA: {
         buildType: "https://mobyproject.org/buildkit@v1",
-        builder: { id: "https://github.com/Meshrix-Platform/Meshrix.js/actions" },
+        builder: { id: "https://github.com/ValoriusAI/Meshrix/actions" },
         invocation: {
           parameters: {
             frontend: "dockerfile.v0",
@@ -526,14 +526,14 @@ function buildVmProvenance({
           ["https://mobyproject.org/buildkit@v1#metadata"]: {
             vcs: {
               revision: sourceCommit,
-              source: "https://github.com/Meshrix-Platform/Meshrix.js.git",
+              source: "https://github.com/ValoriusAI/Meshrix.git",
             },
             parameters: { output: platform },
           },
         },
         materials: [
           {
-            uri: "git+https://github.com/Meshrix-Platform/Meshrix.js.git",
+            uri: "git+https://github.com/ValoriusAI/Meshrix.git",
             digest: { sha256: sha256(sourceCommit) },
           },
         ],
@@ -550,7 +550,7 @@ function buildVmSbom() : any {
         spdxVersion: "SPDX-2.3",
         SPDXID: "SPDXRef-DOCUMENT",
         dataLicense: "CC0-1.0",
-        documentNamespace: `https://github.com/Meshrix-Platform/Meshrix.js/spdx#${platform}`,
+        documentNamespace: `https://github.com/ValoriusAI/Meshrix/spdx#${platform}`,
         name: `meshrix-${String(platform).replace("/", "-")}`,
         creationInfo: { creators: ["Tool: meshrix-offline-linux-vm"] },
         packages: [{ SPDXID: "SPDXRef-Package-meshrix", name: "@meshrix/meshrix" }],
@@ -1039,7 +1039,7 @@ console.log(JSON.stringify({ ok: true, apiKey: issued.apiKey }));
   });
   const discoverPayload: any = await discoverResponse.json().catch(() : any => ({}));
   const discoverServerInfo: any = discoverPayload.result?._meta?.[MCP_META_SERVER_INFO] || {};
-  if (discoverResponse.ok !== true || discoverPayload.error || discoverServerInfo.name !== "Meshrix.js") {
+  if (discoverResponse.ok !== true || discoverPayload.error || discoverServerInfo.name !== "Meshrix") {
     failOfflineDelivery(
       "first_governed_call_discover_failed",
       "Disconnected lifecycle step failed closed.",

@@ -34,7 +34,7 @@ function trustedAdapter(target?: any, label?: any) : any {
   });
 }
 
-// This catalog identifies the first-party components delivered with meshrix.js.
+// This catalog identifies the first-party components delivered with meshrix.
 // Client-specific discovery and lifecycle behavior remains inside each component.
 export const MCP_CLIENT_TARGETS: readonly any[] = Object.freeze([
   trustedAdapter("openclaw", "OpenClaw"),

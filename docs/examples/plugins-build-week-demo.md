@@ -1,7 +1,7 @@
 # Build Week Demo
 
 This guide walks through the two runtime plugins selected for this demo in
-[Meshrix.js](../../README.md):
+[Meshrix](../../README.md):
 
 | Plugin | Role in the demo |
 | --- | --- |
@@ -32,7 +32,7 @@ This guide walks through the two runtime plugins selected for this demo in
 Requirements: Node.js 22 or 24.
 
 ```bash
-cd Meshrix.js
+cd Meshrix
 npm run verify:local-runtime-plugins
 ```
 
@@ -93,7 +93,7 @@ When wiring the profile into a Core deployment:
 ## Related public surfaces
 
 - Product overview: [meshrix.io](https://meshrix.io)
-- Core documentation: [Meshrix.js documentation](https://github.com/ValoriusAI/Meshrix.js/tree/nightly/docs)
+- Core documentation: [Meshrix documentation](https://github.com/ValoriusAI/Meshrix/tree/nightly/docs)
 - Plugin source: the repository-local [`plugins/`](../../plugins/) tree
 - Plugin contract: [PLUGIN-IMPLEMENTATION-CONTRACT.md](../protocols/PLUGIN-IMPLEMENTATION-CONTRACT.md)
 - Installation: local adapter/package scripts in [`tools/plugins/`](../../tools/plugins/)

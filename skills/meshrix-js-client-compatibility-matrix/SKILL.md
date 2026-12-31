@@ -1,10 +1,10 @@
 ---
 name: meshrix-js-client-compatibility-matrix
-description: Run the Meshrix.js downstream MCP protocol compatibility matrix for the upstream service publishing journey — verify each supported MCP protocol version through real or simulated consumers, install through the signed connector, invoke the debug operations, uninstall, and keep the matrix honest, including the simulated-fallback rule. Use when validating MCP protocol compatibility. The verification lanes are owned by $meshrix-js-release-journey-producer; the HTML report contract by $meshrix-js-html-report-contract.
+description: Run the Meshrix downstream MCP protocol compatibility matrix for the upstream service publishing journey — verify each supported MCP protocol version through real or simulated consumers, install through the signed connector, invoke the debug operations, uninstall, and keep the matrix honest, including the simulated-fallback rule. Use when validating MCP protocol compatibility. The verification lanes are owned by $meshrix-js-release-journey-producer; the HTML report contract by $meshrix-js-html-report-contract.
 audience: development
 ---
 
-# Meshrix.js Client Compatibility Matrix
+# Meshrix Client Compatibility Matrix
 
 This skill owns the **downstream MCP protocol compatibility matrix** of the
 upstream service publishing journey: verifying each supported MCP protocol
@@ -26,7 +26,7 @@ The compatibility dimension is the **MCP protocol version**, a stable
 contract. Agent products are only consumers of a protocol version; they are
 not the compatibility dimension and must not be hard-coded into the matrix.
 Resolve the supported protocol versions from the canonical protocol
-definition in `packages/protocols/` (the MCP protocol version the Meshrix.js
+definition in `packages/protocols/` (the MCP protocol version the Meshrix
 gateway speaks), not from a fixed product list. Each matrix row is one
 protocol version.
 

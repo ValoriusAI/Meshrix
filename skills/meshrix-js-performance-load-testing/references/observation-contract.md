@@ -34,7 +34,7 @@ For capacity or fault evidence, run these as separate fresh processes:
 - scenario controller;
 - load driver;
 - synthetic fixture or neutral peer;
-- complete Meshrix.js service;
+- complete Meshrix service;
 - independent reducer when the workflow supports it.
 
 Use an isolated temporary data root and loopback-only synthetic endpoints.

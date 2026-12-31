@@ -400,7 +400,7 @@ function currentNativeEnvironment(): Record<string, string> {
 
 function helpText(): string {
   return [
-    "Meshrix.js local verification",
+    "Meshrix local verification",
     "",
     "Usage:",
     "  npm run ci:local",

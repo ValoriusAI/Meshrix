@@ -78,7 +78,7 @@ export async function registerCommand(options?: any) : Promise<any> {
     priorityInstall: guidance.priorityInstallCommand,
     verifiedHandshake: resolvedOptions.__meshrixDiscovery?.handshake?.payload?.identity?.keyId || "",
     serverConfig: profile.profile,
-    note: "Discovered and registered the signed Meshrix.js MCP endpoint without installing it into any client."
+    note: "Discovered and registered the signed Meshrix MCP endpoint without installing it into any client."
   };
 }
 

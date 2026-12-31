@@ -1,6 +1,6 @@
 ---
 name: meshrix-js-agent-target-opencode
-description: Locate OpenCode configuration facts and the current Meshrix.js MCP integration owner. Use for client setup or compatibility questions about this target.
+description: Locate OpenCode configuration facts and the current Meshrix MCP integration owner. Use for client setup or compatibility questions about this target.
 audience: usage
 ---
 
@@ -9,12 +9,12 @@ audience: usage
 ## Vendor facts
 
 - Vendor global configuration uses `$HOME/.config/opencode/opencode.json`; JSONC is supported. Project `opencode.json` has its own scope and precedence.
-- The existence of an OpenCode server API does not establish a Meshrix.js conversation or history adapter.
+- The existence of an OpenCode server API does not establish a Meshrix conversation or history adapter.
 
 Source: [vendor reference](https://opencode.ai/docs/config). Verification date and claim rules live in
 the [source index](../meshrix-js-instance-configuration/references/agent-adaptation-sources.md).
 
-## Meshrix.js integration
+## Meshrix integration
 
 The current `plugins/agents/opencode/adapter.mjs` defaults to `$HOME/.config/opencode/opencode.jsonc`, accepts `client.configPath`, and maintains the named `mcp` entry. Select the active configuration explicitly when it differs from that adapter default.
 

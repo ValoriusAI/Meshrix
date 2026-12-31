@@ -65,7 +65,7 @@ function externalServiceDescriptor() : any {
     baseUrl: `https://${EXTERNAL_HOST}:443`,
     healthPath: "/rate_limit",
     defaultHeaders: {
-      "user-agent": "Meshrix.js-Upstream-Gateway-External-Verifier",
+      "user-agent": "Meshrix-Upstream-Gateway-External-Verifier",
       accept: "application/vnd.github+json"
     },
     trafficPolicy: { perMinute: 20, burst: 20 },

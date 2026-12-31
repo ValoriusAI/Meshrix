@@ -1,7 +1,7 @@
 # Offline Linux VM dual-architecture delivery
 
 This sheet is the operator-facing instruction set for a candidate-bound
-Meshrix.js Linux amd64 and arm64 OCI bundle. Native Linux, Ubuntu, and Debian
+Meshrix Linux amd64 and arm64 OCI bundle. Native Linux, Ubuntu, and Debian
 qualification, capacity, and publication remain remaining required work after
 the named workflows.
 
@@ -51,7 +51,7 @@ that VM.
 5. **Cleanup** with
    `docker compose -f compose/compose.yaml down --remove-orphans --volumes`.
 
-Operator secret files stay outside Meshrix.js data and backup volumes and are
+Operator secret files stay outside Meshrix data and backup volumes and are
 never written into reports.
 
 ## Remaining host qualification

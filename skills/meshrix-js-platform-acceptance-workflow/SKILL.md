@@ -1,19 +1,19 @@
 ---
 name: meshrix-js-platform-acceptance-workflow
-description: Run or inspect the canonical Meshrix.js functional-completeness release gate and its aggregate evidence report. Use for functional release acceptance, acceptance task changes, or aggregate development-environment evidence validation. The optional real-machine verification workflow is owned by $meshrix-js-real-machine-verification.
+description: Run or inspect the canonical Meshrix functional-completeness release gate and its aggregate evidence report. Use for functional release acceptance, acceptance task changes, or aggregate development-environment evidence validation. The optional real-machine verification workflow is owned by $meshrix-js-real-machine-verification.
 audience: development
 ---
 
-# Meshrix.js Platform Acceptance Workflow
+# Meshrix Platform Acceptance Workflow
 
-This skill owns the **functional-completeness release gate** for Meshrix.js
+This skill owns the **functional-completeness release gate** for Meshrix
 and its aggregate evidence report. The optional real-machine verification
 workflow belongs to `$meshrix-js-real-machine-verification`.
 
 ## Protect functional-release authority
 
 Treat the core acceptance reducer as the only mandatory authority for the
-Meshrix.js `functional-complete` release claim. Its project-level result is either
+Meshrix `functional-complete` release claim. Its project-level result is either
 `accepted` or `failed`; missing, stale, or invalid mandatory functional
 evidence is a failure, not a project-level blocked state.
 

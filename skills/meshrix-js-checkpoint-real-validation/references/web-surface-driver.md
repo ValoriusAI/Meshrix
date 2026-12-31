@@ -1,13 +1,13 @@
 # Web Surface Driver Contract
 
-Read this reference for any Meshrix.js Web Console route. The Route protocol is Agent-provider-neutral. Codex, Cursor, or any other Agent may be the Rider when it can call a driver that satisfies this contract.
+Read this reference for any Meshrix Web Console route. The Route protocol is Agent-provider-neutral. Codex, Cursor, or any other Agent may be the Rider when it can call a driver that satisfies this contract.
 
 ## 1. Boundary
 
-The driver operates the published Meshrix.js page in a real browser. It may inspect browser semantics to resolve targets and observe state. It must not:
+The driver operates the published Meshrix page in a real browser. It may inspect browser semantics to resolve targets and observe state. It must not:
 
 - mutate the DOM or application state directly;
-- call application components, stores, private browser globals, or internal Meshrix.js APIs;
+- call application components, stores, private browser globals, or internal Meshrix APIs;
 - force a click past visibility, enabled-state, hit-testing, or overlay checks;
 - insert validation-only elements into the page;
 - replace the published page with a fixture, mock, or reconstructed surface.
@@ -141,4 +141,4 @@ Qualification does not prove the product journey. A missing qualification blocks
 
 An Agent does not need built-in Computer Use. It may be the Rider if it can call the qualified Web Surface Driver and interpret its bounded observation results. Agents without tool invocation cannot be Riders, but may still serve as Mechanic when the surrounding platform can provide the isolated Failure Packet and repository scope.
 
-Use an optional native Surface Driver only when a declared route segment leaves the browser for a system dialog or native client. Computer Use is one possible native adapter, not the route protocol. Bind the segment explicitly and return to the Web Surface Driver for the next Meshrix.js Console checkpoint.
+Use an optional native Surface Driver only when a declared route segment leaves the browser for a system dialog or native client. Computer Use is one possible native adapter, not the route protocol. Bind the segment explicitly and return to the Web Surface Driver for the next Meshrix Console checkpoint.
