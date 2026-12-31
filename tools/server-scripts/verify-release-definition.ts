@@ -31,6 +31,9 @@ export async function verifyReleaseDefinition({
   const version: any = String(definition?.release?.version || "");
   const tag: any = String(definition?.release?.tag || "");
   const channel: any = String(definition?.release?.channel || "");
+  if (definition?.github && "environment" in definition.github) {
+    fail("release_definition_github_environment_forbidden", "The release workflow publishes directly from tag refs without a GitHub Actions environment.");
+  }
   const npmCliVersion: any = String(definition?.github?.npmCliVersion || "");
   const npmCliMatch: any = /^(\d+)\.(\d+)\.(\d+)$/u.exec(npmCliVersion);
   if (!npmCliMatch) {

@@ -58,7 +58,8 @@ describe("standard npm release workflow", () => {
     expect(verifySection).toContain("release-npm-set-${{ github.sha }}");
 
     expect(publishSection).toContain("needs: [verify]");
-    expect(publishSection).toContain("environment: release-candidate");
+    expect(publishSection).not.toContain("environment:");
+    expect(definition.github).not.toHaveProperty("environment");
     expect(publishSection).toContain("contents: write");
     expect(publishSection).toContain("id-token: write");
     expect(publishSection).not.toContain("run: npm ci");

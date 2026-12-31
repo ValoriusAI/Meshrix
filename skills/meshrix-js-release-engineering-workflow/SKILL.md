@@ -55,9 +55,11 @@ and release tests, packs and smoke-tests the `meshrix` and
 `@meshrix/kernel` archives, publishes those archives to npm through standard
 GitHub Actions Trusted Publishing, and creates a GitHub Release.
 
-The release definition owns the version and Node/npm toolchain pins. Existing
-npm Trusted Publisher configuration uses the `release-candidate` GitHub
-environment. Publication authenticates only through that OIDC identity: no npm
+The release definition owns the version and Node/npm toolchain pins. npm
+Trusted Publisher configuration binds directly to `.github/workflows/release.yml`
+without a GitHub Actions environment (leaving the environment name empty),
+relying on the tag-ref boundary and remote tag-peel SHA verification.
+Publication authenticates only through that OIDC identity: no npm
 token may be stored in secrets or consumed by the publish command, and a
 package missing its Trusted Publisher binding is a maintainer-side
 prerequisite rather than a reason to add one. Do not make stable-branch promotion a release prerequisite,

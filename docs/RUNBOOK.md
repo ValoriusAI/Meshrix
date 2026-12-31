@@ -804,9 +804,8 @@ For a manual run, select the tag as the workflow ref:
 gh workflow run release.yml --ref vX.Y.Z
 ```
 
-The `release-candidate` environment permits release tags. GitHub evaluates the
-dispatch ref for environment access. See the [GitHub CLI dispatch reference](https://cli.github.com/manual/gh_workflow_run)
-and [environment branch and tag rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+Both jobs require `github.ref_type == 'tag'`, so only tag refs qualify or publish a
+release. See the [GitHub CLI dispatch reference](https://cli.github.com/manual/gh_workflow_run).
 Optional deployment, system-specific qualification, and performance checks are
 separate tasks and do not block npm publication.
 
@@ -834,9 +833,9 @@ test; the publisher checks for conflicting published bytes for the exact
 version, then consumes those archives. Do not repeat separate packing,
 installation, registry-preflight, OIDC-probe, or post-publication audit steps.
 
-The `release-candidate` GitHub environment supplies npm publishing identity.
 Publication authenticates only through npm Trusted Publishing with the publish
-job's OIDC identity: no npm token is stored in repository or environment
+job's OIDC identity (without a GitHub Actions environment, gated by the tag-ref
+boundary and remote tag-peel SHA verification): no npm token is stored in repository or environment
 secrets, exposed to any job, or consumed by the publish command. The first
 publication (`v0.1.0`) used a temporary bootstrap token because Trusted
 Publishing could not yet be configured; that secret was removed and every
@@ -852,12 +851,12 @@ Publisher entry in the package's npm settings:
 1. Sign in to [npmjs.com](https://www.npmjs.com/) and open the package's
    **Settings → Trusted Publisher** section.
 2. Choose **GitHub Actions**, then enter organization/user
-   `ValoriusAI`, repository `Meshrix`, workflow filename `release.yml`,
-   and environment `release-candidate`.
+   `ValoriusAI`, repository `Meshrix`, and workflow filename `release.yml`,
+   leaving **Environment name** empty.
 3. Allow `npm publish`, which the release workflow uses. Do not enable the
    separate dist-tag permission; the workflow assigns the publish tag as part
    of `npm publish`.
-4. Save the configuration and repeat for the other package. Enable account-level
+4. Save the configuration and repeat for the other packages. Enable account-level
    two-factor authentication for the npm maintainer account; npm requires it to
    manage Trusted Publisher settings.
 
